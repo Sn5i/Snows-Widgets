@@ -36,6 +36,87 @@ fn default_replay_resolution() -> u32 {
     1080
 }
 
+/// Clip lengths offered in the UI (seconds). Anything else falls back to 30.
+const CLIP_DURATIONS: [u32; 9] = [30, 60, 120, 180, 240, 300, 420, 480, 540];
+
+impl RecOpts {
+    /// Build replay options (and the clip length in seconds) from a Clipping widget's saved
+    /// config. Mirrors the frontend's `recOpts(norm(config))`, so a shortcut starts clipping
+    /// exactly like the Enable button would.
+    pub fn from_widget_config(config: &serde_json::Value) -> (RecOpts, u32) {
+        let text = |key: &str| {
+            config
+                .get(key)
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string()
+        };
+        let number = |key: &str| config.get(key).and_then(|v| v.as_u64());
+        let flag = |key: &str| config.get(key).and_then(|v| v.as_bool());
+
+        let audio_devices: Vec<String> = match config.get("audioDevices").and_then(|v| v.as_array())
+        {
+            Some(list) => list
+                .iter()
+                .filter_map(|v| v.as_str().map(String::from))
+                .collect(),
+            None => {
+                let legacy = text("audioDevice");
+                if legacy.is_empty() {
+                    Vec::new()
+                } else {
+                    vec![legacy]
+                }
+            }
+        };
+        let gains = config.get("audioGains").and_then(|v| v.as_object());
+        let audio_gains = audio_devices
+            .iter()
+            .map(|device| {
+                gains
+                    .and_then(|g| g.get(device))
+                    .and_then(|v| v.as_f64())
+                    .filter(|v| v.is_finite())
+                    .map(|v| v.clamp(0.0, 150.0).round() as u32)
+                    .unwrap_or(100)
+            })
+            .collect();
+        let monitors = config
+            .get("recMonitors")
+            .and_then(|v| v.as_array())
+            .map(|list| {
+                list.iter()
+                    .filter_map(|v| v.as_u64().map(|n| n as usize))
+                    .collect()
+            })
+            .unwrap_or_default();
+        let seconds = number("replaySeconds")
+            .map(|n| n as u32)
+            .filter(|n| CLIP_DURATIONS.contains(n))
+            .unwrap_or(30);
+
+        let options = RecOpts {
+            resolution: if number("resolution") == Some(1440) {
+                1440
+            } else {
+                1080
+            },
+            dir: text("videoDir"),
+            fps: match number("fps") {
+                Some(60) => 60,
+                _ => 30,
+            },
+            audio_devices,
+            experimental_mixer: flag("experimentalMixer") == Some(true),
+            audio_gains,
+            separate_tracks: flag("separateTracks").unwrap_or(true),
+            mixed_track: flag("mixedTrack").unwrap_or(true),
+            monitors,
+        };
+        (options, seconds)
+    }
+}
+
 // ───────────────────────── clip folders ─────────────────────────
 
 fn home_dir(sub: &str) -> PathBuf {
@@ -139,4 +220,53 @@ pub fn save_clip() -> Result<String, String> {
 /// Audio devices the native engine can capture (inputs and "out:" playback devices).
 pub fn audio_devices(data: &std::path::Path) -> Result<Vec<String>, String> {
     native_replay::scan(data)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn empty_config_uses_frontend_defaults() {
+        let (options, seconds) = RecOpts::from_widget_config(&json!({}));
+        assert_eq!(seconds, 30);
+        assert_eq!(options.resolution, 1080);
+        assert_eq!(options.fps, 30);
+        assert!(options.separate_tracks);
+        assert!(options.mixed_track);
+        assert!(options.audio_devices.is_empty());
+    }
+
+    #[test]
+    fn invalid_values_fall_back_like_norm() {
+        let (options, seconds) = RecOpts::from_widget_config(&json!({
+            "replaySeconds": 45, "resolution": 720, "fps": 144
+        }));
+        assert_eq!(seconds, 30);
+        assert_eq!(options.resolution, 1080);
+        assert_eq!(options.fps, 30);
+    }
+
+    #[test]
+    fn devices_gains_and_quality_are_kept() {
+        let (options, seconds) = RecOpts::from_widget_config(&json!({
+            "replaySeconds": 60, "resolution": 1440, "fps": 60, "videoDir": "D:\\Clips",
+            "audioDevices": ["Mic", "out:Headphones", "Other"],
+            "audioGains": {"Mic": 180, "out:Headphones": 42.6},
+            "separateTracks": false, "mixedTrack": false, "recMonitors": [1]
+        }));
+        assert_eq!(seconds, 60);
+        assert_eq!((options.resolution, options.fps), (1440, 60));
+        assert_eq!(options.dir, "D:\\Clips");
+        assert_eq!(options.audio_gains, vec![150, 43, 100]);
+        assert!(!options.separate_tracks && !options.mixed_track);
+        assert_eq!(options.monitors, vec![1]);
+    }
+
+    #[test]
+    fn legacy_single_audio_device_is_migrated() {
+        let (options, _) = RecOpts::from_widget_config(&json!({"audioDevice": "Wave Mic"}));
+        assert_eq!(options.audio_devices, vec!["Wave Mic".to_string()]);
+    }
 }

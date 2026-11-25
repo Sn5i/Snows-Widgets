@@ -1,4 +1,5 @@
 import MicTest from "./MicTest";
+import HotkeyField from "../common/HotkeyField";
 import { useEffect, useState } from "react";
 import type { ReplayStatus } from "../../lib/types";
 import { api } from "../../lib/api";
@@ -408,13 +409,34 @@ export default function RecorderEditor({ name, config, onChange }: EditorProps<R
             </p>
           </div>
           <div className={card}>
-            <TextField
-              label="Save clip shortcut"
-              value={cfg.clipHotkey}
-              onChange={(v) => set({ clipHotkey: v })}
-              placeholder="Ctrl+Alt+C"
-              wide
-            />
+            <div className="space-y-3">
+              <label className="flex items-center justify-between gap-3 text-sm">
+                <span>
+                  Save clip shortcut
+                  <span className="block text-xs opacity-60">Saves the last moments · Backspace clears</span>
+                </span>
+                <HotkeyField
+                  label="Save clip shortcut"
+                  value={cfg.clipHotkey}
+                  placeholder="Click, then press e.g. Ctrl+F7"
+                  onChange={(v) => set({ clipHotkey: v })}
+                />
+              </label>
+              <label className="flex items-center justify-between gap-3 text-sm">
+                <span>
+                  Enable / disable clipping shortcut
+                  <span className="block text-xs opacity-60">
+                    Turns clipping on or off from anywhere · Backspace clears
+                  </span>
+                </span>
+                <HotkeyField
+                  label="Enable or disable clipping shortcut"
+                  value={cfg.toggleHotkey ?? ""}
+                  placeholder="Click, then press e.g. Ctrl+F8"
+                  onChange={(v) => set({ toggleHotkey: v })}
+                />
+              </label>
+            </div>
           </div>
           <div className={card}>
             <TextField

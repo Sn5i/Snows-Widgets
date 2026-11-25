@@ -21,6 +21,8 @@ export interface RecorderConfig extends LookConfig {
   replayEnabled: boolean; // legacy. Clipping starts ONLY by clicking Start
   replaySeconds: number;
   clipHotkey: string;
+  /** optional global shortcut that turns clipping on or off */
+  toggleHotkey?: string;
   audioDevice?: string;
 }
 
@@ -51,6 +53,7 @@ export const defaultRecorderConfig = (): RecorderConfig => ({
   replayEnabled: false,
   replaySeconds: 30,
   clipHotkey: "Ctrl+Alt+C",
+  toggleHotkey: "",
 });
 
 export function norm(raw: RecorderConfig): RecorderConfig {

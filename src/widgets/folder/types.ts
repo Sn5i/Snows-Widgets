@@ -20,6 +20,8 @@ export interface FolderConfig {
   /** optional custom image (absolute path inside the app data folder); replaces the emoji */
   image?: string | null;
   /** optional global shortcut that toggles this folder's drawer, e.g. "Ctrl+Alt+1" */
+  /** optional global shortcut that launches every app in this folder ("Open All") */
+  openAllHotkey?: string;
   hotkey?: string;
   bg: string;
   border: string;
@@ -41,6 +43,7 @@ export const defaultFolderConfig = (): FolderConfig => ({
   emoji: "📁",
   image: null,
   hotkey: "",
+  openAllHotkey: "",
   bg: "#1e1b2e",
   border: "#8b5cf6",
   text: "#ffffff",

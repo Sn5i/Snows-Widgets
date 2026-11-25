@@ -7,9 +7,9 @@ use tauri::AppHandle;
 
 #[derive(Deserialize)]
 pub(crate) struct LaunchItem {
-    target: String,
+    pub(crate) target: String,
     #[serde(default)]
-    admin: bool,
+    pub(crate) admin: bool,
 }
 
 pub(crate) fn launch_one(target: &str, admin: bool) {

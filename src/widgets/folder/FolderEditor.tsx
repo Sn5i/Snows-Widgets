@@ -1,5 +1,6 @@
 import PixelIcon from "../common/PixelIcon";
 import { LookFields } from "../common/Fields";
+import HotkeyField from "../common/HotkeyField";
 import { widgetLook } from "../../lib/glass";
 import { useEffect, useState } from "react";
 import { api } from "../../lib/api";
@@ -31,36 +32,6 @@ const ICONS = [
   "camera",
   "game",
 ];
-
-function keyName(code: string): string | null {
-  if (/^Key[A-Z]$/.test(code)) return code.slice(3);
-  if (/^Digit\d$/.test(code)) return code.slice(5);
-  if (/^F\d{1,2}$/.test(code)) return code;
-  return null;
-}
-
-function HotkeyField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
-  return (
-    <input
-      readOnly
-      value={value}
-      placeholder="Click here, then press e.g. Ctrl+Alt+1"
-      onKeyDown={(e) => {
-        e.preventDefault();
-        if (e.key === "Backspace" || e.key === "Delete") return onChange("");
-        const mods: string[] = [];
-        if (e.ctrlKey) mods.push("Ctrl");
-        if (e.altKey) mods.push("Alt");
-        if (e.shiftKey) mods.push("Shift");
-        if (e.metaKey) mods.push("Super");
-        const k = keyName(e.code);
-        if (!k || mods.length === 0) return;
-        onChange([...mods, k].join("+"));
-      }}
-      className="w-56 cursor-pointer rounded-md bg-zinc-800 px-3 py-1.5 text-sm outline-none ring-violet-500 focus:ring-1"
-    />
-  );
-}
 
 export default function FolderEditor({ name, config, onChange, intent }: EditorProps<FolderConfig>) {
   const [dragId, setDragId] = useState<string | null>(null);
@@ -160,6 +131,21 @@ export default function FolderEditor({ name, config, onChange, intent }: EditorP
             />{" "}
             Show Open All in this folder
           </label>
+          {config.showOpenAll !== false && (
+            <label className="flex items-center justify-between gap-3 text-sm text-zinc-300">
+              <span>
+                Open All shortcut
+                <span className="block text-xs text-zinc-500">
+                  Launches every app in this folder · Backspace clears
+                </span>
+              </span>
+              <HotkeyField
+                label="Open All shortcut"
+                value={config.openAllHotkey ?? ""}
+                onChange={(v) => set({ openAllHotkey: v })}
+              />
+            </label>
+          )}
           <label className="flex items-center justify-between gap-3 text-sm text-zinc-300">
             <span>
               Keyboard shortcut
