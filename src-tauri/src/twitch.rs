@@ -21,7 +21,7 @@ use std::{
 /// Public Client ID of the "Snow's Widgets" app registered at dev.twitch.tv (Client type:
 /// Public). Client IDs are not secret. Empty means "not set up yet": the widget uses decapi.me.
 /// `SNOW_TWITCH_CLIENT_ID` at build time overrides it.
-const CLIENT_ID: &str = "";
+const CLIENT_ID: &str = "xa3t875unf46uls7xi8kussp04pok6";
 /// Lets us also list followed live channels later; channel info itself needs no scope.
 const SCOPES: &str = "user:read:follows";
 const CACHE_FOR: Duration = Duration::from_secs(30);
@@ -435,6 +435,16 @@ mod tests {
         let sealed = super::dpapi::protect(b"token").unwrap();
         assert_ne!(sealed, b"token");
         assert_eq!(super::dpapi::unprotect(&sealed).unwrap(), b"token");
+    }
+
+    /// Needs the internet: `cargo test --lib -- --ignored twitch_gives_a_code`
+    #[test]
+    #[ignore]
+    fn twitch_gives_a_code() {
+        let code = super::start_sign_in().unwrap();
+        assert!(!code.user_code.is_empty());
+        println!("code {} at {}", code.user_code, code.verification_uri);
+        super::cancel_sign_in();
     }
 
     #[test]
