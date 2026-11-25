@@ -196,6 +196,10 @@ pub fn run() {
                 (s.settings.locked, s.widgets.clone())
             };
             let autostart_on = handle.autolaunch().is_enabled().unwrap_or(false);
+            if autostart_on {
+                // Re-register so the entry points at this exe (0.7 renamed widget-hub.exe).
+                let _ = handle.autolaunch().enable();
+            }
 
             // ── System tray ──
             let lock_item = CheckMenuItemBuilder::with_id("lock", "Lock widget positions")
