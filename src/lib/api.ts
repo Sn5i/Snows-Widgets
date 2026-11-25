@@ -6,6 +6,7 @@ import type {
   LaunchItem,
   MetricsSnapshot,
   OptimizeResult,
+  UpdateInfo,
   TwitchAccount,
   TwitchChannelInfo,
   TwitchDeviceCode,
@@ -94,6 +95,9 @@ export const api = {
   windowAction: (hwnd: string, pid: number, action: "activate" | "minimize" | "close") =>
     invoke<void>("running_window_action", { hwnd, pid, action }),
   httpGet: (url: string) => invoke<string>("http_get", { url }),
+  checkUpdate: () => invoke<UpdateInfo | null>("check_update"),
+  /** Downloads, installs and restarts the app. */
+  installUpdate: () => invoke<void>("install_update"),
   twitchAccount: () => invoke<TwitchAccount>("twitch_account"),
   /** Gets a code and opens twitch.tv/activate; then await twitchSignInWait(). */
   twitchSignIn: () => invoke<TwitchDeviceCode>("twitch_sign_in"),

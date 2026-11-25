@@ -29,3 +29,4 @@ src-tauri/gen/schemas
 native/*/build*
 # Bundled OBS capture runtime (large binaries, copied from the release build)
 src-tauri/runtime
+release/

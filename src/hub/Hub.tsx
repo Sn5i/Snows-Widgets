@@ -14,6 +14,7 @@ import { registry, widgetTypes } from "../widgets/registry";
 import type { WidgetDefinition } from "../widgets/types";
 import Themes from "./Themes";
 import Welcome from "./Welcome";
+import { UpdateCard, useUpdateAvailable } from "./Updates";
 import packageInfo from "../../package.json";
 
 import PixelIcon from "../widgets/common/PixelIcon";
@@ -130,6 +131,7 @@ export default function Hub() {
   const [edit, setEdit] = useState<EditRequest | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [page, setPage] = useState<"home" | "widgets" | "clips" | "settings" | "about">("home");
+  const update = useUpdateAvailable();
   const [autostart, setAutostart] = useState(false);
   const [switching, setSwitching] = useState(false);
   const [monitors, setMonitors] = useState<{ name: string; width: number; height: number }[]>([]);
@@ -369,6 +371,14 @@ export default function Hub() {
                 </div>
               </header>
 
+              {update && page !== "about" && (
+                <div className="snow-card mb-4 flex items-center justify-between gap-3 text-sm">
+                  <span>Snow&apos;s Widgets {update.version} is available.</span>
+                  <button className="snow-action" onClick={() => setPage("about")}>
+                    See update
+                  </button>
+                </div>
+              )}
               {page === "home" && (
                 <>
                   <div className="snow-card flex items-center gap-4">
@@ -410,7 +420,7 @@ export default function Hub() {
                   </span>
                   <h2 className="snow-display text-2xl">Snow's Widgets</h2>
                   <p>Created by Snow · {APP_VERSION}</p>
-                  <p className="text-sm text-zinc-500">Native libobs capture</p>
+                  <UpdateCard found={update} />
                   <div className="text-sm space-y-2">
                     <p>Discord: Sn5i</p>
                     <p>X: @xSnow55</p>

@@ -3,6 +3,9 @@
 ## 0.7.0
 
 ### New
+- **Welcome setup** on first start: pick a look, docking, start with Windows, animations and (optionally) connect Twitch.
+- **Auto-updates**: the app checks for a new version after start and from About; "Update and restart" installs it. Updates are signature-checked.
+- New app identity (`com.sn5i.snowswidgets`). Settings, icons and images move over automatically from 0.6.
 - **Connect Twitch**: sign in once (code approved on twitch.tv, no password in the app) and Twitch widgets use the official Twitch API: faster live status, viewers, title, category and followers. Without it they keep using decapi.me.
 - **Themes:** Match Windows (follows Windows light/dark mode, accent color and transparency
   effects, with Mica behind the Hub), Windows Dark, Windows Light and Match background (colors

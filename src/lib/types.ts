@@ -187,6 +187,12 @@ export interface TwitchChannelInfo {
   followers: number | null;
 }
 
+/** A newer release found by the updater (see src-tauri/src/updates.rs). */
+export interface UpdateInfo {
+  version: string;
+  notes: string | null;
+}
+
 export interface OptimizeResult {
   freedBytes: number;
   trimmedProcesses: number;

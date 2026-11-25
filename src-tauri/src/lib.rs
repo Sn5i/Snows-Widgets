@@ -24,6 +24,7 @@ mod sounds;
 mod state;
 #[cfg(windows)]
 mod twitch;
+mod updates;
 #[cfg(windows)]
 mod widget_extras;
 mod win;
@@ -56,6 +57,7 @@ pub fn run() {
         }))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_autostart::init(
             MacosLauncher::LaunchAgent,
             None,
@@ -164,6 +166,8 @@ pub fn run() {
             crate::commands::system::twitch_sign_in_cancel,
             crate::commands::system::twitch_sign_out,
             crate::commands::system::twitch_channel,
+            crate::updates::check_update,
+            crate::updates::install_update,
             crate::commands::clipping::open_folder,
             crate::commands::clipping::default_dir,
             crate::commands::clipping::list_monitors,
@@ -364,6 +368,8 @@ pub fn run() {
             metrics::start(handle.clone());
             #[cfg(windows)]
             memory::start_auto(handle.clone());
+            #[cfg(not(debug_assertions))]
+            updates::check_in_background(handle.clone());
             let show_on_start = {
                 let store = handle.state::<Store>();
                 let state = store.state.lock().unwrap();
