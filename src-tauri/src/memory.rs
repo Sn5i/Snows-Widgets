@@ -256,3 +256,16 @@ pub fn start_auto(app: tauri::AppHandle) {
         }
     });
 }
+
+#[cfg(test)]
+mod tests {
+    /// Runs a real optimize on this PC (no admin). `cargo test --lib memory -- --ignored`
+    #[test]
+    #[ignore]
+    fn optimize_runs() {
+        let result = super::optimize(false);
+        println!("{result:?}");
+        assert!(result.trimmed_processes > 0);
+        assert!(!result.deep_cleaned);
+    }
+}
