@@ -18,6 +18,13 @@ import packageInfo from "../../package.json";
 import PixelIcon from "../widgets/common/PixelIcon";
 
 const APP_VERSION = `v${packageInfo.version}`;
+/** One line under each page title. */
+const PAGE_SUBTITLES = {
+  widgets: "Add, arrange and edit the widgets on your bar.",
+  clips: "Every clip you saved, ready to watch and share.",
+  settings: "Look, behavior, startup, Twitch and backups.",
+  about: "Version and credits.",
+} as const;
 /** Sounds that are on for a fresh install (matches sounds::default_events in Rust). */
 const DEFAULT_SOUND_EVENTS = ["start", "stop", "error", "live"];
 
@@ -145,7 +152,7 @@ function EditorModal({
                 .then(onClose)
                 .catch((e) => message(String(e), { kind: "error" }));
             }}
-            className="rounded-md bg-violet-600 px-4 py-1.5 text-sm text-white font-medium hover:bg-violet-500"
+            className="snow-action"
           >
             Done
           </button>
@@ -374,10 +381,12 @@ export default function Hub() {
                       }[page]
                     }
                   </h1>
-                  <p className="text-sm text-zinc-500">
-                    {settings.closeBehavior === "exit"
-                      ? "Closing this window exits Snow’s Widgets."
-                      : "Closing this window keeps your widgets running in the system tray."}
+                  <p className="snow-page-subtitle">
+                    {page === "home"
+                      ? settings.closeBehavior === "exit"
+                        ? "Closing this window exits Snow’s Widgets."
+                        : "Closing this window keeps your widgets running in the system tray."
+                      : PAGE_SUBTITLES[page]}
                   </p>
                 </div>
                 <div className="snow-add-widget">
@@ -386,7 +395,7 @@ export default function Hub() {
                       setPage("widgets");
                       setAddOpen((v) => !v);
                     }}
-                    className="rounded-lg bg-violet-600 px-4 py-2 text-sm text-white font-medium hover:bg-violet-500"
+                    className="snow-action"
                   >
                     + Add New Widget
                   </button>
@@ -431,7 +440,7 @@ export default function Hub() {
                       <p className="text-xl font-semibold">Native libobs</p>
                     </div>
                   </div>
-                  <button className="bg-violet-600 px-4 py-2" onClick={() => setPage("widgets")}>
+                  <button className="snow-action" onClick={() => setPage("widgets")}>
                     Manage widgets
                   </button>
                 </>
@@ -481,7 +490,7 @@ export default function Hub() {
                     ))}
                   </nav>
                   <section id="settings-appearance" className="space-y-2 scroll-mt-16">
-                    <h2 className="text-sm font-semibold text-zinc-500">Appearance &amp; behavior</h2>
+                    <h2 className="snow-section-title">Appearance &amp; behavior</h2>
                     <div className="divide-y divide-zinc-800 rounded-2xl border border-zinc-700 bg-zinc-900 px-5">
                       <Row
                         title="Theme"
@@ -498,7 +507,7 @@ export default function Hub() {
                           onChange={(e) =>
                             api.setSettings({ ...settings, theme: e.target.value as typeof settings.theme })
                           }
-                          className="rounded-lg bg-zinc-800 px-3 py-2 text-sm"
+                          className="snow-select"
                         >
                           {THEME_OPTIONS.map((t) => (
                             <option key={t.value} value={t.value}>
@@ -513,7 +522,7 @@ export default function Hub() {
                       >
                         <div className="flex gap-2">
                           <button
-                            className="bg-zinc-800 px-3 py-2 text-sm"
+                            className="snow-button"
                             onClick={async () => {
                               try {
                                 const src = await open({
@@ -536,7 +545,7 @@ export default function Hub() {
                           </button>
                           {settings.backgroundImage && (
                             <button
-                              className="bg-zinc-800 px-3 py-2 text-sm"
+                              className="snow-button"
                               onClick={() => api.setSettings({ ...settings, backgroundImage: null })}
                             >
                               Remove
@@ -654,7 +663,7 @@ export default function Hub() {
                               closeBehavior: e.target.value as typeof settings.closeBehavior,
                             })
                           }
-                          className="rounded-lg bg-zinc-800 px-3 py-2 text-sm"
+                          className="snow-select"
                         >
                           <option value="tray">Stay in tray</option>
                           <option value="exit">Exit application</option>
@@ -680,7 +689,7 @@ export default function Hub() {
                       </Row>
                     </div>
                   </section>
-                  <h2 id="settings-display" className="text-sm font-semibold text-zinc-500 scroll-mt-16">
+                  <h2 id="settings-display" className="snow-section-title scroll-mt-16">
                     Widget display &amp; startup
                   </h2>
                   <section className="divide-y divide-zinc-800 rounded-2xl border border-zinc-800 bg-zinc-900/60 px-5">
@@ -691,7 +700,7 @@ export default function Hub() {
                       <select
                         aria-label="Widget display mode"
                         disabled={switching}
-                        className="bg-zinc-800 p-2 text-sm"
+                        className="snow-select"
                         value={settings.dock ? "appbar" : settings.undockedMode}
                         onChange={async (e) => {
                           const v = e.target.value;
@@ -718,7 +727,7 @@ export default function Hub() {
                       <>
                         <Row title="Display" hint="If disconnected, the primary display is used.">
                           <select
-                            className="bg-zinc-800 p-2 text-sm"
+                            className="snow-select"
                             value={settings.floatingMonitor}
                             onChange={(e) =>
                               api.setSettings({ ...settings, floatingMonitor: e.target.value })
@@ -740,7 +749,7 @@ export default function Hub() {
                         </Row>
                         <Row title="Screen edge">
                           <select
-                            className="bg-zinc-800 p-2 text-sm"
+                            className="snow-select"
                             value={settings.floatingEdge}
                             onChange={(e) =>
                               api.setSettings({
@@ -757,7 +766,7 @@ export default function Hub() {
                         </Row>
                         <Row title="Floating alignment">
                           <select
-                            className="bg-zinc-800 p-2 text-sm"
+                            className="snow-select"
                             value={settings.floatingAlignment}
                             onChange={(e) =>
                               api.setSettings({
@@ -829,7 +838,7 @@ export default function Hub() {
                               appbarTheme: e.target.value as typeof settings.appbarTheme,
                             })
                           }
-                          className="bg-zinc-800 px-3 py-2 text-sm"
+                          className="snow-select"
                         >
                           <option value="snow">Snow theme</option>
                           <option value="windows">Match Windows 11 taskbar</option>
@@ -842,6 +851,7 @@ export default function Hub() {
                         hint="Swap the Twitch and Metrics groups; other widgets keep their relative order."
                       >
                         <select
+                          className="snow-select"
                           aria-label="Twitch side"
                           value={settings.twitchSide ?? "right"}
                           onChange={(e) =>
@@ -867,7 +877,7 @@ export default function Hub() {
                               appbarAlignment: e.target.value as typeof settings.appbarAlignment,
                             })
                           }
-                          className="bg-zinc-800 px-3 py-2 text-sm"
+                          className="snow-select"
                         >
                           <option value="left">Left</option>
                           <option value="center">Center (default)</option>
@@ -919,7 +929,7 @@ export default function Hub() {
                                   next[kind] = v;
                                   void api.setSettings({ ...settings, companionSlots: next });
                                 }}
-                                className="rounded bg-zinc-800 px-2 py-1.5 text-sm"
+                                className="snow-select"
                               >
                                 <option value="upper-left">Upper left</option>
                                 <option value="lower-left">Lower left</option>
@@ -931,7 +941,7 @@ export default function Hub() {
                           );
                         })}
                         <button
-                          className="rounded border border-snow-ink/20 px-3 py-2 text-sm"
+                          className="snow-button"
                           onClick={() =>
                             void api.setSettings({
                               ...settings,
@@ -975,7 +985,7 @@ export default function Hub() {
                           onChange={(e) =>
                             api.setSettings({ ...settings, appbarHeight: Number(e.target.value) })
                           }
-                          className="bg-zinc-800 px-3 py-2 text-sm"
+                          className="snow-select"
                         >
                           {[32, 40, 48].map((h) => (
                             <option key={h} value={h}>
@@ -1003,13 +1013,10 @@ export default function Hub() {
                                 ),
                               })
                             }
-                            className="w-20 rounded-md bg-zinc-800 px-3 py-1.5 text-right text-sm outline-none"
+                            className="snow-select w-20 text-right "
                           />
                           <span className="text-sm text-zinc-500">px</span>
-                          <button
-                            onClick={() => api.dockNow()}
-                            className="rounded-md bg-zinc-800 px-3 py-1.5 text-sm hover:bg-zinc-700"
-                          >
+                          <button onClick={() => api.dockNow()} className="snow-button">
                             Re-align now
                           </button>
                         </span>
@@ -1033,7 +1040,7 @@ export default function Hub() {
                                 ),
                               })
                             }
-                            className="w-20 rounded-md bg-zinc-800 px-3 py-1.5 text-right text-sm outline-none"
+                            className="snow-select w-20 text-right "
                           />
                           <span className="text-sm text-zinc-500">px</span>
                         </span>
@@ -1062,7 +1069,7 @@ export default function Hub() {
                         <select
                           value={settings.layer}
                           onChange={(e) => api.setSettings({ ...settings, layer: e.target.value as Layer })}
-                          className="rounded-md bg-zinc-800 px-3 py-1.5 text-sm outline-none"
+                          className="snow-select"
                         >
                           <option value="top">Always on top</option>
                           <option value="normal">Normal</option>
@@ -1087,7 +1094,7 @@ export default function Hub() {
                               openAllDelayMs: Math.max(0, Number(e.target.value) || 0),
                             })
                           }
-                          className="w-24 rounded-md bg-zinc-800 px-3 py-1.5 text-right text-sm outline-none"
+                          className="snow-select w-24 text-right "
                         />
                         <span className="text-sm text-zinc-500">ms</span>
                       </span>
@@ -1096,11 +1103,8 @@ export default function Hub() {
 
                   <section id="settings-channels" className="space-y-2 scroll-mt-16">
                     <div className="flex items-center justify-between">
-                      <h2 className="text-sm font-semibold text-zinc-500">Twitch channels</h2>
-                      <button
-                        className="rounded bg-zinc-800 px-3 py-1.5 text-xs"
-                        onClick={() => void addWidget(registry.twitch)}
-                      >
+                      <h2 className="snow-section-title">Twitch channels</h2>
+                      <button className="snow-button" onClick={() => void addWidget(registry.twitch)}>
                         + Add channel
                       </button>
                     </div>
@@ -1123,13 +1127,13 @@ export default function Hub() {
                                 }
                               />
                               <button
-                                className="rounded bg-zinc-800 px-2 py-1.5 text-xs"
+                                className="snow-button"
                                 onClick={() => setEdit({ id: w.id, nonce: Date.now() })}
                               >
                                 Edit
                               </button>
                               <button
-                                className="rounded bg-zinc-800 px-2 py-1.5 text-xs text-red-400"
+                                className="snow-button snow-button-danger"
                                 onClick={() => void remove(w)}
                               >
                                 Delete
@@ -1209,7 +1213,7 @@ export default function Hub() {
               {page === "widgets" && (
                 <section>
                   <div className="mb-3 flex items-center justify-between">
-                    <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">
+                    <h2 className="snow-section-title">
                       Your widgets ({widgets.filter((w) => w.enabled !== false).length}/{widgets.length}{" "}
                       enabled)
                     </h2>
@@ -1273,14 +1277,11 @@ export default function Hub() {
                             />
                             <button
                               onClick={() => setEdit({ id: w.id, nonce: Date.now() })}
-                              className="rounded-md bg-zinc-800 px-3 py-1.5 text-xs hover:bg-zinc-700"
+                              className="snow-button"
                             >
                               Edit
                             </button>
-                            <button
-                              onClick={() => remove(w)}
-                              className="rounded-md bg-zinc-800 px-3 py-1.5 text-xs text-red-400 hover:bg-zinc-700"
-                            >
+                            <button onClick={() => remove(w)} className="snow-button snow-button-danger">
                               Delete
                             </button>
                           </li>

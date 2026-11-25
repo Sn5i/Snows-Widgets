@@ -1338,6 +1338,86 @@ button[role="switch"] > span {
   background: #0009;
 }
 
+/* ───────────────────────── Shared page vocabulary ─────────────────────────
+   Every Hub page uses the same pieces: page subtitle, section title, cards, toolbar,
+   and three button kinds (snow-action = primary, snow-button = secondary, + danger). */
+.snow-page-subtitle {
+  font-size: 13px;
+  color: var(--snow-500);
+  margin-top: 2px;
+}
+.snow-section-title {
+  font-family: "Pixelify Sans", "Segoe UI", system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--snow-500);
+  margin-bottom: 8px;
+}
+:root[data-style="fluent"] .snow-section-title {
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: 14px;
+  color: var(--snow-300);
+}
+.snow-hint {
+  font-size: 12px;
+  color: var(--snow-500);
+}
+.snow-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.snow-toolbar-icon {
+  color: var(--snow-accent);
+  display: inline-flex;
+}
+.snow-button {
+  padding: 8px 12px;
+  background: var(--snow-800);
+  color: var(--snow-100);
+  font-size: 12px;
+  font-weight: 600;
+}
+.snow-button:not(:disabled):hover {
+  background: var(--snow-700);
+}
+.snow-button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--snow-accent) 25%, var(--snow-800));
+}
+.snow-button-danger {
+  color: var(--snow-status-bad, #fca5a5);
+}
+.snow-button-danger:not(:disabled):hover {
+  background: color-mix(in srgb, #dc2626 70%, var(--snow-800));
+  color: #ffffff;
+}
+.snow-icon-button {
+  padding: 6px 10px;
+  font-size: 14px;
+  line-height: 1;
+}
+.snow-select {
+  padding: 7px 10px;
+  background: var(--snow-800);
+  color: var(--snow-100);
+  font-size: 13px;
+  border: 1px solid var(--snow-outline);
+}
+button.snow-button,
+.snow-select {
+  box-shadow: var(--snow-bevel);
+}
+:root[data-palette="snow-light"],
+:root[data-palette="win-light"],
+:root[data-palette="bg-light"] {
+  --snow-status-bad: #b91c1c;
+}
+
 /* ───────────────────────── Windows 11 style (Match Windows, Windows Dark/Light) ─────────────────────────
    Rounded corners, no pixel bevels, Segoe UI Variable, an accent bar on the selected page. */
 :root[data-style="fluent"],
