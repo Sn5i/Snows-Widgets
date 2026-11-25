@@ -57,7 +57,7 @@ unsafe extern "system" fn collect(h: HWND, l: LPARAM) -> BOOL {
     }
     let ex = GetWindowLongW(h, GWL_EXSTYLE) as u32;
     if ex & WS_EX_TOOLWINDOW != 0
-        || (GetWindow(h, GW_OWNER) != std::ptr::null_mut() && ex & WS_EX_APPWINDOW == 0)
+        || (!GetWindow(h, GW_OWNER).is_null() && ex & WS_EX_APPWINDOW == 0)
     {
         return 1;
     }

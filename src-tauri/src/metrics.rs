@@ -141,7 +141,9 @@ pub fn start(app: AppHandle) {
                 (None, None, None, HashMap::new(), Vec::new())
             };
 
-            if has_metrics && (last_port != port || tick % (if temps.2 { 2 } else { 10 }) == 0) {
+            if has_metrics
+                && (last_port != port || tick.is_multiple_of((if temps.2 { 2 } else { 10 })))
+            {
                 last_port = port;
                 temps = match fetch_lhm(port) {
                     Some(json) => {

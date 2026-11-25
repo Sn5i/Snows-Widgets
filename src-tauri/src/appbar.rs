@@ -259,7 +259,9 @@ unsafe extern "system" fn proc(
                     });
                     if b.full && b.hide {
                         let a = b.app.clone();
-                        let _ = b.app.run_on_main_thread(move || crate::hide_popup(&a));
+                        let _ = b
+                            .app
+                            .run_on_main_thread(move || crate::popup::hide_popup(&a));
                     }
                     PostMessageW(h, b.refresh, 0, 0);
                 }

@@ -28,7 +28,7 @@ pub(crate) fn floating_monitors(app: AppHandle) -> Vec<serde_json::Value> {
 pub(crate) fn windows_taskbar_theme() -> serde_json::Value {
     #[cfg(windows)]
     {
-        return appbar::windows_taskbar_theme();
+        appbar::windows_taskbar_theme()
     }
     #[cfg(not(windows))]
     {

@@ -251,13 +251,13 @@ pub fn import_config(app: AppHandle, path: String) -> Result<(), String> {
         serde_json::to_vec_pretty(&old).map_err(|e| e.to_string())?,
     )
     .map_err(|e| e.to_string())?;
-    crate::hide_popup(&app);
+    crate::popup::hide_popup(&app);
     {
         let mut current = store.state.lock().unwrap();
         current.widgets = imported.widgets;
     }
-    crate::apply_settings(&app, imported.settings);
-    crate::register_hotkeys(&app);
+    crate::layout::apply_settings(&app, imported.settings);
+    crate::hotkeys::register_hotkeys(&app);
     Ok(())
 }
 #[tauri::command]
