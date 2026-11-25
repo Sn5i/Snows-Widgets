@@ -25,8 +25,8 @@ pub struct Settings {
     pub animations: bool,
     pub animation_choice_made: bool,
     pub sounds_enabled: bool,
-    pub sound_volume:u8,
-    pub sound_events:Vec<String>,
+    pub sound_volume: u8,
+    pub sound_events: Vec<String>,
     pub start_minimized: bool,
     pub background_image: Option<String>,
     pub background_dim: u8,
@@ -45,12 +45,12 @@ pub struct Settings {
     pub floating_edge: String,
     pub floating_alignment: String,
     pub floating_gap: u32,
-    pub appbar_height:u32,
+    pub appbar_height: u32,
     pub appbar_theme: String,
     pub appbar_alignment: String,
     pub twitch_side: String,
     pub start_companion: bool,
-    pub companion_slots: std::collections::BTreeMap<String,String>,
+    pub companion_slots: std::collections::BTreeMap<String, String>,
     /// Gap (logical px) between your last taskbar app and the first docked "apps-zone" tile.
     pub dock_offset: i32,
     /// Distance (logical px) from the taskbar's left edge for "left-zone" widgets (Metrics).
@@ -63,9 +63,12 @@ impl Default for Settings {
             theme: "system".into(),
             animations: true,
             animation_choice_made: false,
-            sounds_enabled:false,
-            sound_volume:25,
-            sound_events:["popup","start","stop","saved","error","live"].into_iter().map(|s|s.to_string()).collect(),
+            sounds_enabled: false,
+            sound_volume: 25,
+            sound_events: ["popup", "start", "stop", "saved", "error", "live"]
+                .into_iter()
+                .map(|s| s.to_string())
+                .collect(),
             start_minimized: true,
             background_image: None,
             background_dim: 65,
@@ -82,19 +85,30 @@ impl Default for Settings {
             floating_edge: "top".into(),
             floating_alignment: "center".into(),
             floating_gap: 8,
-            appbar_height:32,
+            appbar_height: 32,
             appbar_theme: "snow".into(),
             appbar_alignment: "center".into(),
             twitch_side: "right".into(),
             start_companion: true,
-            companion_slots: [("folder","upper-left"),("twitch","lower-left"),("running","right"),("recorder","above"),("ram","hidden")].into_iter().map(|(k,v)|(k.into(),v.into())).collect(),
+            companion_slots: [
+                ("folder", "upper-left"),
+                ("twitch", "lower-left"),
+                ("running", "right"),
+                ("recorder", "above"),
+                ("ram", "hidden"),
+            ]
+            .into_iter()
+            .map(|(k, v)| (k.into(), v.into()))
+            .collect(),
             dock_offset: 8,
             dock_left_offset: 6,
         }
     }
 }
 
-fn default_enabled() -> bool { true }
+fn default_enabled() -> bool {
+    true
+}
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
@@ -141,7 +155,7 @@ pub struct Store {
     pub path: PathBuf,
     /// (widget id, kind) of the content currently shown in the shared popup window.
     pub popup: Mutex<Option<(String, String)>>,
-    pub popup_anchor: Mutex<Option<(String,i32,i32,u32,u32)>>,
+    pub popup_anchor: Mutex<Option<(String, i32, i32, u32, u32)>>,
     /// When the popup was last shown (used to ignore the blur caused by re-opening it).
     pub popup_shown: Mutex<Option<Instant>>,
     /// Last known taskbar geometry (from the taskbar watcher).
@@ -203,11 +217,7 @@ pub fn save_now(app: &AppHandle) {
 
 /// Debounced save (used for window-move events that fire constantly).
 pub fn save_soon(app: &AppHandle) {
-    let generation = app
-        .state::<Store>()
-        .save_gen
-        .fetch_add(1, Ordering::SeqCst)
-        + 1;
+    let generation = app.state::<Store>().save_gen.fetch_add(1, Ordering::SeqCst) + 1;
     let app = app.clone();
     std::thread::spawn(move || {
         std::thread::sleep(Duration::from_millis(400));

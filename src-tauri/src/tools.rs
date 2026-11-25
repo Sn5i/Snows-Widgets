@@ -83,7 +83,12 @@ pub fn running_apps(app: &AppHandle) -> Vec<RunningApp> {
         .unwrap_or_default();
 
     let me = std::process::id();
-    let skip = ["ApplicationFrameHost", "TextInputHost", "SystemSettings", "widget-hub"];
+    let skip = [
+        "ApplicationFrameHost",
+        "TextInputHost",
+        "SystemSettings",
+        "widget-hub",
+    ];
     let mut seen: HashMap<String, usize> = HashMap::new();
     let mut list: Vec<RunningApp> = Vec::new();
     for r in raws {
@@ -353,7 +358,11 @@ pub fn open_folder(path: &str) {
 }
 
 pub fn default_dir(kind: &str) -> String {
-    let sub = if kind == "video" { "Videos" } else { "Pictures" };
+    let sub = if kind == "video" {
+        "Videos"
+    } else {
+        "Pictures"
+    };
     home_dir(sub).to_string_lossy().to_string()
 }
 
@@ -410,7 +419,11 @@ try {{
     let out = ps(&script).ok_or("powershell failed")?;
     let last = out.lines().last().unwrap_or("").trim().to_string();
     if last.starts_with("ERR") || last.is_empty() {
-        Err(if last.is_empty() { "download failed".into() } else { last })
+        Err(if last.is_empty() {
+            "download failed".into()
+        } else {
+            last
+        })
     } else {
         Ok(last)
     }
@@ -428,7 +441,15 @@ fn quoted(line: &str) -> Option<String> {
 pub fn list_audio(exe: &str) -> Result<Vec<String>, String> {
     let mut names: Vec<String> = Vec::new();
     let mut cmd = Command::new(exe);
-    cmd.args(["-hide_banner", "-list_devices", "true", "-f", "dshow", "-i", "dummy"]);
+    cmd.args([
+        "-hide_banner",
+        "-list_devices",
+        "true",
+        "-f",
+        "dshow",
+        "-i",
+        "dummy",
+    ]);
     icons::quiet(&mut cmd);
     let mut in_audio_section = false;
     if let Ok(out) = cmd.output() {
@@ -694,7 +715,9 @@ pub struct RecOpts {
     pub capture: String,
 }
 
-fn default_replay_resolution() -> u32 { 1080 }
+fn default_replay_resolution() -> u32 {
+    1080
+}
 
 enum AudioIn {
     Dshow(String),
@@ -754,7 +777,12 @@ fn build_args(o: &RecOpts, audio: &[AudioIn], use_dd: bool, out: &Out) -> Vec<St
     } else {
         a.extend(["-f".into(), "gdigrab".into()]);
         a.extend(["-use_wallclock_as_timestamps".into(), "1".into()]);
-        a.extend(["-framerate".into(), fps.to_string(), "-draw_mouse".into(), "1".into()]);
+        a.extend([
+            "-framerate".into(),
+            fps.to_string(),
+            "-draw_mouse".into(),
+            "1".into(),
+        ]);
         if let Some((x, y, w, h)) = rect {
             a.extend([
                 "-offset_x".into(),
@@ -788,7 +816,7 @@ fn build_args(o: &RecOpts, audio: &[AudioIn], use_dd: bool, out: &Out) -> Vec<St
                     "-i".into(),
                     format!("audio={d}"),
                 ]);
-            },
+            }
             AudioIn::Tcp { port, rate, ch } => a.extend([
                 "-f".into(),
                 "f32le".into(),
@@ -806,12 +834,19 @@ fn build_args(o: &RecOpts, audio: &[AudioIn], use_dd: bool, out: &Out) -> Vec<St
 
     let n = audio.len();
     a.extend(["-map".into(), "0:v".into()]);
-    let labels: Vec<String> = audio.iter().map(|source| match source {
-        AudioIn::Dshow(name) => name.clone(),
-        AudioIn::Tcp { port, .. } => format!("Playback stream {port}"),
-    }).collect();
+    let labels: Vec<String> = audio
+        .iter()
+        .map(|source| match source {
+            AudioIn::Dshow(name) => name.clone(),
+            AudioIn::Tcp { port, .. } => format!("Playback stream {port}"),
+        })
+        .collect();
     let mode = if o.separate_tracks {
-        if o.mixed_track { RouteMode::MixedAndSeparate } else { RouteMode::Separate }
+        if o.mixed_track {
+            RouteMode::MixedAndSeparate
+        } else {
+            RouteMode::Separate
+        }
     } else {
         RouteMode::Mixed
     };
@@ -819,19 +854,51 @@ fn build_args(o: &RecOpts, audio: &[AudioIn], use_dd: bool, out: &Out) -> Vec<St
 
     match o.encoder.as_str() {
         "amf" => a.extend(
-            ["-c:v", "h264_amf", "-quality", "balanced", "-b:v", "16M", "-pix_fmt", "nv12"]
-                .map(String::from),
+            [
+                "-c:v", "h264_amf", "-quality", "balanced", "-b:v", "16M", "-pix_fmt", "nv12",
+            ]
+            .map(String::from),
         ),
         "nvenc" => a.extend(
-            ["-c:v", "h264_nvenc", "-preset", "p4", "-rc", "vbr", "-cq", "23", "-b:v", "0", "-pix_fmt", "yuv420p"]
-                .map(String::from),
+            [
+                "-c:v",
+                "h264_nvenc",
+                "-preset",
+                "p4",
+                "-rc",
+                "vbr",
+                "-cq",
+                "23",
+                "-b:v",
+                "0",
+                "-pix_fmt",
+                "yuv420p",
+            ]
+            .map(String::from),
         ),
         "qsv" => a.extend(
-            ["-c:v", "h264_qsv", "-global_quality", "23", "-pix_fmt", "nv12"].map(String::from),
+            [
+                "-c:v",
+                "h264_qsv",
+                "-global_quality",
+                "23",
+                "-pix_fmt",
+                "nv12",
+            ]
+            .map(String::from),
         ),
         _ => a.extend(
-            ["-c:v", "libx264", "-preset", "ultrafast", "-crf", "23", "-pix_fmt", "yuv420p"]
-                .map(String::from),
+            [
+                "-c:v",
+                "libx264",
+                "-preset",
+                "ultrafast",
+                "-crf",
+                "23",
+                "-pix_fmt",
+                "yuv420p",
+            ]
+            .map(String::from),
         ),
     }
     if !use_dd {
@@ -952,7 +1019,10 @@ fn launch(
 
 pub fn record_start(data_dir: &std::path::Path, o: RecOpts) -> Result<String, String> {
     if native_replay::status().running {
-        return Err("Stop the replay buffer before starting a recording, to avoid running two encoders.".into());
+        return Err(
+            "Stop the replay buffer before starting a recording, to avoid running two encoders."
+                .into(),
+        );
     }
     if rec().lock().unwrap().is_some() {
         return Err("already recording".into());
@@ -1023,11 +1093,21 @@ pub fn record_status() -> Option<RecStatus> {
 #[path = "native_replay.rs"]
 mod native_replay;
 pub use native_replay::ReplayStatus;
-pub fn replay_start(data: &std::path::Path, opts: RecOpts, seconds:u32)->Result<(),String>{
-    if rec().lock().unwrap().is_some(){return Err("Stop legacy recording first".into());}
-    native_replay::start(data,opts,seconds)
+pub fn replay_start(data: &std::path::Path, opts: RecOpts, seconds: u32) -> Result<(), String> {
+    if rec().lock().unwrap().is_some() {
+        return Err("Stop legacy recording first".into());
+    }
+    native_replay::start(data, opts, seconds)
 }
-pub fn replay_stop(){native_replay::stop()}
-pub fn replay_status()->ReplayStatus{native_replay::status()}
-pub fn save_clip()->Result<String,String>{native_replay::save()}
-pub fn native_audio_scan(data:&std::path::Path)->Result<Vec<String>,String>{native_replay::scan(data)}
+pub fn replay_stop() {
+    native_replay::stop()
+}
+pub fn replay_status() -> ReplayStatus {
+    native_replay::status()
+}
+pub fn save_clip() -> Result<String, String> {
+    native_replay::save()
+}
+pub fn native_audio_scan(data: &std::path::Path) -> Result<Vec<String>, String> {
+    native_replay::scan(data)
+}

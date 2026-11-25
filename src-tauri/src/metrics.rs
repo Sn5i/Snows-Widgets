@@ -41,7 +41,7 @@ pub struct Snapshot {
     #[serde(rename = "gpu3d")]
     pub gpu_3d: Option<f64>,
     pub gpu_codec: Option<f64>,
-    pub gpu_engine_types:Vec<String>,
+    pub gpu_engine_types: Vec<String>,
     pub cpu_temp: Option<f64>,
     pub gpu_temp: Option<f64>,
     /// true when LibreHardwareMonitor's web server answered
@@ -56,7 +56,9 @@ pub struct Snapshot {
 
 static LAST: Mutex<Option<Snapshot>> = Mutex::new(None);
 static HISTORY: Mutex<VecDeque<Snapshot>> = Mutex::new(VecDeque::new());
-pub fn history() -> Vec<Snapshot> { HISTORY.lock().unwrap().iter().cloned().collect() }
+pub fn history() -> Vec<Snapshot> {
+    HISTORY.lock().unwrap().iter().cloned().collect()
+}
 static STARTED: AtomicBool = AtomicBool::new(false);
 
 pub fn last() -> Option<Snapshot> {
@@ -82,19 +84,37 @@ pub fn start(app: AppHandle) {
                 let m = s.widgets.iter().find(|w| w.kind == "metrics" && w.enabled);
                 let port = m
                     .and_then(|w| w.config.get("lhmPort").and_then(|v| v.as_u64()))
-                    .unwrap_or(8085).clamp(1,65535) as u16;
+                    .unwrap_or(8085)
+                    .clamp(1, 65535) as u16;
                 let has_ram = s.widgets.iter().any(|w| w.kind == "ram" && w.enabled);
-                (m.is_some(), has_ram, if s.settings.dock {"appbar"} else if s.settings.undocked_mode=="hidden" {"hidden"}else{"floating"},port)
+                (
+                    m.is_some(),
+                    has_ram,
+                    if s.settings.dock {
+                        "appbar"
+                    } else if s.settings.undocked_mode == "hidden" {
+                        "hidden"
+                    } else {
+                        "floating"
+                    },
+                    port,
+                )
             };
-            let surface_visible = |label: &str| app.get_webview_window(label)
-                .map(|w| w.is_visible().unwrap_or(true) && !w.is_minimized().unwrap_or(false))
-                .unwrap_or(false);
+            let surface_visible = |label: &str| {
+                app.get_webview_window(label)
+                    .map(|w| w.is_visible().unwrap_or(true) && !w.is_minimized().unwrap_or(false))
+                    .unwrap_or(false)
+            };
             let visible = display == "appbar"
                 || (display == "floating" && surface_visible("floating"))
                 || surface_visible("hub");
-            if !has_metrics { HISTORY.lock().unwrap().clear(); }
+            if !has_metrics {
+                HISTORY.lock().unwrap().clear();
+            }
             if !(visible && (has_metrics || has_ram)) {
-                if !has_metrics && !has_ram { *LAST.lock().unwrap() = None; }
+                if !has_metrics && !has_ram {
+                    *LAST.lock().unwrap() = None;
+                }
                 std::thread::sleep(Duration::from_millis(1500));
                 continue;
             }
@@ -122,7 +142,7 @@ pub fn start(app: AppHandle) {
             };
 
             if has_metrics && (last_port != port || tick % (if temps.2 { 2 } else { 10 }) == 0) {
-                last_port=port;
+                last_port = port;
                 temps = match fetch_lhm(port) {
                     Some(json) => {
                         let (c, g) = parse_temps(&json);
@@ -138,7 +158,11 @@ pub fn start(app: AppHandle) {
             let gb = 1024.0 * 1024.0 * 1024.0;
             let snap = Snapshot {
                 cpu: sys.global_cpu_usage() as f64,
-                ram_pct: if total > 0.0 { used / total * 100.0 } else { 0.0 },
+                ram_pct: if total > 0.0 {
+                    used / total * 100.0
+                } else {
+                    0.0
+                },
                 ram_used_gb: used / gb,
                 ram_total_gb: total / gb,
                 gpu: gpu_total,
@@ -155,7 +179,9 @@ pub fn start(app: AppHandle) {
             *LAST.lock().unwrap() = Some(snap.clone());
             if has_metrics {
                 let mut history = HISTORY.lock().unwrap();
-                if history.len() >= 60 { history.pop_front(); }
+                if history.len() >= 60 {
+                    history.pop_front();
+                }
                 history.push_back(snap.clone());
             }
             let _ = app.emit("metrics", snap);
@@ -199,18 +225,32 @@ fn between<'a>(s: &'a str, a: &str, b: &str) -> Option<&'a str> {
 }
 
 /// Returns (overall GPU %, per-app GPU %).  None when the counters are unavailable.
-fn gpu_usage(sys: &System) -> (Option<f64>, Option<f64>, Option<f64>, HashMap<String, f64>,Vec<String>) {
+fn gpu_usage(
+    sys: &System,
+) -> (
+    Option<f64>,
+    Option<f64>,
+    Option<f64>,
+    HashMap<String, f64>,
+    Vec<String>,
+) {
     let rows = gpu_engines();
     if rows.is_empty() {
-        return (None, None, None, HashMap::new(),vec![]);
+        return (None, None, None, HashMap::new(), vec![]);
     }
     let mut engine_totals: HashMap<String, f64> = HashMap::new();
     let mut per_pid: HashMap<u32, f64> = HashMap::new();
 
     for (name, val) in rows {
-        let Some((_, engine)) = name.split_once("_luid_") else { continue; };
-        if !val.is_finite() || val < 0.0 { continue; }
-        *engine_totals.entry(engine.to_ascii_lowercase()).or_default() += val;
+        let Some((_, engine)) = name.split_once("_luid_") else {
+            continue;
+        };
+        if !val.is_finite() || val < 0.0 {
+            continue;
+        }
+        *engine_totals
+            .entry(engine.to_ascii_lowercase())
+            .or_default() += val;
         if let Some(pid) = between(&name, "pid_", "_luid").and_then(|s| s.parse::<u32>().ok()) {
             *per_pid.entry(pid).or_default() += val;
         }
@@ -232,16 +272,37 @@ fn gpu_usage(sys: &System) -> (Option<f64>, Option<f64>, Option<f64>, HashMap<St
             }
         }
     }
-    let peak = |types: &[&str]| engine_totals.iter().filter_map(|(key, v)| {
-        let ty = key.split("engtype_").nth(1)?.split('#').next()?;
-        types.contains(&ty).then_some(v.min(100.0))
-    }).reduce(f64::max);
-    let mut kinds:Vec<String>=engine_totals.keys().filter_map(|k|k.split("engtype_").nth(1).map(|s|s.split('#').next().unwrap_or("").to_string())).filter(|s|!s.is_empty()&&s.chars().all(|c|c.is_ascii_alphanumeric()||c=='_')).collect();kinds.sort();kinds.dedup();
-    (Some(total), peak(&["3d"]), peak(&["videocodec", "videoencode", "videodecode"]), by_name,kinds)
+    let peak = |types: &[&str]| {
+        engine_totals
+            .iter()
+            .filter_map(|(key, v)| {
+                let ty = key.split("engtype_").nth(1)?.split('#').next()?;
+                types.contains(&ty).then_some(v.min(100.0))
+            })
+            .reduce(f64::max)
+    };
+    let mut kinds: Vec<String> = engine_totals
+        .keys()
+        .filter_map(|k| {
+            k.split("engtype_")
+                .nth(1)
+                .map(|s| s.split('#').next().unwrap_or("").to_string())
+        })
+        .filter(|s| !s.is_empty() && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '_'))
+        .collect();
+    kinds.sort();
+    kinds.dedup();
+    (
+        Some(total),
+        peak(&["3d"]),
+        peak(&["videocodec", "videoencode", "videodecode"]),
+        by_name,
+        kinds,
+    )
 }
 
 #[cfg(windows)]
-fn pdh_values(counter_path:&str, rate:bool) -> Vec<(String, f64)> {
+fn pdh_values(counter_path: &str, rate: bool) -> Vec<(String, f64)> {
     use windows_sys::Win32::System::Performance::{
         PdhAddEnglishCounterW, PdhCloseQuery, PdhCollectQueryData, PdhGetFormattedCounterArrayW,
         PdhOpenQueryW, PDH_FMT_COUNTERVALUE_ITEM_W, PDH_FMT_DOUBLE,
@@ -273,10 +334,23 @@ fn pdh_values(counter_path:&str, rate:bool) -> Vec<(String, f64)> {
             PdhCloseQuery(query);
             return vec![];
         }
-        if PdhCollectQueryData(query)!=0{PdhCloseQuery(query);return vec![];}
-        if rate{std::thread::sleep(Duration::from_millis(300));if PdhCollectQueryData(query)!=0{PdhCloseQuery(query);return vec![];}}
+        if PdhCollectQueryData(query) != 0 {
+            PdhCloseQuery(query);
+            return vec![];
+        }
+        if rate {
+            std::thread::sleep(Duration::from_millis(300));
+            if PdhCollectQueryData(query) != 0 {
+                PdhCloseQuery(query);
+                return vec![];
+            }
+        }
 
-        let format_flags=if rate{PDH_FMT_DOUBLE}else{PDH_FMT_DOUBLE|0x00008000}; // PDH_FMT_NOCAP100 for byte counters
+        let format_flags = if rate {
+            PDH_FMT_DOUBLE
+        } else {
+            PDH_FMT_DOUBLE | 0x00008000
+        }; // PDH_FMT_NOCAP100 for byte counters
         let mut size: u32 = 0;
         let mut count: u32 = 0;
         // First call only reports the required buffer size (PDH_MORE_DATA).
@@ -302,10 +376,7 @@ fn pdh_values(counter_path:&str, rate:bool) -> Vec<(String, f64)> {
                     if it.FmtValue.CStatus != 0 && it.FmtValue.CStatus != 1 {
                         continue;
                     }
-                    out.push((
-                        wide_to_string(it.szName),
-                        it.FmtValue.Anonymous.doubleValue,
-                    ));
+                    out.push((wide_to_string(it.szName), it.FmtValue.Anonymous.doubleValue));
                 }
             }
         }
@@ -315,7 +386,9 @@ fn pdh_values(counter_path:&str, rate:bool) -> Vec<(String, f64)> {
 }
 
 #[cfg(windows)]
-fn gpu_engines()->Vec<(String,f64)>{pdh_values("\\GPU Engine(*)\\Utilization Percentage",true)}
+fn gpu_engines() -> Vec<(String, f64)> {
+    pdh_values("\\GPU Engine(*)\\Utilization Percentage", true)
+}
 #[cfg(not(windows))]
 fn gpu_engines() -> Vec<(String, f64)> {
     vec![]
@@ -331,9 +404,17 @@ fn fetch_lhm(port: u16) -> Option<Value> {
     s.write_all(b"GET /data.json HTTP/1.0\r\nHost: localhost\r\n\r\n")
         .ok()?;
     let mut buf = Vec::new();
-    s.take(4*1024*1024).read_to_end(&mut buf).ok()?;
+    s.take(4 * 1024 * 1024).read_to_end(&mut buf).ok()?;
     let text = String::from_utf8_lossy(&buf);
-    if !text.lines().next()?.split_whitespace().nth(1).is_some_and(|v|v=="200"){return None;}
+    if !text
+        .lines()
+        .next()?
+        .split_whitespace()
+        .nth(1)
+        .is_some_and(|v| v == "200")
+    {
+        return None;
+    }
     let i = text.find("\r\n\r\n")? + 4;
     serde_json::from_str(&text[i..]).ok()
 }

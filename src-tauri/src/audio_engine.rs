@@ -17,9 +17,15 @@ pub struct AudioRouting {
     pub arguments: Vec<String>,
 }
 
-pub fn build_routing(num_sources: usize, mode: RouteMode, source_labels: &[String]) -> AudioRouting {
+pub fn build_routing(
+    num_sources: usize,
+    mode: RouteMode,
+    source_labels: &[String],
+) -> AudioRouting {
     if num_sources == 0 {
-        return AudioRouting { arguments: Vec::new() };
+        return AudioRouting {
+            arguments: Vec::new(),
+        };
     }
     debug_assert_eq!(num_sources, source_labels.len());
     let mut args = Vec::new();
@@ -52,7 +58,10 @@ pub fn build_routing(num_sources: usize, mode: RouteMode, source_labels: &[Strin
             filters.push_str("[a1]anull[mixed];");
         }
     }
-    args.extend(["-filter_complex".into(), filters.trim_end_matches(';').to_owned()]);
+    args.extend([
+        "-filter_complex".into(),
+        filters.trim_end_matches(';').to_owned(),
+    ]);
     let mut labels: Vec<String> = Vec::new();
     if mode != RouteMode::Separate {
         args.extend(["-map".into(), "[mixed]".into()]);
@@ -67,7 +76,7 @@ pub fn build_routing(num_sources: usize, mode: RouteMode, source_labels: &[Strin
     for (i, title) in labels.iter().enumerate() {
         // FFmpeg metadata values are argv values, not a shell command.
         // Replace line breaks to prevent malformed container metadata.
-        let clean = title.replace('\r', " " ).replace('\n', " " );
+        let clean = title.replace('\r', " ").replace('\n', " ");
         args.extend([format!("-metadata:s:a:{i}"), format!("title={clean}")]);
     }
     AudioRouting { arguments: args }
@@ -80,11 +89,16 @@ mod tests {
         (1..=n).map(|i| format!("Device {i}")).collect()
     }
     fn mappings(args: &[String]) -> Vec<String> {
-        args.windows(2).filter(|w| w[0] == "-map").map(|w| w[1].clone()).collect()
+        args.windows(2)
+            .filter(|w| w[0] == "-map")
+            .map(|w| w[1].clone())
+            .collect()
     }
     #[test]
     fn zero_sources_emits_no_audio_arguments() {
-        assert!(build_routing(0, RouteMode::MixedAndSeparate, &[]).arguments.is_empty());
+        assert!(build_routing(0, RouteMode::MixedAndSeparate, &[])
+            .arguments
+            .is_empty());
     }
     #[test]
     fn mixed_only_is_one_track() {
