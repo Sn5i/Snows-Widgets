@@ -41,6 +41,41 @@ pub(crate) fn set_settings(app: AppHandle, settings: Settings) {
     apply_settings(&app, settings);
 }
 
+/// The user's "start with Windows" choice, kept in the data folder because installing an
+/// update can remove the Windows Run entry.
+fn autostart_choice_file(app: &AppHandle) -> Option<std::path::PathBuf> {
+    app.path()
+        .app_data_dir()
+        .ok()
+        .map(|d| d.join("start-with-windows"))
+}
+
+pub(crate) fn remember_autostart(app: &AppHandle, enabled: bool) {
+    if let Some(path) = autostart_choice_file(app) {
+        let _ = fs::write(path, if enabled { "1" } else { "0" });
+    }
+}
+
+/// At start: make the Run entry match the saved choice and point at this exe.
+/// Returns whether the app starts with Windows.
+pub(crate) fn restore_autostart(app: &AppHandle) -> bool {
+    let launcher = app.autolaunch();
+    let registered = launcher.is_enabled().unwrap_or(false);
+    let wanted = match autostart_choice_file(app).and_then(|p| fs::read_to_string(p).ok()) {
+        Some(choice) => choice.trim() == "1",
+        None => {
+            remember_autostart(app, registered);
+            registered
+        }
+    };
+    if wanted {
+        let _ = launcher.enable(); // also refreshes the exe path
+    } else if registered {
+        let _ = launcher.disable();
+    }
+    wanted
+}
+
 #[tauri::command]
 pub(crate) fn get_autostart(app: AppHandle) -> bool {
     app.autolaunch().is_enabled().unwrap_or(false)
@@ -52,6 +87,7 @@ pub(crate) fn set_autostart(app: AppHandle, enabled: bool) -> Result<bool, Strin
     let r = if enabled { m.enable() } else { m.disable() };
     r.map_err(|e| e.to_string())?;
     let now = m.is_enabled().unwrap_or(enabled);
+    remember_autostart(&app, now);
     if let Some(h) = app.try_state::<TrayHandles>() {
         let _ = h.startup.set_checked(now);
     }

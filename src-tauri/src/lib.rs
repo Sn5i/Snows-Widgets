@@ -195,11 +195,7 @@ pub fn run() {
                 let s = store.state.lock().unwrap();
                 (s.settings.locked, s.widgets.clone())
             };
-            let autostart_on = handle.autolaunch().is_enabled().unwrap_or(false);
-            if autostart_on {
-                // Re-register so the entry points at this exe (0.7 renamed widget-hub.exe).
-                let _ = handle.autolaunch().enable();
-            }
+            let autostart_on = crate::commands::settings::restore_autostart(&handle);
 
             // ── System tray ──
             let lock_item = CheckMenuItemBuilder::with_id("lock", "Lock widget positions")
@@ -278,6 +274,7 @@ pub fn run() {
                             .unwrap_or(false);
                         let m = app.autolaunch();
                         let _ = if checked { m.enable() } else { m.disable() };
+                        crate::commands::settings::remember_autostart(app, checked);
                         emit_changed(app);
                     }
                     "quit" => quit_app(app),
