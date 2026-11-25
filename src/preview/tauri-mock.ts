@@ -19,7 +19,7 @@ const state: any = {
   settings: {
     theme: query.get("theme") ?? "system",
     animations: true,
-    animationChoiceMade: true,
+    animationChoiceMade: query.get("welcome") !== "1",
     soundsEnabled: true,
     soundVolume: 25,
     soundEvents: ["start", "stop", "error", "live"],
@@ -63,6 +63,7 @@ const state: any = {
 const handlers: Record<string, (args: any) => any> = {
   get_state: () => state,
   get_autostart: () => true,
+  twitch_account: () => ({ available: true, connected: false, login: null }),
   windows_appearance: () => ({
     appsLight: query.get("light") === "1",
     systemLight: query.get("light") === "1",

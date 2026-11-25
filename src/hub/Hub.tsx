@@ -13,6 +13,7 @@ import type { Layer, WidgetInstance } from "../lib/types";
 import { registry, widgetTypes } from "../widgets/registry";
 import type { WidgetDefinition } from "../widgets/types";
 import Themes from "./Themes";
+import Welcome from "./Welcome";
 import packageInfo from "../../package.json";
 
 import PixelIcon from "../widgets/common/PixelIcon";
@@ -64,55 +65,6 @@ function Row({ title, hint, children }: { title: string; hint?: string; children
       </div>
       {children}
     </div>
-  );
-}
-
-function AnimationPrompt({ onChoose }: { onChoose: (enabled: boolean) => Promise<void> }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-  useEffect(() => {
-    const element = dialog.current;
-    element?.showModal();
-    return () => element?.close();
-  }, []);
-
-  async function choose(enabled: boolean) {
-    setSaving(true);
-    setError("");
-    try {
-      await onChoose(enabled);
-    } catch {
-      setError("Could not save your animation choice. Try again.");
-      setSaving(false);
-    }
-  }
-
-  return (
-    <dialog
-      ref={dialog}
-      className="snow-card snow-motion-dialog"
-      aria-labelledby="snow-motion-title"
-      onCancel={(event) => event.preventDefault()}
-    >
-      <h2 id="snow-motion-title" className="snow-display text-xl">
-        Enable app animations?
-      </h2>
-      <p>
-        Animations add falling pixel snow and stepped effects. When Windows animation effects are off, the
-        snow stays still.
-      </p>
-      <p>You can change your choice anytime under Settings → Enable animations.</p>
-      {error && <p role="alert">{error}</p>}
-      <div className="flex flex-wrap gap-2">
-        <button className="snow-action" disabled={saving} onClick={() => void choose(true)}>
-          Enable animations
-        </button>
-        <button className="snow-action" autoFocus disabled={saving} onClick={() => void choose(false)}>
-          Keep animations off
-        </button>
-      </div>
-    </dialog>
   );
 }
 
@@ -230,8 +182,6 @@ export default function Hub() {
   const { settings, widgets } = state;
   const verticalFloating =
     !settings.dock && (settings.floatingEdge === "left" || settings.floatingEdge === "right");
-  const chooseAnimations = (animations: boolean) =>
-    api.setSettings({ ...settings, animations, animationChoiceMade: true });
   const editingInstance = edit ? widgets.find((w) => w.id === edit.id) : undefined;
 
   const addWidget = async (def: WidgetDefinition) => {
@@ -647,7 +597,9 @@ export default function Hub() {
                       >
                         <Toggle
                           checked={settings.animationChoiceMade && settings.animations}
-                          onChange={chooseAnimations}
+                          onChange={(animations) =>
+                            api.setSettings({ ...settings, animations, animationChoiceMade: true })
+                          }
                         />
                       </Row>
                       <Row
@@ -1295,7 +1247,7 @@ export default function Hub() {
           </div>
         </main>
 
-        {!settings.animationChoiceMade && <AnimationPrompt onChoose={chooseAnimations} />}
+        {!settings.animationChoiceMade && <Welcome settings={settings} />}
         {editingInstance && edit && (
           <EditorModal
             key={`${edit.id}-${edit.nonce}`}
