@@ -1,3 +1,0 @@
-﻿!macro NSIS_HOOK_POSTINSTALL
-  DetailPrint "Snow's Widgets prerequisite hook initialized"
-!macroend

@@ -16,8 +16,6 @@ use std::{
 };
 use tauri::{AppHandle, Manager};
 
-use crate::taskbar::TaskbarInfo;
-
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Settings {
@@ -158,12 +156,6 @@ pub struct Store {
     pub popup_anchor: Mutex<Option<(String, i32, i32, u32, u32)>>,
     /// When the popup was last shown (used to ignore the blur caused by re-opening it).
     pub popup_shown: Mutex<Option<Instant>>,
-    /// Last known taskbar geometry (from the taskbar watcher).
-    pub taskbar: Mutex<Option<TaskbarInfo>>,
-    /// When the widgets were last docked by us (to tell our own moves from user drags).
-    pub last_dock: Mutex<Option<Instant>>,
-    /// Generation counter used to debounce "user finished dragging a tile".
-    pub drag_gen: AtomicU64,
     save_gen: AtomicU64,
     write_lock: Mutex<()>,
 }
@@ -188,9 +180,6 @@ impl Store {
             popup: Mutex::new(None),
             popup_anchor: Mutex::new(None),
             popup_shown: Mutex::new(None),
-            taskbar: Mutex::new(None),
-            last_dock: Mutex::new(None),
-            drag_gen: AtomicU64::new(0),
             save_gen: AtomicU64::new(0),
             write_lock: Mutex::new(()),
         }

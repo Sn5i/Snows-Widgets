@@ -117,18 +117,6 @@ export interface AppWindow {
   minimized: boolean;
 }
 
-export interface RunningApp {
-  name: string;
-  path: string;
-  pid: number;
-  iconPath: string | null;
-}
-
-export interface RecStatus {
-  elapsedSecs: number;
-  path: string;
-}
-
 export interface Monitor {
   index: number;
   /** number shown in Windows display settings */
@@ -142,7 +130,6 @@ export interface Monitor {
 }
 
 export interface RecOpts {
-  ffmpeg: string;
   dir: string;
   fps: number;
   resolution?: 1080 | 1440;
@@ -152,8 +139,6 @@ export interface RecOpts {
   separateTracks: boolean;
   mixedTrack: boolean;
   monitors: number[];
-  encoder: string;
-  capture: string;
 }
 
 export interface ReplayStatus {

@@ -1,18 +1,19 @@
 #[cfg(windows)]
 mod appbar;
+mod capture;
 #[cfg(windows)]
 mod companion;
 #[cfg(windows)]
 mod floating;
+mod http;
 mod icons;
 mod library;
 mod metrics;
 #[cfg(windows)]
 mod running_windows;
+mod shell;
 mod sounds;
 mod state;
-mod taskbar;
-mod tools;
 #[cfg(windows)]
 mod widget_extras;
 #[cfg(windows)]
@@ -67,7 +68,7 @@ fn quit_app(app: &AppHandle) {
     let app = app.clone();
     std::thread::spawn(move || {
         save_now(&app);
-        tools::shutdown_recorders();
+        capture::replay_stop();
         let a = app.clone();
         let _ = app.run_on_main_thread(move || {
             #[cfg(windows)]
@@ -198,7 +199,6 @@ fn request_dock(app: &AppHandle) {
     apply_settings(app, s);
 }
 // Legacy UI Automation script is no longer started; retained for old source compatibility.
-pub(crate) fn on_taskbar_info(_app: &AppHandle, _info: taskbar::TaskbarInfo) {}
 fn dock_all(app: &AppHandle) {
     let a = app.clone();
     let _ = app.run_on_main_thread(move || sync_layout(&a));
@@ -394,14 +394,6 @@ fn floating_visible(app: AppHandle) -> bool {
 #[tauri::command]
 fn floating_monitors(app: AppHandle) -> Vec<serde_json::Value> {
     app.available_monitors().unwrap_or_default().iter().map(|m|json!({"name":m.name().cloned().unwrap_or_default(),"width":m.size().width,"height":m.size().height})).collect()
-}
-#[tauri::command]
-fn set_appbar_enabled(app: AppHandle, enabled: bool) {
-    let mut settings = app.state::<Store>().state.lock().unwrap().settings.clone();
-    settings.dock = enabled;
-    #[cfg(windows)]
-    appbar::layout_note(&app, &format!("MODE requested dock={enabled}"));
-    apply_settings(&app, settings);
 }
 #[tauri::command]
 fn windows_taskbar_theme() -> serde_json::Value {
@@ -943,114 +935,42 @@ async fn running_window_action(hwnd: String, pid: u32, action: String) -> Result
 }
 
 #[tauri::command]
-async fn running_apps(app: AppHandle) -> Result<Vec<tools::RunningApp>, String> {
-    tauri::async_runtime::spawn_blocking(move || tools::running_apps(&app))
-        .await
-        .map_err(|e| e.to_string())
-}
-
-#[tauri::command]
-fn focus_app(pid: u32) {
-    tools::focus_app(pid);
-}
-
-#[tauri::command]
-fn close_app(pid: u32) {
-    tools::close_app(pid);
-}
-
-#[tauri::command]
 async fn http_get(url: String) -> Result<String, String> {
-    tauri::async_runtime::spawn_blocking(move || tools::http_get(&url))
+    tauri::async_runtime::spawn_blocking(move || http::http_get(&url))
         .await
         .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
-async fn take_screenshot(
-    app: AppHandle,
-    dir: String,
-    monitors: Vec<usize>,
-    delay_ms: Option<u64>,
-) -> Result<String, String> {
-    let data = app.path().app_data_dir().map_err(|e| e.to_string())?;
-    tauri::async_runtime::spawn_blocking(move || {
-        tools::screenshot(&data, &dir, &monitors, delay_ms.unwrap_or(0))
-    })
-    .await
-    .map_err(|e| e.to_string())?
-}
-
-#[tauri::command]
-fn snip_region() {
-    tools::snip();
-}
-
-#[tauri::command]
 fn open_folder(path: String) {
-    tools::open_folder(&path);
+    shell::open_folder(&path);
 }
 
 #[tauri::command]
 fn default_dir(kind: String) -> String {
-    tools::default_dir(&kind)
+    capture::default_dir(&kind)
 }
 
 #[tauri::command]
-async fn list_monitors() -> Vec<tools::Monitor> {
-    tauri::async_runtime::spawn_blocking(tools::list_monitors)
+async fn list_monitors() -> Vec<capture::Monitor> {
+    tauri::async_runtime::spawn_blocking(capture::list_monitors)
         .await
         .unwrap_or_default()
 }
 
 #[tauri::command]
-async fn ffmpeg_check(app: AppHandle, path: String) -> Result<String, String> {
+async fn list_audio(app: AppHandle) -> Result<Vec<String>, String> {
+    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    tauri::async_runtime::spawn_blocking(move || capture::audio_devices(&dir))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn replay_start(app: AppHandle, opts: capture::RecOpts, seconds: u32) -> Result<(), String> {
     let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
     tauri::async_runtime::spawn_blocking(move || {
-        tools::ffmpeg_check(&tools::resolve_ffmpeg(&dir, &path))
-    })
-    .await
-    .map_err(|e| e.to_string())?
-}
-
-#[tauri::command]
-async fn install_ffmpeg(app: AppHandle) -> Result<String, String> {
-    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
-    tauri::async_runtime::spawn_blocking(move || tools::install_ffmpeg(&dir))
-        .await
-        .map_err(|e| e.to_string())?
-}
-
-#[tauri::command]
-async fn list_audio(app: AppHandle, path: String) -> Result<Vec<String>, String> {
-    let _ = path;
-    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
-    tauri::async_runtime::spawn_blocking(move || tools::native_audio_scan(&dir))
-        .await
-        .map_err(|e| e.to_string())?
-}
-
-#[tauri::command]
-async fn record_start(app: AppHandle, opts: tools::RecOpts) -> Result<String, String> {
-    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
-    tauri::async_runtime::spawn_blocking(move || tools::record_start(&dir, opts))
-        .await
-        .map_err(|e| e.to_string())?
-}
-
-#[tauri::command]
-async fn record_stop() -> Option<String> {
-    tauri::async_runtime::spawn_blocking(tools::record_stop)
-        .await
-        .ok()
-        .flatten()
-}
-
-#[tauri::command]
-async fn replay_start(app: AppHandle, opts: tools::RecOpts, seconds: u32) -> Result<(), String> {
-    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
-    tauri::async_runtime::spawn_blocking(move || {
-        let r = tools::replay_start(&dir, opts, seconds);
+        let r = capture::replay_start(&dir, opts, seconds);
         sounds::play(if r.is_ok() { "start" } else { "error" });
         r
     })
@@ -1061,21 +981,21 @@ async fn replay_start(app: AppHandle, opts: tools::RecOpts, seconds: u32) -> Res
 #[tauri::command]
 async fn replay_stop() {
     let _ = tauri::async_runtime::spawn_blocking(|| {
-        tools::replay_stop();
+        capture::replay_stop();
         sounds::play("stop");
     })
     .await;
 }
 
 #[tauri::command]
-async fn replay_status() -> Result<tools::ReplayStatus, String> {
-    tauri::async_runtime::spawn_blocking(tools::replay_status)
+async fn replay_status() -> Result<capture::ReplayStatus, String> {
+    tauri::async_runtime::spawn_blocking(capture::replay_status)
         .await
         .map_err(|e| e.to_string())
 }
 
 fn save_clip_with_sound() -> Result<String, String> {
-    let result = tools::save_clip();
+    let result = capture::save_clip();
     sounds::play(if result.is_ok() { "saved" } else { "error" });
     result
 }
@@ -1090,7 +1010,7 @@ async fn save_clip() -> Result<String, String> {
 #[tauri::command]
 async fn list_clips(dir: String) -> Result<Vec<serde_json::Value>, String> {
     tauri::async_runtime::spawn_blocking(move || {
-        let dir = if dir.trim().is_empty() { tools::default_dir("video") } else { dir.trim().to_string() };
+        let dir = if dir.trim().is_empty() { capture::default_dir("video") } else { dir.trim().to_string() };
         let mut clips = Vec::new();
         let entries = match fs::read_dir(&dir) {
             Ok(v) => v,
@@ -1110,11 +1030,6 @@ async fn list_clips(dir: String) -> Result<Vec<serde_json::Value>, String> {
         clips.truncate(200);
         Ok(clips)
     }).await.map_err(|e| e.to_string())?
-}
-
-#[tauri::command]
-fn record_status() -> Option<tools::RecStatus> {
-    tools::record_status()
 }
 
 #[tauri::command]
@@ -1304,7 +1219,6 @@ pub fn run() {
             set_dock_width,
             delete_widget,
             set_settings,
-            set_appbar_enabled,
             windows_taskbar_theme,
             get_autostart,
             set_autostart,
@@ -1320,23 +1234,13 @@ pub fn run() {
             inspect_path,
             scan_apps,
             import_image,
-            running_apps,
             running_windows_list,
             running_window_action,
-            focus_app,
-            close_app,
             http_get,
-            take_screenshot,
-            snip_region,
             open_folder,
             default_dir,
             list_monitors,
-            ffmpeg_check,
-            install_ffmpeg,
             list_audio,
-            record_start,
-            record_stop,
-            record_status,
             replay_start,
             replay_stop,
             replay_status,
@@ -1413,7 +1317,7 @@ pub fn run() {
                     }
                     "clip-stop" => {
                         std::thread::spawn(|| {
-                            tools::replay_stop();
+                            capture::replay_stop();
                             sounds::play("stop");
                         });
                     }
@@ -1549,7 +1453,7 @@ pub fn run() {
                     companion::shutdown();
                     appbar::shutdown();
                 }
-                tools::shutdown_recorders();
+                capture::replay_stop();
             }
         });
 }

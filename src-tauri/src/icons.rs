@@ -8,7 +8,6 @@ use std::{fs, path::Path, process::Command};
 use tauri::{AppHandle, Manager};
 
 const APPS_PS1: &str = include_str!("../scripts/apps.ps1");
-const TASKBAR_PS1: &str = include_str!("../scripts/taskbar.ps1");
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -30,7 +29,6 @@ pub struct ScannedApp {
 /// Write the embedded scripts (with a UTF-8 BOM so Windows PowerShell 5.1 reads them right).
 pub fn install_scripts(dir: &Path) {
     let _ = fs::write(dir.join("apps.ps1"), format!("\u{feff}{APPS_PS1}"));
-    let _ = fs::write(dir.join("taskbar.ps1"), format!("\u{feff}{TASKBAR_PS1}"));
 }
 
 /// Keep child processes from flashing a console window.

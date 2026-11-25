@@ -86,7 +86,7 @@ export default function RecorderEditor({ name, config, onChange }: EditorProps<R
   const scan = async () => {
     setScanMessage("Scanning audio devices…");
     try {
-      const result = await api.listAudio(cfg.ffmpegPath);
+      const result = await api.listAudio();
       set({ knownAudio: result, audioDevices: cfg.audioDevices.filter((d) => result.includes(d)) });
       setScanMessage(`${result.length} devices found.`);
     } catch (e) {

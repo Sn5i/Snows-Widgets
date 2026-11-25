@@ -71,7 +71,6 @@ export const isOutput = (name: string) => name.startsWith("out:");
 export const audioLabel = (name: string) =>
   name.includes("\t") ? name.slice(name.indexOf("\t") + 1) : isOutput(name) ? name.slice(4) : name;
 export const recOpts = (c: RecorderConfig) => ({
-  ffmpeg: c.ffmpegPath,
   dir: c.videoDir,
   fps: c.fps,
   resolution: c.resolution,
@@ -84,6 +83,4 @@ export const recOpts = (c: RecorderConfig) => ({
   }),
   mixedTrack: c.mixedTrack,
   monitors: c.recMonitors,
-  encoder: c.encoder,
-  capture: c.capture,
 });

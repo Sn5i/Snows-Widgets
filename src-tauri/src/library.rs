@@ -1,7 +1,7 @@
 //! Beta 6: local clip library and configuration backups. No capture-engine changes.
 use crate::{
+    capture,
     state::{AppState, Store},
-    tools,
 };
 use std::{
     collections::HashSet,
@@ -63,12 +63,12 @@ fn clip_path(app: &AppHandle, path: &str) -> Result<PathBuf, String> {
                 .to_string()
         })
         .collect();
-    dirs.push(tools::default_dir("video"));
+    dirs.push(capture::default_dir("video"));
     if !dirs
         .iter()
         .filter_map(|d| {
             fs::canonicalize(if d.trim().is_empty() {
-                tools::default_dir("video")
+                capture::default_dir("video")
             } else {
                 d.clone()
             })
@@ -96,7 +96,7 @@ pub fn clip_manage(
     action: String,
     name: Option<String>,
 ) -> Result<Option<String>, String> {
-    if tools::replay_status().saving {
+    if capture::replay_status().saving {
         return Err("Wait for the clip save to finish.".into());
     }
     let p = clip_path(&app, &path)?;
@@ -181,7 +181,7 @@ pub fn export_config(app: AppHandle, path: String) -> Result<(), String> {
 /// Inspect first, then apply an explicitly confirmed local backup. Reject malformed states.
 #[tauri::command]
 pub fn import_config(app: AppHandle, path: String) -> Result<(), String> {
-    if tools::replay_status().running {
+    if capture::replay_status().running {
         return Err("Disable clipping before importing a configuration.".into());
     }
     let meta = fs::metadata(&path).map_err(|e| e.to_string())?;
