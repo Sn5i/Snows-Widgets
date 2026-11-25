@@ -1,6 +1,6 @@
 [package]
 name = "widget-hub"
-version = "0.6.1"
+version = "0.7.0"
 description = "Snow's Widgets - modular desktop widget hub"
 edition = "2021"
 

@@ -1,0 +1,42 @@
+# Changelog
+
+## 0.7.0
+
+### New
+- **Themes:** Match Windows (follows Windows light/dark mode, accent color and transparency
+  effects, with Mica behind the Hub), Windows Dark, Windows Light and Match background (colors
+  taken from your background photo). The Snow themes are unchanged.
+- **RAM Optimizer** replaces RAM Tune Up: Optimize now, Deep clean (as administrator) and optional
+  automatic optimizing above a threshold. Existing "RAM Tune Up" widgets are renamed.
+- **Shortcuts:** turn clipping on/off from anywhere, and launch a folder's Open All. All shortcut
+  fields use a click-and-press key recorder.
+- **Clips:** rename right on the clip's card.
+
+### Changed
+- Every Hub page shares one look: page subtitles, section titles, primary/secondary/danger buttons.
+- Sounds are on by default for clipping on/off, clip errors and Twitch live; other sounds are opt-in.
+- The pixel font (Pixelify Sans) is bundled, so it shows on every PC.
+
+### Removed
+- Legacy FFmpeg recorder, screenshot tools, audio taps and the old taskbar watcher (unused since
+  native clipping), including their PowerShell scripts and the `cpal` dependency.
+
+### Under the hood
+- Code formatted (Prettier, rustfmt), `lib.rs` split into focused modules, dead code removed,
+  readable names and comments; unit tests for clip options, layout and palettes.
+
+## 0.6.1
+
+- RAM Tune Up uses the same hover panel, context menu and appearance controls as the other
+  widgets. Its Start Companion slot starts hidden and can be assigned under Settings.
+- Clipping supports 1920 × 1080 and 2560 × 1440. Switching to 1440p selects 30 FPS; 60 FPS can be
+  chosen manually. Restart clipping after changing video settings.
+- Diagnostics and its optional performance recorder were removed. Configuration backup and the
+  taskbar re-align control are in Settings.
+- Widget themes apply immediately when custom widget styles are enabled.
+
+## 0.6 RC3
+
+- The AppBar log resets on launch and restarts when it would exceed 1 MiB.
+- Replay GPU compatibility: AMD AMF tested; NVIDIA NVENC untested. The replay helpers chose the
+  encoder from graphics adapter 0 with no software fallback (fixed in 0.7).

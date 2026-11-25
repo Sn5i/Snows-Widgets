@@ -638,7 +638,7 @@ input[type="radio"] {
   --snow-widget-accent: var(--snow-accent);
 }
 
-/* Beta 5: auto margins center only when there is space; overflow stays reachable. */
+/* Bar groups: auto margins center only when there is space; overflow stays reachable. */
 .snow-bar-group {
   display: flex;
   align-items: center;
@@ -751,7 +751,7 @@ input[type="radio"] {
   animation: none;
 }
 
-/* Beta 6: a continuous tab strip and panel surface. */
+/* Start Companion tabs: a continuous tab strip and panel surface. */
 .snow-companion-host[data-tabbed="yes"] {
   border: 1px solid var(--snow-outline);
   border-radius: 8px;
@@ -826,7 +826,7 @@ input[type="radio"] {
   display: none;
 }
 
-/* Beta 8 compact vertical dock */
+/* Compact vertical floating bar */
 .snow-appbar[data-vertical="yes"] {
   border: 1px solid var(--snow-outline);
   border-radius: 6px;
@@ -875,7 +875,7 @@ input[type="radio"] {
   gap: 6px;
 }
 
-/* Beta 9: shared compact floating appearance and finite pixel motion. */
+/* Floating bar appearance and stepped pixel motion. */
 .snow-appbar[data-floating="yes"] {
   border: 1px solid var(--snow-outline);
   border-radius: 6px;
@@ -941,7 +941,7 @@ input[type="radio"] {
   border-radius: 3px;
 }
 
-/* RC2 Preview: fluid hub and clip library. Keep the existing Snow palette. */
+/* Fluid Hub layout and clip library grid. */
 .snow-hub-layout {
   min-width: 0;
 }

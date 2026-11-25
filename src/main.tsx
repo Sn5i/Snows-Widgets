@@ -1,5 +1,7 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
+import "@fontsource/pixelify-sans/400.css";
+import "@fontsource/pixelify-sans/700.css";
 import "./index.css";
 import Hub from "./hub/Hub";
 import CompanionHost from "./popup/CompanionHost";

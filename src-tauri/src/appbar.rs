@@ -22,8 +22,8 @@ const ID: usize = 0x534e4f57;
 static CALLBACK_MSG: AtomicU32 = AtomicU32::new(0);
 static RESTART_MSG: AtomicU32 = AtomicU32::new(0);
 const LOG_LIMIT: u64 = 1024 * 1024;
-const LOG_HEADER: &[u8] = b"Snow AppBar RC3\n";
-const LOG_RESTART: &[u8] = b"Snow AppBar RC3 (session log size limit reached)\n";
+const LOG_HEADER: &[u8] = b"Snow's Widgets AppBar log\n";
+const LOG_RESTART: &[u8] = b"Snow's Widgets AppBar log (session log size limit reached)\n";
 static LOG_WRITE: Mutex<()> = Mutex::new(());
 
 fn append_log(path: &Path, message: &str) -> std::io::Result<()> {

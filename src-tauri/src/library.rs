@@ -1,4 +1,4 @@
-//! Beta 6: local clip library and configuration backups. No capture-engine changes.
+//! Local clip library (list, open, rename, delete) and configuration backups.
 use crate::{
     capture,
     state::{AppState, Store},

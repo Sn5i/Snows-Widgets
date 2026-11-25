@@ -63,7 +63,7 @@ fn runtime() -> Result<(PathBuf, PathBuf), String> {
     let exe = runtime.join("snow-obs-widget.exe");
     if !exe.is_file() || !root.join("bin/64bit/obs.dll").is_file() {
         return Err(format!(
-            "Capture runtime missing at {}. Reinstall Snow's Widgets RC1.",
+            "Capture runtime missing at {}. Reinstall Snow's Widgets.",
             runtime.display()
         ));
     }
