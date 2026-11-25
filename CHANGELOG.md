@@ -26,6 +26,7 @@
   native clipping), including their PowerShell scripts and the `cpal` dependency.
 
 ### Under the hood
+- Lighter on memory: the Hub and popup windows tell WebView2 to trim their memory while hidden.
 - Fewer PowerShell windows behind the scenes: the monitor list, "Run as administrator" launches and Twitch requests now use Windows directly (EnumDisplayMonitors, ShellExecute, built-in HTTPS). Only the app scan and icon extraction still use a script.
 - Code formatted (Prettier, rustfmt), `lib.rs` split into focused modules, dead code removed,
   readable names and comments; unit tests for clip options, layout and palettes.

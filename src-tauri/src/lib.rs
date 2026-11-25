@@ -26,6 +26,8 @@ mod state;
 mod twitch;
 mod updates;
 #[cfg(windows)]
+mod webview_memory;
+#[cfg(windows)]
 mod widget_extras;
 mod win;
 
@@ -368,6 +370,7 @@ pub fn run() {
             metrics::start(handle.clone());
             #[cfg(windows)]
             memory::start_auto(handle.clone());
+            webview_memory::start(handle.clone());
             #[cfg(not(debug_assertions))]
             updates::check_in_background(handle.clone());
             let show_on_start = {
