@@ -3634,6 +3634,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "snows-widgets"
+version = "0.7.0"
+dependencies = [
+ "image",
+ "native-tls",
+ "open",
+ "serde",
+ "serde_json",
+ "sysinfo",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-autostart",
+ "tauri-plugin-dialog",
+ "tauri-plugin-global-shortcut",
+ "tauri-plugin-single-instance",
+ "ureq",
+ "windows-sys 0.59.0",
+]
+
+[[package]]
 name = "socket2"
 version = "0.6.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4918,26 +4938,6 @@ dependencies = [
  "thiserror 2.0.21",
  "windows 0.62.2",
  "windows-core 0.62.2",
-]
-
-[[package]]
-name = "widget-hub"
-version = "0.7.0"
-dependencies = [
- "image",
- "native-tls",
- "open",
- "serde",
- "serde_json",
- "sysinfo",
- "tauri",
- "tauri-build",
- "tauri-plugin-autostart",
- "tauri-plugin-dialog",
- "tauri-plugin-global-shortcut",
- "tauri-plugin-single-instance",
- "ureq",
- "windows-sys 0.59.0",
 ]
 
 [[package]]

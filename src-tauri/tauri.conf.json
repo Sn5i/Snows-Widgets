@@ -2,7 +2,7 @@
     "$schema":  "https://schema.tauri.app/config/2",
     "productName":  "Snow’s Widgets",
     "version":  "0.7.0",
-    "identifier":  "com.localhub.widgets",
+    "identifier":  "com.sn5i.snowswidgets",
     "build":  {
                   "beforeDevCommand":  "npm run dev",
                   "devUrl":  "http://localhost:1420",

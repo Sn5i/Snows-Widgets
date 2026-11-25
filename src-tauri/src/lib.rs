@@ -177,6 +177,7 @@ pub fn run() {
         .setup(|app| {
             let handle = app.handle().clone();
             let dir = handle.path().app_data_dir()?;
+            state::migrate_old_data_dir(&dir);
             fs::create_dir_all(dir.join("icons")).ok();
             fs::create_dir_all(dir.join("images")).ok();
             icons::install_scripts(&dir);

@@ -1,11 +1,11 @@
 [package]
-name = "widget-hub"
+name = "snows-widgets"
 version = "0.7.0"
-description = "Snow's Widgets - modular desktop widget hub"
+description = "Snow's Widgets: a widget bar for Windows"
 edition = "2021"
 
 [lib]
-name = "widget_hub_lib"
+name = "snows_widgets_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

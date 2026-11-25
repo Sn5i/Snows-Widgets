@@ -226,3 +226,76 @@ fn migrate(state: &mut AppState) {
         }
     }
 }
+
+/// Data folder name used up to 0.6.1, when the app id was `com.localhub.widgets`.
+const OLD_DATA_DIR: &str = "com.localhub.widgets";
+
+/// First start after the 0.7 rename: copy settings, icons and images from the old data folder
+/// and point saved file paths at the new folder. The old folder is left untouched.
+pub fn migrate_old_data_dir(new_dir: &Path) {
+    let Some(old_dir) = new_dir.parent().map(|p| p.join(OLD_DATA_DIR)) else {
+        return;
+    };
+    if new_dir.join("config.json").exists() || !old_dir.join("config.json").exists() {
+        return;
+    }
+    let _ = fs::create_dir_all(new_dir);
+    for folder in ["icons", "images"] {
+        copy_dir(&old_dir.join(folder), &new_dir.join(folder));
+    }
+    if let Ok(text) = fs::read_to_string(old_dir.join("config.json")) {
+        // Paths are stored JSON-escaped (backslashes doubled).
+        let escape = |p: &Path| p.to_string_lossy().replace('\\', "\\\\");
+        let text = text.replace(&escape(&old_dir), &escape(new_dir));
+        let _ = fs::write(new_dir.join("config.json"), text);
+    }
+}
+
+fn copy_dir(from: &Path, to: &Path) {
+    let Ok(entries) = fs::read_dir(from) else {
+        return;
+    };
+    let _ = fs::create_dir_all(to);
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            copy_dir(&path, &to.join(entry.file_name()));
+        } else {
+            let _ = fs::copy(&path, to.join(entry.file_name()));
+        }
+    }
+}
+
+#[cfg(test)]
+mod migration_tests {
+    #[test]
+    fn copies_old_folder_and_rewrites_paths() {
+        let root = std::env::temp_dir().join(format!("snow-migrate-{}", std::process::id()));
+        let old = root.join(super::OLD_DATA_DIR);
+        let new = root.join("com.sn5i.snowswidgets");
+        std::fs::create_dir_all(old.join("images")).unwrap();
+        std::fs::write(old.join("images").join("bg.jpg"), b"x").unwrap();
+        let old_path = old
+            .join("images")
+            .join("bg.jpg")
+            .to_string_lossy()
+            .replace('\\', "\\\\");
+        std::fs::write(
+            old.join("config.json"),
+            format!("{{\"bg\":\"{old_path}\"}}"),
+        )
+        .unwrap();
+
+        super::migrate_old_data_dir(&new);
+
+        assert!(new.join("images").join("bg.jpg").exists());
+        let config: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(new.join("config.json")).unwrap())
+                .unwrap();
+        assert_eq!(
+            config["bg"].as_str().unwrap(),
+            new.join("images").join("bg.jpg").to_string_lossy()
+        );
+        let _ = std::fs::remove_dir_all(root);
+    }
+}

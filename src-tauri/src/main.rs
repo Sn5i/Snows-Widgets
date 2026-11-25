@@ -2,5 +2,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    widget_hub_lib::run()
+    snows_widgets_lib::run()
 }
