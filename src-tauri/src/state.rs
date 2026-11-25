@@ -162,7 +162,10 @@ impl Store {
         let path = dir.join("config.json");
         let state = match fs::read_to_string(&path) {
             Ok(text) => match serde_json::from_str::<AppState>(&text) {
-                Ok(s) => s,
+                Ok(mut s) => {
+                    migrate(&mut s);
+                    s
+                }
                 Err(_) => {
                     // Corrupt file: keep a backup instead of silently losing it.
                     let _ = fs::copy(&path, dir.join("config.json.bak"));
@@ -212,4 +215,14 @@ pub fn save_soon(app: &AppHandle) {
             store.write();
         }
     });
+}
+
+/// Small upgrades applied to configs saved by older versions.
+fn migrate(state: &mut AppState) {
+    for widget in &mut state.widgets {
+        // v0.7: "RAM Tune Up" became the RAM Optimizer. Keep custom names untouched.
+        if widget.kind == "ram" && widget.name == "RAM Tune Up" {
+            widget.name = "RAM Optimizer".into();
+        }
+    }
 }

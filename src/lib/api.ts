@@ -5,6 +5,7 @@ import type {
   Inspected,
   LaunchItem,
   MetricsSnapshot,
+  OptimizeResult,
   Monitor,
   RecOpts,
   ReplayStatus,
@@ -41,6 +42,9 @@ export const api = {
   /** a widget tells Rust how wide it wants to be on the taskbar (logical px) */
   setDockWidth: (id: string, width: number) => invoke<void>("set_dock_width", { id, width }),
   metricsHistory: () => invoke<MetricsSnapshot[]>("metrics_history"),
+  /** Free RAM now; `deep` also clears the standby cache (administrator only). */
+  optimizeRam: (deep: boolean) => invoke<OptimizeResult>("optimize_ram", { deep }),
+  isElevated: () => invoke<boolean>("is_elevated"),
   getMetrics: () => invoke<MetricsSnapshot | null>("get_metrics"),
   setSettings: (settings: Settings) => invoke<void>("set_settings", { settings }),
   windowsTaskbarTheme: () => invoke<{ light: boolean; accent: string | null }>("windows_taskbar_theme"),

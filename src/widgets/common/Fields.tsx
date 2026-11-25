@@ -13,16 +13,22 @@ export function Section({ title, children }: { title: string; children: ReactNod
 
 export function Check({
   label,
+  hint,
   checked,
   onChange,
 }: {
   label: string;
+  /** Optional explanation shown under the label. */
+  hint?: string;
   checked: boolean;
   onChange: (v: boolean) => void;
 }) {
   return (
     <label className="flex items-center justify-between gap-3 text-sm text-zinc-300">
-      {label}
+      <span>
+        {label}
+        {hint && <span className="block text-xs text-zinc-500">{hint}</span>}
+      </span>
       <input
         type="checkbox"
         checked={checked}

@@ -12,6 +12,8 @@ mod http;
 mod icons;
 mod layout;
 mod library;
+#[cfg(windows)]
+mod memory;
 mod metrics;
 mod popup;
 #[cfg(windows)]
@@ -119,6 +121,8 @@ pub fn run() {
             library::import_config,
             library::open_data_folder,
             crate::commands::system::companion_visible,
+            crate::commands::system::optimize_ram,
+            crate::commands::system::is_elevated,
             crate::commands::system::window_preview,
             crate::commands::system::notify_twitch_live,
             crate::commands::widgets::reorder_widget,
@@ -345,6 +349,8 @@ pub fn run() {
             });
             register_hotkeys(&handle);
             metrics::start(handle.clone());
+            #[cfg(windows)]
+            memory::start_auto(handle.clone());
             let show_on_start = {
                 let store = handle.state::<Store>();
                 let state = store.state.lock().unwrap();

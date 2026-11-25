@@ -82,3 +82,19 @@ pub(crate) fn companion_visible(slot: usize) -> bool {
         false
     }
 }
+
+/// Free RAM now. `deep` also clears the standby cache (only works as administrator).
+#[cfg(windows)]
+#[tauri::command]
+pub(crate) async fn optimize_ram(deep: bool) -> Result<crate::memory::OptimizeResult, String> {
+    tauri::async_runtime::spawn_blocking(move || crate::memory::optimize(deep))
+        .await
+        .map_err(|e| e.to_string())
+}
+
+/// Whether the app runs as administrator (needed for the RAM Optimizer's deep clean).
+#[cfg(windows)]
+#[tauri::command]
+pub(crate) fn is_elevated() -> bool {
+    crate::memory::is_elevated()
+}

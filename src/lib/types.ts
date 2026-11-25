@@ -156,3 +156,12 @@ export interface ReplayStatus {
   saving: boolean;
   meters: { name: string; db: number }[];
 }
+
+/** Result of one RAM Optimizer run (see src-tauri/src/memory.rs). */
+export interface OptimizeResult {
+  freedBytes: number;
+  trimmedProcesses: number;
+  deepCleaned: boolean;
+  usedBefore: number;
+  usedAfter: number;
+}

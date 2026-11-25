@@ -848,7 +848,7 @@ export default function Hub() {
                     {settings.dock && (
                       <Row
                         title="Center widget group alignment"
-                        hint="Move the center group. Metrics, RAM Tune Up, and Twitch stay on their assigned sides."
+                        hint="Move the center group. Metrics, RAM Optimizer, and Twitch stay on their assigned sides."
                       >
                         <select
                           aria-label="Center widget group alignment"
@@ -892,7 +892,7 @@ export default function Hub() {
                             ["twitch", "Twitch"],
                             ["running", "Running Apps"],
                             ["recorder", "Clipping"],
-                            ["ram", "RAM Tune Up"],
+                            ["ram", "RAM Optimizer"],
                           ] as const
                         ).map(([kind, name]) => {
                           const map = { ...defaultCompanionSlots, ...settings.companionSlots };
