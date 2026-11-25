@@ -27,7 +27,10 @@ export default function MetricsWidget({ instance, settings }: WidgetProps<Metric
       const next: Partial<Record<MetricId, number[]>> = {};
       for (const k of config.items) {
         const v = level(k, m);
-        if(v==null){next[k]=[];continue;}
+        if (v == null) {
+          next[k] = [];
+          continue;
+        }
         const arr = [...(h[k] ?? []), Math.min(100, Math.max(0, v))];
         next[k] = arr.slice(-40);
       }
@@ -58,7 +61,13 @@ export default function MetricsWidget({ instance, settings }: WidgetProps<Metric
     };
   }, []);
 
-  useEffect(()=>()=>{window.clearTimeout(enterTimer.current);window.clearTimeout(leaveTimer.current)},[]);
+  useEffect(
+    () => () => {
+      window.clearTimeout(enterTimer.current);
+      window.clearTimeout(leaveTimer.current);
+    },
+    [],
+  );
 
   const onCellEnter = (kind: MetricId) => {
     window.clearTimeout(leaveTimer.current);
@@ -66,7 +75,9 @@ export default function MetricsWidget({ instance, settings }: WidgetProps<Metric
     window.clearTimeout(enterTimer.current);
     enterTimer.current = window.setTimeout(() => {
       lastKind.current = kind;
-      api.openPopup(id, kind, POPUP_SIZE.w, POPUP_SIZE.h + (kind.startsWith("gpu") ? 42 : 0), false, false).catch(() => {});
+      api
+        .openPopup(id, kind, POPUP_SIZE.w, POPUP_SIZE.h + (kind.startsWith("gpu") ? 42 : 0), false, false)
+        .catch(() => {});
     }, 150);
   };
 
@@ -85,24 +96,20 @@ export default function MetricsWidget({ instance, settings }: WidgetProps<Metric
       down.current = null;
       window.clearTimeout(enterTimer.current);
       api.popupRequestClose().catch(() => {});
-      if (!["appbar","floating"].includes(getCurrentWindow().label)) await getCurrentWindow().startDragging();
+      if (!["appbar", "floating"].includes(getCurrentWindow().label))
+        await getCurrentWindow().startDragging();
     }
   };
 
   const pad = docked ? 0 : 8;
 
   return (
-    <div
-      className="h-full w-full"
-      style={{ padding: pad }}
-      onContextMenu={(e) => e.preventDefault()}
-    >
+    <div className="h-full w-full" style={{ padding: pad }} onContextMenu={(e) => e.preventDefault()}>
       <div
-        className={`snow-taskbar-tile h-full w-full cursor-default ${docked?"snow-docked":""} ${openId===id?"snow-open":""}`}
+        className={`snow-taskbar-tile h-full w-full cursor-default ${docked ? "snow-docked" : ""} ${openId === id ? "snow-open" : ""}`}
         style={{ borderRadius: 10, ...glassStyle(config, 0, docked) }}
         onMouseDown={(e) => {
-          if (e.button === 0 && !settingsRef.current.locked)
-            down.current = { x: e.clientX, y: e.clientY };
+          if (e.button === 0 && !settingsRef.current.locked) down.current = { x: e.clientX, y: e.clientY };
         }}
         onMouseUp={() => (down.current = null)}
         onMouseMove={onMove}

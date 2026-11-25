@@ -48,10 +48,13 @@ export default function Tile<C extends LookConfig>({
 
   // A tile may unmount while a hover timer is pending (layout/reorder/reload).
   // Cancel those timers so a removed tile cannot open a stale popup.
-  useEffect(() => () => {
-    window.clearTimeout(enterTimer.current);
-    window.clearTimeout(leaveTimer.current);
-  }, []);
+  useEffect(
+    () => () => {
+      window.clearTimeout(enterTimer.current);
+      window.clearTimeout(leaveTimer.current);
+    },
+    [],
+  );
 
   useEffect(() => {
     const p = listen<string | null>("popup-state", (e) => setOpenId(e.payload));
@@ -60,13 +63,14 @@ export default function Tile<C extends LookConfig>({
     };
   }, []);
 
-  const open = (activate=true) => api.openPopup(id, "main", popup.w, popup.h, false, activate).catch(() => {});
+  const open = (activate = true) =>
+    api.openPopup(id, "main", popup.w, popup.h, false, activate).catch(() => {});
 
   const onEnter = () => {
     window.clearTimeout(leaveTimer.current);
     if (!hover || isOpen.current || down.current) return;
     window.clearTimeout(enterTimer.current);
-    enterTimer.current = window.setTimeout(()=>open(false), 120);
+    enterTimer.current = window.setTimeout(() => open(false), 120);
   };
   const onLeave = () => {
     window.clearTimeout(enterTimer.current);
@@ -80,7 +84,8 @@ export default function Tile<C extends LookConfig>({
       down.current = null;
       window.clearTimeout(enterTimer.current);
       api.popupRequestClose().catch(() => {});
-      if (!["appbar","floating"].includes(getCurrentWindow().label)) await getCurrentWindow().startDragging();
+      if (!["appbar", "floating"].includes(getCurrentWindow().label))
+        await getCurrentWindow().startDragging();
     }
   };
 
@@ -89,7 +94,7 @@ export default function Tile<C extends LookConfig>({
     <div className="h-full w-full" style={{ padding: pad }} onContextMenu={(e) => e.preventDefault()}>
       <div
         title={title ?? instance.name}
-        className={`snow-taskbar-tile flex h-full w-full cursor-default items-center justify-center ${docked?"snow-docked":""} ${openId===id?"snow-open":""}`}
+        className={`snow-taskbar-tile flex h-full w-full cursor-default items-center justify-center ${docked ? "snow-docked" : ""} ${openId === id ? "snow-open" : ""}`}
         style={{ borderRadius: 10, ...glassStyle(config, 0, docked) }}
         onMouseDown={(e) => {
           if (e.button === 0 && !lockedRef.current) down.current = { x: e.clientX, y: e.clientY };

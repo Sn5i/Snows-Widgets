@@ -2,7 +2,13 @@ import type { CSSProperties } from "react";
 
 export function rgba(hex: string, alpha: number): string {
   const h = hex.replace("#", "");
-  const full = h.length === 3 ? h.split("").map((c) => c + c).join("") : h;
+  const full =
+    h.length === 3
+      ? h
+          .split("")
+          .map((c) => c + c)
+          .join("")
+      : h;
   const n = parseInt(full, 16);
   return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
 }
@@ -49,8 +55,24 @@ export const widgetText = (color: string) => `var(--snow-widget-text, ${color})`
 /** Per-instance CSS variables; missing customLook deliberately follows the theme. */
 export function widgetLook(config: GlassConfig): CSSProperties {
   if (!config.customLook) return {};
-  const valid=(v: string|undefined,f:string)=>v&&/^#[0-9a-f]{6}$/i.test(v)?v:f;
-  const bg=valid(config.bg,"#393E46"), border=valid(config.border,"#948979"), text=valid(config.text,"#DFD0B8"), accent=valid(config.accent,border);
-  const opacity=Math.max(0.05,Math.min(1,Number.isFinite(config.opacity)?config.opacity:1));
-  return {"--snow-widget-tile":rgba(bg,opacity),"--snow-widget-panel":rgba(bg,opacity),"--snow-widget-border":config.noBorder?"none":`1px solid ${border}`,"--snow-widget-text":text,"--snow-widget-accent":accent,"--snow-widget-shadow":config.glowEnabled?`inset 0 0 ${Math.min(28,Math.max(1,config.glow||10))}px ${rgba(accent,.7)}`:"none","--snow-ink":text,"--snow-accent":accent,"--snow-100":text,"--snow-panel":rgba(bg,opacity)} as CSSProperties;
+  const valid = (v: string | undefined, f: string) => (v && /^#[0-9a-f]{6}$/i.test(v) ? v : f);
+  const bg = valid(config.bg, "#393E46"),
+    border = valid(config.border, "#948979"),
+    text = valid(config.text, "#DFD0B8"),
+    accent = valid(config.accent, border);
+  const opacity = Math.max(0.05, Math.min(1, Number.isFinite(config.opacity) ? config.opacity : 1));
+  return {
+    "--snow-widget-tile": rgba(bg, opacity),
+    "--snow-widget-panel": rgba(bg, opacity),
+    "--snow-widget-border": config.noBorder ? "none" : `1px solid ${border}`,
+    "--snow-widget-text": text,
+    "--snow-widget-accent": accent,
+    "--snow-widget-shadow": config.glowEnabled
+      ? `inset 0 0 ${Math.min(28, Math.max(1, config.glow || 10))}px ${rgba(accent, 0.7)}`
+      : "none",
+    "--snow-ink": text,
+    "--snow-accent": accent,
+    "--snow-100": text,
+    "--snow-panel": rgba(bg, opacity),
+  } as CSSProperties;
 }

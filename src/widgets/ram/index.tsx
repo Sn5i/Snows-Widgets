@@ -23,10 +23,14 @@ function RamTile(props: WidgetProps<RamConfig>) {
   return (
     <Tile {...props} popup={{ w: 360, h: 340 }} width={116} title={props.instance.name}>
       <span className="snow-ram-readout">
-        <span className="snow-ram-icon"><PixelIcon name="metrics" size={16} /></span>
+        <span className="snow-ram-icon">
+          <PixelIcon name="metrics" size={16} />
+        </span>
         <span>RAM</span>
         <strong>{metrics ? `${Math.round(used)}%` : "–"}</strong>
-        <span className="snow-ram-mini" aria-hidden="true"><span style={{ width: `${used}%` }} /></span>
+        <span className="snow-ram-mini" aria-hidden="true">
+          <span style={{ width: `${used}%` }} />
+        </span>
       </span>
     </Tile>
   );
@@ -40,42 +44,100 @@ function RamReadings({ instance, kind, close }: PopupProps<RamConfig>) {
   return (
     <Panel config={instance.config}>
       <div className="mb-2 flex shrink-0 items-center justify-between gap-2">
-        <strong className="snow-display min-w-0 truncate" title={instance.name}>{instance.name}</strong>
-        {kind !== "companion" && <button className="snow-action" aria-label="Close RAM panel" onClick={close}>×</button>}
+        <strong className="snow-display min-w-0 truncate" title={instance.name}>
+          {instance.name}
+        </strong>
+        {kind !== "companion" && (
+          <button className="snow-action" aria-label="Close RAM panel" onClick={close}>
+            ×
+          </button>
+        )}
       </div>
       <div className="hub-scroll min-h-0 flex-1 space-y-2 overflow-y-auto text-xs">
-        {metrics ? <>
-          <p>Memory pressure <strong>{level}</strong> · {Math.round(used)}% in use</p>
-          <div className="snow-progress" role="progressbar" aria-label="RAM in use" aria-valuenow={used} aria-valuemin={0} aria-valuemax={100}><span style={{ width: `${used}%` }} /></div>
-          <dl className="snow-ram-numbers">
-            {[
-              ["Used", metrics.ramUsedGb],
-              ["Available", metrics.ramTotalGb - metrics.ramUsedGb],
-              ["Total", metrics.ramTotalGb],
-            ].map(([label, value]) => <div key={label}><dt>{label}</dt><dd className="font-semibold">{gb(Number(value))}</dd></div>)}
-          </dl>
-          <h3 className="font-semibold">Top memory users</h3>
-          {apps.length ? apps.map(app => <div className="flex justify-between gap-2" key={app.name}><span className="truncate" title={app.name}>{app.name}</span><span className="shrink-0">{gb(app.value / (1024 ** 3))}</span></div>) : <p className="opacity-70">No process data available.</p>}
-        </> : <p role="status">Waiting for Windows memory readings.</p>}
+        {metrics ? (
+          <>
+            <p>
+              Memory pressure <strong>{level}</strong> · {Math.round(used)}% in use
+            </p>
+            <div
+              className="snow-progress"
+              role="progressbar"
+              aria-label="RAM in use"
+              aria-valuenow={used}
+              aria-valuemin={0}
+              aria-valuemax={100}
+            >
+              <span style={{ width: `${used}%` }} />
+            </div>
+            <dl className="snow-ram-numbers">
+              {[
+                ["Used", metrics.ramUsedGb],
+                ["Available", metrics.ramTotalGb - metrics.ramUsedGb],
+                ["Total", metrics.ramTotalGb],
+              ].map(([label, value]) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd className="font-semibold">{gb(Number(value))}</dd>
+                </div>
+              ))}
+            </dl>
+            <h3 className="font-semibold">Top memory users</h3>
+            {apps.length ? (
+              apps.map((app) => (
+                <div className="flex justify-between gap-2" key={app.name}>
+                  <span className="truncate" title={app.name}>
+                    {app.name}
+                  </span>
+                  <span className="shrink-0">{gb(app.value / 1024 ** 3)}</span>
+                </div>
+              ))
+            ) : (
+              <p className="opacity-70">No process data available.</p>
+            )}
+          </>
+        ) : (
+          <p role="status">Waiting for Windows memory readings.</p>
+        )}
       </div>
-      {kind !== "companion" && <button className="snow-action mt-2 shrink-0" onClick={() => { void api.editWidget(instance.id); close(); }}>RAM settings</button>}
+      {kind !== "companion" && (
+        <button
+          className="snow-action mt-2 shrink-0"
+          onClick={() => {
+            void api.editWidget(instance.id);
+            close();
+          }}
+        >
+          RAM settings
+        </button>
+      )}
     </Panel>
   );
 }
 
 function RamPopup(props: PopupProps<RamConfig>) {
-  return props.kind === "menu"
-    ? <StdMenu instance={props.instance} close={props.close} editLabel="RAM settings" />
-    : <RamReadings {...props} />;
+  return props.kind === "menu" ? (
+    <StdMenu instance={props.instance} close={props.close} editLabel="RAM settings" />
+  ) : (
+    <RamReadings {...props} />
+  );
 }
 
 function RamEditor({ name, config, onChange }: EditorProps<RamConfig>) {
   const set = (patch: Partial<RamConfig>) => onChange({ config: { ...config, ...patch } });
   return (
     <section className="space-y-4">
-      <TextField label="Widget name" value={name} onChange={value => onChange({ name: value })} wide />
-      <label className="block text-sm">Elevated memory threshold ({warning(config)}%)
-        <input className="mt-2 block w-full" type="range" min={60} max={90} step={5} value={warning(config)} onChange={event => set({ warnAt: Number(event.target.value) })} />
+      <TextField label="Widget name" value={name} onChange={(value) => onChange({ name: value })} wide />
+      <label className="block text-sm">
+        Elevated memory threshold ({warning(config)}%)
+        <input
+          className="mt-2 block w-full"
+          type="range"
+          min={60}
+          max={90}
+          step={5}
+          value={warning(config)}
+          onChange={(event) => set({ warnAt: Number(event.target.value) })}
+        />
       </label>
       <LookFields config={config} set={set} />
     </section>

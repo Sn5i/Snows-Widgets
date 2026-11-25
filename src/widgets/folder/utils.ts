@@ -33,7 +33,10 @@ export function appFromUrl(raw: string): FolderApp | null {
   const t = raw.trim();
   if (!t) return null;
   const url = /^[a-z][a-z0-9+.-]*:\/\//i.test(t) ? t : `https://${t}`;
-  const host = url.split("://")[1].split("/")[0].replace(/^www\./, "");
+  const host = url
+    .split("://")[1]
+    .split("/")[0]
+    .replace(/^www\./, "");
   return { id: newId(), name: host, target: url, kind: "url", iconPath: null };
 }
 

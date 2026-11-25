@@ -4,7 +4,7 @@ import "./index.css";
 import Hub from "./hub/Hub";
 import CompanionHost from "./popup/CompanionHost";
 import PopupHost from "./popup/PopupHost";
-import {api} from "./lib/api";
+import { api } from "./lib/api";
 import AppBar from "./widgets/AppBar";
 import WidgetHost from "./widgets/WidgetHost";
 
@@ -14,11 +14,23 @@ import WidgetHost from "./widgets/WidgetHost";
 //   ?view=popup                the single shared popup (hover drawer / context menu)
 const params = new URLSearchParams(window.location.search);
 const view = params.get("view");
-document.addEventListener("click",e=>{if(document.documentElement.dataset.buttonSound==="on"&&e.isTrusted&&e.target instanceof Element&&e.target.closest("button:not(:disabled)"))void api.playUiSound("button").catch(()=>{});});
+document.addEventListener("click", (e) => {
+  if (
+    document.documentElement.dataset.buttonSound === "on" &&
+    e.isTrusted &&
+    e.target instanceof Element &&
+    e.target.closest("button:not(:disabled)")
+  )
+    void api.playUiSound("button").catch(() => {});
+});
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>
-    {view === "companion" ? <CompanionHost slot={Number(params.get("slot"))}/> : view === "appbar" ? <AppBar/> : view === "widget" ? (
+    {view === "companion" ? (
+      <CompanionHost slot={Number(params.get("slot"))} />
+    ) : view === "appbar" ? (
+      <AppBar />
+    ) : view === "widget" ? (
       <WidgetHost id={params.get("id") ?? ""} />
     ) : view === "popup" ? (
       <PopupHost />

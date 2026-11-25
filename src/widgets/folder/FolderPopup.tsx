@@ -7,15 +7,9 @@ import AppIcon, { FolderGlyph } from "./AppIcon";
 import { DRAWER_W, ROW_HEIGHT, drawerHeight, listHeight } from "./layout";
 import { folderStyle } from "./utils";
 
-export default function FolderPopup({
-  instance,
-  settings,
-  kind,
-  rename,
-  close,
-}: PopupProps<FolderConfig>) {
+export default function FolderPopup({ instance, settings, kind, rename, close }: PopupProps<FolderConfig>) {
   const { id, config } = instance;
-  const [query,setQuery] = useState("");
+  const [query, setQuery] = useState("");
   const [renaming, setRenaming] = useState(rename);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const leaveTimer = useRef<number | undefined>(undefined);
@@ -23,13 +17,13 @@ export default function FolderPopup({
   const ordered = config.recentFirst
     ? [...config.apps].sort((a, b) => (b.lastUsed ?? 0) - (a.lastUsed ?? 0))
     : config.apps;
-  const filtered = ordered.filter(a=>a.name.toLowerCase().includes(query.toLowerCase().trim()));
+  const filtered = ordered.filter((a) => a.name.toLowerCase().includes(query.toLowerCase().trim()));
   const items = config.apps.map((a) => ({ target: a.target, admin: !!a.admin }));
 
   const run = (a: string) => {
     switch (a) {
       case "openAll":
-        if(config.showOpenAll===false)return;
+        if (config.showOpenAll === false) return;
         api.launchMany(items, settings.openAllDelayMs);
         close();
         break;
@@ -101,7 +95,14 @@ export default function FolderPopup({
         className="h-full w-full rounded-xl border border-snow-ink/10 p-1.5 shadow-2xl"
         style={{ background: "var(--snow-panel)" }}
       >
-        {config.showOpenAll!==false&&<MenuItem icon="launch" label="Open All" disabled={!config.apps.length} onClick={() => run("openAll")} />}
+        {config.showOpenAll !== false && (
+          <MenuItem
+            icon="launch"
+            label="Open All"
+            disabled={!config.apps.length}
+            onClick={() => run("openAll")}
+          />
+        )}
         <MenuItem icon="settings" label="Edit Folder / Colors" onClick={() => run("edit")} />
         <MenuItem icon="edit" label="Rename Folder" onClick={() => run("rename")} />
         <MenuItem icon="plus" label="Add App..." onClick={() => run("add")} />
@@ -144,24 +145,40 @@ export default function FolderPopup({
         ) : (
           <span
             className="min-w-0 flex-1 truncate text-sm font-semibold"
-            onDoubleClick={() => {if(kind!=="companion")setRenaming(true);}}
+            onDoubleClick={() => {
+              if (kind !== "companion") setRenaming(true);
+            }}
           >
             {instance.name}
           </span>
         )}
-        <span className="text-[11px] opacity-60">{query.trim()?`${filtered.length}/${n}`:n}</span>
+        <span className="text-[11px] opacity-60">{query.trim() ? `${filtered.length}/${n}` : n}</span>
       </div>
 
-      {kind!=="companion"&&<input aria-label="Search applications" placeholder="Search apps…" value={query} onChange={e=>setQuery(e.target.value)} className="snow-search"/>}
+      {kind !== "companion" && (
+        <input
+          aria-label="Search applications"
+          placeholder="Search apps…"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          className="snow-search"
+        />
+      )}
       <div
         className="hub-scroll my-1.5 overflow-y-auto"
-        style={kind==="companion"?{flex:1,minHeight:0}:{ height: listHeight(n), maxHeight: listHeight(n) }}
+        style={
+          kind === "companion"
+            ? { flex: 1, minHeight: 0 }
+            : { height: listHeight(n), maxHeight: listHeight(n) }
+        }
       >
         {n === 0 ? (
           <div className="flex h-full items-center justify-center px-4 text-center text-xs opacity-60">
             Empty. Use “Add” below, or drag programs onto the folder.
           </div>
-        ) : filtered.length===0 ? <div className="p-3 text-xs opacity-70">No matches.</div> : (
+        ) : filtered.length === 0 ? (
+          <div className="p-3 text-xs opacity-70">No matches.</div>
+        ) : (
           filtered.map((app) => (
             <button
               key={app.id}
@@ -183,7 +200,7 @@ export default function FolderPopup({
               <span className="min-w-0 flex-1 truncate text-[13px]">{app.name}</span>
               {app.admin && (
                 <span title="Runs as administrator" className="text-xs opacity-70">
-                  <PixelIcon name="shield" size={13}/>
+                  <PixelIcon name="shield" size={13} />
                 </span>
               )}
             </button>
@@ -192,13 +209,15 @@ export default function FolderPopup({
       </div>
 
       <div className="flex h-10 gap-2">
-        {config.showOpenAll!==false&&<button
-          disabled={!n}
-          onClick={() => run("openAll")}
-          className="flex-1 rounded-lg bg-snow-ink/15 text-[13px] font-medium transition hover:bg-snow-ink/25 disabled:opacity-40"
-        >
-          Open All
-        </button>}
+        {config.showOpenAll !== false && (
+          <button
+            disabled={!n}
+            onClick={() => run("openAll")}
+            className="flex-1 rounded-lg bg-snow-ink/15 text-[13px] font-medium transition hover:bg-snow-ink/25 disabled:opacity-40"
+          >
+            Open All
+          </button>
+        )}
         <button
           onClick={() => run("add")}
           className="w-24 rounded-lg border border-dashed border-snow-ink/30 text-[13px] opacity-80 transition hover:bg-snow-ink/10 hover:opacity-100"
@@ -231,7 +250,9 @@ function MenuItem({
         disabled ? "opacity-40" : "hover:bg-snow-ink/10"
       } ${danger ? "text-red-400" : "text-zinc-100"}`}
     >
-      <span className="w-4 text-center"><PixelIcon name={icon} size={16}/></span>
+      <span className="w-4 text-center">
+        <PixelIcon name={icon} size={16} />
+      </span>
       {label}
     </button>
   );

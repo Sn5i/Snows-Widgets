@@ -8,7 +8,7 @@ export interface RecorderConfig extends LookConfig {
   fps: number;
   resolution: ClipResolution;
   audioDevices: string[];
-  audioGains?: Record<string,number>;
+  audioGains?: Record<string, number>;
   experimentalMixer?: boolean;
   knownAudio: string[];
   separateTracks: boolean;
@@ -34,10 +34,23 @@ export const CLIP_DURATIONS = [30, 60, 120, 180, 240, 300, 420, 480, 540];
 
 export const defaultRecorderConfig = (): RecorderConfig => ({
   ...defaultLook({ bg: "#171824", border: "#5c6b91", accent: "#a5b4fc", text: "#ffffff", opacity: 0.65 }),
-  ffmpegPath: "", videoDir: "", pictureDir: "", fps: 30, resolution: 1080,
-  audioDevices: [], knownAudio: [], separateTracks: true, mixedTrack: true, showMeters: false,
-  shotMonitors: [], recMonitors: [], encoder: "amf", capture: "ddagrab",
-  replayEnabled: false, replaySeconds: 30, clipHotkey: "Ctrl+Alt+C",
+  ffmpegPath: "",
+  videoDir: "",
+  pictureDir: "",
+  fps: 30,
+  resolution: 1080,
+  audioDevices: [],
+  knownAudio: [],
+  separateTracks: true,
+  mixedTrack: true,
+  showMeters: false,
+  shotMonitors: [],
+  recMonitors: [],
+  encoder: "amf",
+  capture: "ddagrab",
+  replayEnabled: false,
+  replaySeconds: 30,
+  clipHotkey: "Ctrl+Alt+C",
 });
 
 export function norm(raw: RecorderConfig): RecorderConfig {
@@ -45,7 +58,7 @@ export function norm(raw: RecorderConfig): RecorderConfig {
   const d = defaultRecorderConfig();
   const m = { ...d, ...c };
   if (!Array.isArray(c.audioDevices)) m.audioDevices = c.audioDevice ? [c.audioDevice] : [];
-  if (!c.audioGains || typeof c.audioGains!=="object" || Array.isArray(c.audioGains)) m.audioGains={};
+  if (!c.audioGains || typeof c.audioGains !== "object" || Array.isArray(c.audioGains)) m.audioGains = {};
   if (!Array.isArray(c.knownAudio)) m.knownAudio = [];
   if (!Array.isArray(c.recMonitors)) m.recMonitors = [];
   if (typeof c.mixedTrack !== "boolean") m.mixedTrack = true;
@@ -55,11 +68,22 @@ export function norm(raw: RecorderConfig): RecorderConfig {
   return m;
 }
 export const isOutput = (name: string) => name.startsWith("out:");
-export const audioLabel = (name: string) => name.includes("\t") ? name.slice(name.indexOf("\t")+1) : isOutput(name) ? name.slice(4) : name;
+export const audioLabel = (name: string) =>
+  name.includes("\t") ? name.slice(name.indexOf("\t") + 1) : isOutput(name) ? name.slice(4) : name;
 export const recOpts = (c: RecorderConfig) => ({
-  ffmpeg: c.ffmpegPath, dir: c.videoDir, fps: c.fps, resolution: c.resolution,
-  audioDevices: c.audioDevices, separateTracks: c.separateTracks,
-  experimentalMixer: c.experimentalMixer===true, audioGains: c.audioDevices.map(n=>{const v=c.audioGains?.[n];return typeof v==="number"&&Number.isFinite(v)?Math.round(Math.max(0,Math.min(150,v))):100;}),
-  mixedTrack: c.mixedTrack, monitors: c.recMonitors,
-  encoder: c.encoder, capture: c.capture,
+  ffmpeg: c.ffmpegPath,
+  dir: c.videoDir,
+  fps: c.fps,
+  resolution: c.resolution,
+  audioDevices: c.audioDevices,
+  separateTracks: c.separateTracks,
+  experimentalMixer: c.experimentalMixer === true,
+  audioGains: c.audioDevices.map((n) => {
+    const v = c.audioGains?.[n];
+    return typeof v === "number" && Number.isFinite(v) ? Math.round(Math.max(0, Math.min(150, v))) : 100;
+  }),
+  mixedTrack: c.mixedTrack,
+  monitors: c.recMonitors,
+  encoder: c.encoder,
+  capture: c.capture,
 });

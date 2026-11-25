@@ -4,7 +4,9 @@ export interface Settings {
   theme: "light" | "dark" | "system";
   animations: boolean;
   animationChoiceMade: boolean;
-  soundsEnabled?:boolean; soundVolume?:number; soundEvents?:string[];
+  soundsEnabled?: boolean;
+  soundVolume?: number;
+  soundEvents?: string[];
   startMinimized: boolean;
   backgroundImage: string | null;
   backgroundDim: number;
@@ -27,7 +29,7 @@ export interface Settings {
   twitchSide?: "left" | "right";
   appbarAlignment: "left" | "center" | "right";
   startCompanion: boolean;
-  companionSlots: Record<string,string>;
+  companionSlots: Record<string, string>;
   /** gap (px) between your last taskbar app and the first docked folder */
   dockOffset: number;
   /** distance (px) from the taskbar's left edge for far-left widgets (Metrics) */
@@ -105,7 +107,14 @@ export interface MetricsSnapshot {
 }
 
 export interface AppWindow {
-  hwnd:string; pid:number; title:string; path:string; name:string; iconPath:string|null; active:boolean; minimized:boolean;
+  hwnd: string;
+  pid: number;
+  title: string;
+  path: string;
+  name: string;
+  iconPath: string | null;
+  active: boolean;
+  minimized: boolean;
 }
 
 export interface RunningApp {
@@ -138,8 +147,8 @@ export interface RecOpts {
   fps: number;
   resolution?: 1080 | 1440;
   audioDevices: string[];
-  experimentalMixer?:boolean;
-  audioGains?:number[];
+  experimentalMixer?: boolean;
+  audioGains?: number[];
   separateTracks: boolean;
   mixedTrack: boolean;
   monitors: number[];

@@ -17,18 +17,24 @@ import type {
 
 /** Thin typed wrapper over the Rust commands. */
 export const api = {
-  playUiSound:(event:"button"|"popup")=>invoke<void>("play_ui_sound",{event}),
-  floatingVisible:()=>invoke<boolean>("floating_visible"),
-  floatingMonitors:()=>invoke<{name:string;width:number;height:number}[]>("floating_monitors"),
-  clipAccess:(path:string)=>invoke<string>("clip_access",{path}),
-  clipManage:(path:string,action:"rename"|"delete",name?:string)=>invoke<string|null>("clip_manage",{path,action,name}),
-  exportConfig:(path:string)=>invoke<void>("export_config",{path}),
-  importConfig:(path:string)=>invoke<void>("import_config",{path}),
-  openDataFolder:()=>invoke<void>("open_data_folder"),
-  listClips: (dir: string) => invoke<{name:string;path:string;bytes:number;modified:number}[]>("list_clips", {dir}),
-  windowPreview: (request:{hwnd:string;pid:number;rect:[number,number,number,number]}|null,sequence:number)=>invoke<void>("window_preview",{request,sequence}),
-  notifyTwitch: (channel:string,viewers:number|null,test=false)=>invoke<void>("notify_twitch_live",{channel,viewers,test}),
-  companionVisible: (slot:number) => invoke<boolean>("companion_visible", {slot}),
+  playUiSound: (event: "button" | "popup") => invoke<void>("play_ui_sound", { event }),
+  floatingVisible: () => invoke<boolean>("floating_visible"),
+  floatingMonitors: () => invoke<{ name: string; width: number; height: number }[]>("floating_monitors"),
+  clipAccess: (path: string) => invoke<string>("clip_access", { path }),
+  clipManage: (path: string, action: "rename" | "delete", name?: string) =>
+    invoke<string | null>("clip_manage", { path, action, name }),
+  exportConfig: (path: string) => invoke<void>("export_config", { path }),
+  importConfig: (path: string) => invoke<void>("import_config", { path }),
+  openDataFolder: () => invoke<void>("open_data_folder"),
+  listClips: (dir: string) =>
+    invoke<{ name: string; path: string; bytes: number; modified: number }[]>("list_clips", { dir }),
+  windowPreview: (
+    request: { hwnd: string; pid: number; rect: [number, number, number, number] } | null,
+    sequence: number,
+  ) => invoke<void>("window_preview", { request, sequence }),
+  notifyTwitch: (channel: string, viewers: number | null, test = false) =>
+    invoke<void>("notify_twitch_live", { channel, viewers, test }),
+  companionVisible: (slot: number) => invoke<boolean>("companion_visible", { slot }),
   getState: () => invoke<AppState>("get_state"),
   createWidget: (widget: WidgetInstance) => invoke<void>("create_widget", { widget }),
   updateWidget: (id: string, name?: string, config?: unknown) =>
@@ -39,19 +45,29 @@ export const api = {
   metricsHistory: () => invoke<MetricsSnapshot[]>("metrics_history"),
   getMetrics: () => invoke<MetricsSnapshot | null>("get_metrics"),
   setSettings: (settings: Settings) => invoke<void>("set_settings", { settings }),
-  setAppbarEnabled: (enabled:boolean) => invoke<void>("set_appbar_enabled", {enabled}),
-  windowsTaskbarTheme: () => invoke<{light:boolean;accent:string|null}>("windows_taskbar_theme"),
+  setAppbarEnabled: (enabled: boolean) => invoke<void>("set_appbar_enabled", { enabled }),
+  windowsTaskbarTheme: () => invoke<{ light: boolean; accent: string | null }>("windows_taskbar_theme"),
   getAutostart: () => invoke<boolean>("get_autostart"),
   setAutostart: (enabled: boolean) => invoke<boolean>("set_autostart", { enabled }),
 
   // shared popup window (hover drawer / right-click menu)
   openPopup: (id: string, kind: string, width: number, height: number, rename = false, activate = true) => {
-    const tile = Array.from(document.querySelectorAll<HTMLElement>("[data-snow-widget]")).find(e=>e.dataset.snowWidget===id);
+    const tile = Array.from(document.querySelectorAll<HTMLElement>("[data-snow-widget]")).find(
+      (e) => e.dataset.snowWidget === id,
+    );
     const r = tile?.getBoundingClientRect();
-    return invoke<void>("open_popup", { id, kind, width, height, rename, activate, anchor:r?[r.x,r.y,r.width,r.height]:null });
+    return invoke<void>("open_popup", {
+      id,
+      kind,
+      width,
+      height,
+      rename,
+      activate,
+      anchor: r ? [r.x, r.y, r.width, r.height] : null,
+    });
   },
-  setWidgetEnabled:(id:string,enabled:boolean)=>invoke<void>("set_widget_enabled",{id,enabled}),
-  reorderWidget: (id:string,direction:number) => invoke<void>("reorder_widget",{id,direction}),
+  setWidgetEnabled: (id: string, enabled: boolean) => invoke<void>("set_widget_enabled", { id, enabled }),
+  reorderWidget: (id: string, direction: number) => invoke<void>("reorder_widget", { id, direction }),
   closePopup: () => invoke<void>("close_popup"),
   popupRequestClose: () => invoke<void>("popup_request_close"),
   popupCloseIfAway: () => invoke<void>("popup_close_if_away"),
@@ -61,12 +77,12 @@ export const api = {
   showHub: () => invoke<void>("show_hub_window"),
 
   launch: (target: string, admin = false) => invoke<void>("launch", { target, admin }),
-  launchMany: (items: LaunchItem[], delayMs: number) =>
-    invoke<void>("launch_many", { items, delayMs }),
+  launchMany: (items: LaunchItem[], delayMs: number) => invoke<void>("launch_many", { items, delayMs }),
   inspectPath: (path: string) => invoke<Inspected>("inspect_path", { path }),
   scanApps: () => invoke<ScannedApp[]>("scan_apps"),
   runningWindows: () => invoke<AppWindow[]>("running_windows_list"),
-  windowAction: (hwnd:string,pid:number,action:"activate"|"minimize"|"close") => invoke<void>("running_window_action",{hwnd,pid,action}),
+  windowAction: (hwnd: string, pid: number, action: "activate" | "minimize" | "close") =>
+    invoke<void>("running_window_action", { hwnd, pid, action }),
   runningApps: () => invoke<RunningApp[]>("running_apps"),
   focusApp: (pid: number) => invoke<void>("focus_app", { pid }),
   closeApp: (pid: number) => invoke<void>("close_app", { pid }),

@@ -22,7 +22,7 @@ export default function Panel({
       onMouseEnter={() => window.clearTimeout(t.current)}
       onMouseLeave={() => {
         window.clearTimeout(t.current);
-        if(new URLSearchParams(window.location.search).get("view")==="companion")return;
+        if (new URLSearchParams(window.location.search).get("view") === "companion") return;
         t.current = window.setTimeout(() => void api.popupCloseIfAway().catch(() => {}), 300);
       }}
     >

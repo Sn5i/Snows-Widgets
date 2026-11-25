@@ -17,7 +17,20 @@ import {
   pickImage,
 } from "./utils";
 
-const ICONS = ["folder","running","recorder","twitch","metrics","settings","globe","music","star","launch","camera","game"];
+const ICONS = [
+  "folder",
+  "running",
+  "recorder",
+  "twitch",
+  "metrics",
+  "settings",
+  "globe",
+  "music",
+  "star",
+  "launch",
+  "camera",
+  "game",
+];
 
 function keyName(code: string): string | null {
   if (/^Key[A-Z]$/.test(code)) return code.slice(3);
@@ -50,7 +63,7 @@ function HotkeyField({ value, onChange }: { value: string; onChange: (v: string)
 }
 
 export default function FolderEditor({ name, config, onChange, intent }: EditorProps<FolderConfig>) {
-  const [dragId,setDragId] = useState<string|null>(null);
+  const [dragId, setDragId] = useState<string | null>(null);
   const [url, setUrl] = useState("");
   const [picker, setPicker] = useState(intent === "picker");
   useEffect(() => {
@@ -123,7 +136,9 @@ export default function FolderEditor({ name, config, onChange, intent }: EditorP
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 text-xs text-zinc-500">{config.image ? "Pixel icon (unused):" : "Pixel icon:"}</span>
+            <span className="mr-1 text-xs text-zinc-500">
+              {config.image ? "Pixel icon (unused):" : "Pixel icon:"}
+            </span>
             {ICONS.map((e) => (
               <button
                 key={e}
@@ -132,25 +147,40 @@ export default function FolderEditor({ name, config, onChange, intent }: EditorP
                   config.emoji === e ? "bg-violet-600/40 ring-1 ring-violet-400" : "bg-zinc-800"
                 }`}
               >
-                <PixelIcon name={e} size={22}/>
+                <PixelIcon name={e} size={22} />
               </button>
             ))}
-
           </div>
 
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={config.showOpenAll!==false} onChange={e=>set({showOpenAll:e.target.checked})}/> Show Open All in this folder</label>
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={config.showOpenAll !== false}
+              onChange={(e) => set({ showOpenAll: e.target.checked })}
+            />{" "}
+            Show Open All in this folder
+          </label>
           <label className="flex items-center justify-between gap-3 text-sm text-zinc-300">
             <span>
               Keyboard shortcut
-              <span className="block text-xs text-zinc-500">Opens this folder from anywhere · Backspace clears</span>
+              <span className="block text-xs text-zinc-500">
+                Opens this folder from anywhere · Backspace clears
+              </span>
             </span>
             <HotkeyField value={config.hotkey ?? ""} onChange={(v) => set({ hotkey: v })} />
           </label>
         </section>
 
         <section className="space-y-3">
-          <LookFields config={{...config,accent:config.accent||config.border}} set={set}/>
-          <label className="flex items-center justify-between gap-3 text-sm text-zinc-300">Recently used apps first<input type="checkbox" checked={!!config.recentFirst} onChange={e=>set({recentFirst:e.target.checked})}/></label>
+          <LookFields config={{ ...config, accent: config.accent || config.border }} set={set} />
+          <label className="flex items-center justify-between gap-3 text-sm text-zinc-300">
+            Recently used apps first
+            <input
+              type="checkbox"
+              checked={!!config.recentFirst}
+              onChange={(e) => set({ recentFirst: e.target.checked })}
+            />
+          </label>
         </section>
 
         <section className="space-y-3">
@@ -187,8 +217,38 @@ export default function FolderEditor({ name, config, onChange, intent }: EditorP
           </div>
           <ul className="space-y-1">
             {config.apps.map((a, i) => (
-              <li key={a.id} className="flex items-center gap-2 rounded-lg bg-zinc-800/70 p-1.5" onDragOver={e=>{if(dragId)e.preventDefault()}} onDrop={e=>{if(!dragId)return;e.preventDefault();const apps=[...config.apps];const from=apps.findIndex(x=>x.id===dragId);if(from>=0&&from!==i){const [item]=apps.splice(from,1);apps.splice(i,0,item);set({apps,recentFirst:false})}setDragId(null)}}>
-                <span draggable onDragStart={e=>{setDragId(a.id);e.dataTransfer.setData("text/plain",a.id);e.dataTransfer.effectAllowed="move"}} onDragEnd={()=>setDragId(null)} className="cursor-grab px-1 opacity-60" title="Drag to reorder">⠿</span>
+              <li
+                key={a.id}
+                className="flex items-center gap-2 rounded-lg bg-zinc-800/70 p-1.5"
+                onDragOver={(e) => {
+                  if (dragId) e.preventDefault();
+                }}
+                onDrop={(e) => {
+                  if (!dragId) return;
+                  e.preventDefault();
+                  const apps = [...config.apps];
+                  const from = apps.findIndex((x) => x.id === dragId);
+                  if (from >= 0 && from !== i) {
+                    const [item] = apps.splice(from, 1);
+                    apps.splice(i, 0, item);
+                    set({ apps, recentFirst: false });
+                  }
+                  setDragId(null);
+                }}
+              >
+                <span
+                  draggable
+                  onDragStart={(e) => {
+                    setDragId(a.id);
+                    e.dataTransfer.setData("text/plain", a.id);
+                    e.dataTransfer.effectAllowed = "move";
+                  }}
+                  onDragEnd={() => setDragId(null)}
+                  className="cursor-grab px-1 opacity-60"
+                  title="Drag to reorder"
+                >
+                  ⠿
+                </span>
                 <div className="flex h-9 w-9 items-center justify-center">
                   <AppIcon app={a} size={30} />
                 </div>
@@ -196,7 +256,9 @@ export default function FolderEditor({ name, config, onChange, intent }: EditorP
                   <input
                     value={a.name}
                     onChange={(e) =>
-                      set({ apps: config.apps.map((x) => (x.id === a.id ? { ...x, name: e.target.value } : x)) })
+                      set({
+                        apps: config.apps.map((x) => (x.id === a.id ? { ...x, name: e.target.value } : x)),
+                      })
                     }
                     className="w-full bg-transparent text-sm outline-none"
                   />
@@ -212,7 +274,9 @@ export default function FolderEditor({ name, config, onChange, intent }: EditorP
                       checked={!!a.admin}
                       onChange={(e) =>
                         set({
-                          apps: config.apps.map((x) => (x.id === a.id ? { ...x, admin: e.target.checked } : x)),
+                          apps: config.apps.map((x) =>
+                            x.id === a.id ? { ...x, admin: e.target.checked } : x,
+                          ),
                         })
                       }
                       className="accent-violet-500"

@@ -33,11 +33,7 @@ export default function MonitorChips({
 }) {
   if (monitors.length === 0) return <span className="text-[11px] opacity-60">Looking for screens…</span>;
   const primary = monitors.find((m) => m.primary)?.index ?? 0;
-  const effective = selected.length
-    ? selected
-    : emptyMeansAll
-      ? monitors.map((m) => m.index)
-      : [primary];
+  const effective = selected.length ? selected : emptyMeansAll ? monitors.map((m) => m.index) : [primary];
 
   const toggle = (i: number) => {
     if (single) return onChange([i]);

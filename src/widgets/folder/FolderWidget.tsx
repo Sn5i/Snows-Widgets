@@ -30,17 +30,20 @@ export default function FolderWidget({ instance, settings }: WidgetProps<FolderC
   const leaveTimer = useRef<number | undefined>(undefined);
   const down = useRef<{ x: number; y: number } | null>(null);
 
-  const openDrawer = useCallback((activate=true) => {
-    const n = latest.current.instance.config.apps.length;
-    api.openPopup(id, "drawer", DRAWER_W, drawerHeight(n), false, activate).catch(() => {});
-  }, [id]);
+  const openDrawer = useCallback(
+    (activate = true) => {
+      const n = latest.current.instance.config.apps.length;
+      api.openPopup(id, "drawer", DRAWER_W, drawerHeight(n), false, activate).catch(() => {});
+    },
+    [id],
+  );
 
   // popup-state: which widget currently has the popup open.  hotkey: toggle this folder.
   useEffect(() => {
     const subs = [
       listen<string | null>("popup-state", (e) => setOpenId(e.payload)),
       listen<string>("hotkey", (e) => {
-        if(e.payload!==id) return;
+        if (e.payload !== id) return;
         if (isOpen.current) api.popupRequestClose().catch(() => {});
         else openDrawer();
       }),
@@ -67,10 +70,20 @@ export default function FolderWidget({ instance, settings }: WidgetProps<FolderC
     getCurrentWebview()
       .onDragDropEvent(async (e) => {
         const p = e.payload;
-        if(["appbar","floating"].includes(getCurrentWindow().label) && (p.type==="enter"||p.type==="over"||p.type==="drop")) {
-          const tile=Array.from(document.querySelectorAll<HTMLElement>("[data-snow-widget]")).find(e=>e.dataset.snowWidget===id);
-          const rect=tile?.getBoundingClientRect(); const x=p.position.x/window.devicePixelRatio,y=p.position.y/window.devicePixelRatio;
-          if(!rect||x<rect.left||x>=rect.right||y<rect.top||y>=rect.bottom){setDropActive(false);return;}
+        if (
+          ["appbar", "floating"].includes(getCurrentWindow().label) &&
+          (p.type === "enter" || p.type === "over" || p.type === "drop")
+        ) {
+          const tile = Array.from(document.querySelectorAll<HTMLElement>("[data-snow-widget]")).find(
+            (e) => e.dataset.snowWidget === id,
+          );
+          const rect = tile?.getBoundingClientRect();
+          const x = p.position.x / window.devicePixelRatio,
+            y = p.position.y / window.devicePixelRatio;
+          if (!rect || x < rect.left || x >= rect.right || y < rect.top || y >= rect.bottom) {
+            setDropActive(false);
+            return;
+          }
         }
         if (p.type === "enter" || p.type === "over") setDropActive(true);
         else if (p.type === "leave") setDropActive(false);
@@ -87,14 +100,14 @@ export default function FolderWidget({ instance, settings }: WidgetProps<FolderC
       dead = true;
       un?.();
     };
-  }, [addPaths,id]);
+  }, [addPaths, id]);
 
   // ── hover / click / right-click ──
   const onEnter = () => {
     window.clearTimeout(leaveTimer.current);
     if (isOpen.current || down.current) return;
     window.clearTimeout(enterTimer.current);
-    enterTimer.current = window.setTimeout(()=>openDrawer(false), 120);
+    enterTimer.current = window.setTimeout(() => openDrawer(false), 120);
   };
 
   const onLeave = () => {
@@ -113,7 +126,8 @@ export default function FolderWidget({ instance, settings }: WidgetProps<FolderC
       down.current = null;
       window.clearTimeout(enterTimer.current);
       api.popupRequestClose().catch(() => {});
-      if (!["appbar","floating"].includes(getCurrentWindow().label)) await getCurrentWindow().startDragging();
+      if (!["appbar", "floating"].includes(getCurrentWindow().label))
+        await getCurrentWindow().startDragging();
     }
   };
 
@@ -121,14 +135,10 @@ export default function FolderWidget({ instance, settings }: WidgetProps<FolderC
   const radius = docked ? 10 : 16;
 
   return (
-    <div
-      className="h-full w-full"
-      style={{ padding: pad }}
-      onContextMenu={(e) => e.preventDefault()}
-    >
+    <div className="h-full w-full" style={{ padding: pad }} onContextMenu={(e) => e.preventDefault()}>
       <div
         title={instance.name}
-        className={`snow-taskbar-tile relative flex h-full w-full cursor-default flex-col items-center justify-center ${docked?"snow-docked":""} ${openId===id?"snow-open":""}`}
+        className={`snow-taskbar-tile relative flex h-full w-full cursor-default flex-col items-center justify-center ${docked ? "snow-docked" : ""} ${openId === id ? "snow-open" : ""}`}
         style={{
           borderRadius: radius,
           ...folderStyle(config, 0, docked),
@@ -153,9 +163,7 @@ export default function FolderWidget({ instance, settings }: WidgetProps<FolderC
         }}
       >
         <FolderGlyph image={config.image} emoji={config.emoji} size={glyph} />
-        {!docked && (
-          <div className="mt-1 max-w-[68px] truncate text-[11px] font-medium">{instance.name}</div>
-        )}
+        {!docked && <div className="mt-1 max-w-[68px] truncate text-[11px] font-medium">{instance.name}</div>}
         {!docked && config.apps.length > 0 && (
           <div
             className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[10px] font-bold"

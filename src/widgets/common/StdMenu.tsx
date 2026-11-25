@@ -52,7 +52,9 @@ export default function StdMenu({
         danger ? "text-red-400" : "text-snow-ink"
       }`}
     >
-      <span className="w-4 text-center"><PixelIcon name={icon} size={16}/></span>
+      <span className="w-4 text-center">
+        <PixelIcon name={icon} size={16} />
+      </span>
       {label}
     </button>
   );

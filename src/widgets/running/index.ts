@@ -12,7 +12,10 @@ export const runningWidget: WidgetDefinition<RunningConfig> = {
   icon: "🖥️",
   defaultSize: { w: 64, h: 64 },
   defaultName: "Running Apps",
-  defaultConfig: () => ({...defaultLook({ bg: "#1e1b2e", border: "#34d399", accent: "#6ee7b7", text: "#ffffff", opacity: 0.6 }),showPreviews:true}),
+  defaultConfig: () => ({
+    ...defaultLook({ bg: "#1e1b2e", border: "#34d399", accent: "#6ee7b7", text: "#ffffff", opacity: 0.6 }),
+    showPreviews: true,
+  }),
   Component: RunningWidget,
   Popup: RunningPopup,
   Editor: RunningEditor,

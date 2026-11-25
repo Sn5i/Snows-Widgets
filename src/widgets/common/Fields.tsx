@@ -99,38 +99,77 @@ export function LookFields({
 }) {
   return (
     <Section title="Look">
-      <Check label="Customize this widget" checked={config.customLook===true} onChange={v=>set({customLook:v})}/>
-      {config.customLook && <button type="button" className="snow-action" onClick={()=>set({customLook:false})}>Restore to theme</button>}
-      {!config.customLook && <p className="text-xs opacity-70">Following the current theme. Enable customization to edit this widget only.</p>}
-      {config.customLook && <>
-      <ColorField label="Background" value={config.bg} onChange={(v) => set({ bg: v })} />
-      <ColorField label="Border" value={config.border} onChange={(v) => set({ border: v })} />
-      <ColorField label="Text" value={config.text} onChange={(v) => set({ text: v })} />
-      <ColorField label="Accent" value={config.accent||config.border} onChange={(v) => set({ accent: v })} />
-      <label className="flex items-center justify-between gap-3 text-sm text-zinc-300">
-        Glass opacity
-        <span className="flex items-center gap-2">
-          <input
-            type="range"
-            min={0.05}
-            max={1}
-            step={0.05}
-            value={config.opacity}
-            onChange={(e) => set({ opacity: Number(e.target.value) })}
-            className="w-40 accent-violet-500"
-          />
-          <span className="w-10 text-right text-xs text-zinc-400">{Math.round(config.opacity * 100)}%</span>
-        </span>
-      </label>
       <Check
-        label="No border (flush with the taskbar)"
-        checked={!!config.noBorder}
-        onChange={(v) => set({ noBorder: v })}
+        label="Customize this widget"
+        checked={config.customLook === true}
+        onChange={(v) => set({ customLook: v })}
       />
-      <Check label="Glow" checked={!!config.glowEnabled} onChange={(v) => set({ glowEnabled: v })} />
-      {config.glowEnabled && <label className="flex items-center justify-between gap-3 text-sm">Glow strength<input type="range" min={1} max={28} value={config.glow||10} onChange={e=>set({glow:Number(e.target.value)})}/></label>}
-      </>}
-      <div style={{...widgetLook(config),...glassStyle(config,0,true)}} className="rounded-md p-3 text-sm"><span>Widget appearance preview</span><span style={{color:"var(--snow-widget-accent)"}} className="ml-3 font-semibold">❄ 12%</span></div>
+      {config.customLook && (
+        <button type="button" className="snow-action" onClick={() => set({ customLook: false })}>
+          Restore to theme
+        </button>
+      )}
+      {!config.customLook && (
+        <p className="text-xs opacity-70">
+          Following the current theme. Enable customization to edit this widget only.
+        </p>
+      )}
+      {config.customLook && (
+        <>
+          <ColorField label="Background" value={config.bg} onChange={(v) => set({ bg: v })} />
+          <ColorField label="Border" value={config.border} onChange={(v) => set({ border: v })} />
+          <ColorField label="Text" value={config.text} onChange={(v) => set({ text: v })} />
+          <ColorField
+            label="Accent"
+            value={config.accent || config.border}
+            onChange={(v) => set({ accent: v })}
+          />
+          <label className="flex items-center justify-between gap-3 text-sm text-zinc-300">
+            Glass opacity
+            <span className="flex items-center gap-2">
+              <input
+                type="range"
+                min={0.05}
+                max={1}
+                step={0.05}
+                value={config.opacity}
+                onChange={(e) => set({ opacity: Number(e.target.value) })}
+                className="w-40 accent-violet-500"
+              />
+              <span className="w-10 text-right text-xs text-zinc-400">
+                {Math.round(config.opacity * 100)}%
+              </span>
+            </span>
+          </label>
+          <Check
+            label="No border (flush with the taskbar)"
+            checked={!!config.noBorder}
+            onChange={(v) => set({ noBorder: v })}
+          />
+          <Check label="Glow" checked={!!config.glowEnabled} onChange={(v) => set({ glowEnabled: v })} />
+          {config.glowEnabled && (
+            <label className="flex items-center justify-between gap-3 text-sm">
+              Glow strength
+              <input
+                type="range"
+                min={1}
+                max={28}
+                value={config.glow || 10}
+                onChange={(e) => set({ glow: Number(e.target.value) })}
+              />
+            </label>
+          )}
+        </>
+      )}
+      <div
+        style={{ ...widgetLook(config), ...glassStyle(config, 0, true) }}
+        className="rounded-md p-3 text-sm"
+      >
+        <span>Widget appearance preview</span>
+        <span style={{ color: "var(--snow-widget-accent)" }} className="ml-3 font-semibold">
+          ❄ 12%
+        </span>
+      </div>
     </Section>
   );
 }

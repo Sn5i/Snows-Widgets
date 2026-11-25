@@ -7,7 +7,11 @@ export default function RunningEditor({ name, config, onChange }: EditorProps<Ru
     <div className="space-y-5">
       <Section title="Identity">
         <TextField label="Name" value={name} onChange={(v) => onChange({ name: v })} />
-        <Check label="Enable live window previews" checked={config.showPreviews!==false} onChange={v=>onChange({config:{...config,showPreviews:v}})}/>
+        <Check
+          label="Enable live window previews"
+          checked={config.showPreviews !== false}
+          onChange={(v) => onChange({ config: { ...config, showPreviews: v } })}
+        />
         <p className="text-xs text-zinc-500">
           Lists programs that have a window open. Click a row to switch to it; the ✕ asks it to close.
         </p>

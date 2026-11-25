@@ -14,12 +14,66 @@ interface Theme {
 }
 
 const BUILTIN: Theme[] = [
-  { name: "Dark glass", bg: "#0f172a", border: "#38bdf8", text: "#e2e8f0", accent: "#7dd3fc", opacity: 0.55, glowEnabled: false, noBorder: false },
-  { name: "Flush dark", bg: "#202020", border: "#202020", text: "#f5f5f5", accent: "#93c5fd", opacity: 0.85, glowEnabled: false, noBorder: true },
-  { name: "Frosted light", bg: "#f1f5f9", border: "#94a3b8", text: "#0f172a", accent: "#2563eb", opacity: 0.7, glowEnabled: false, noBorder: false },
-  { name: "Neon violet", bg: "#1e1b2e", border: "#8b5cf6", text: "#ffffff", accent: "#c4b5fd", opacity: 0.6, glowEnabled: true, noBorder: false },
-  { name: "Neon green", bg: "#06201a", border: "#34d399", text: "#d1fae5", accent: "#6ee7b7", opacity: 0.6, glowEnabled: true, noBorder: false },
-  { name: "Sunset", bg: "#2a1215", border: "#fb923c", text: "#fff7ed", accent: "#fdba74", opacity: 0.6, glowEnabled: false, noBorder: false },
+  {
+    name: "Dark glass",
+    bg: "#0f172a",
+    border: "#38bdf8",
+    text: "#e2e8f0",
+    accent: "#7dd3fc",
+    opacity: 0.55,
+    glowEnabled: false,
+    noBorder: false,
+  },
+  {
+    name: "Flush dark",
+    bg: "#202020",
+    border: "#202020",
+    text: "#f5f5f5",
+    accent: "#93c5fd",
+    opacity: 0.85,
+    glowEnabled: false,
+    noBorder: true,
+  },
+  {
+    name: "Frosted light",
+    bg: "#f1f5f9",
+    border: "#94a3b8",
+    text: "#0f172a",
+    accent: "#2563eb",
+    opacity: 0.7,
+    glowEnabled: false,
+    noBorder: false,
+  },
+  {
+    name: "Neon violet",
+    bg: "#1e1b2e",
+    border: "#8b5cf6",
+    text: "#ffffff",
+    accent: "#c4b5fd",
+    opacity: 0.6,
+    glowEnabled: true,
+    noBorder: false,
+  },
+  {
+    name: "Neon green",
+    bg: "#06201a",
+    border: "#34d399",
+    text: "#d1fae5",
+    accent: "#6ee7b7",
+    opacity: 0.6,
+    glowEnabled: true,
+    noBorder: false,
+  },
+  {
+    name: "Sunset",
+    bg: "#2a1215",
+    border: "#fb923c",
+    text: "#fff7ed",
+    accent: "#fdba74",
+    opacity: 0.6,
+    glowEnabled: false,
+    noBorder: false,
+  },
 ];
 
 const KEY = "snow-widgets-themes";
@@ -36,7 +90,7 @@ export default function Themes({ widgets }: { widgets: WidgetInstance[] }) {
   const [custom, setCustom] = useState<Theme[]>(loadCustom);
   const [name, setName] = useState("");
   const [from, setFrom] = useState("");
-  const selected = widgets.find(w => w.id === from) ?? widgets[0];
+  const selected = widgets.find((w) => w.id === from) ?? widgets[0];
   const [applying, setApplying] = useState(false);
   const [status, setStatus] = useState("");
 
@@ -106,7 +160,11 @@ export default function Themes({ widgets }: { widgets: WidgetInstance[] }) {
         {t.name}
       </button>
       {del && (
-        <button onClick={() => remove(t.name)} aria-label={`Delete theme ${t.name}`} className="px-2 text-zinc-500 hover:text-red-400">
+        <button
+          onClick={() => remove(t.name)}
+          aria-label={`Delete theme ${t.name}`}
+          className="px-2 text-zinc-500 hover:text-red-400"
+        >
           ✕
         </button>
       )}
@@ -117,7 +175,9 @@ export default function Themes({ widgets }: { widgets: WidgetInstance[] }) {
     <section id="settings-themes" className="space-y-3 scroll-mt-16">
       <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">Themes</h2>
       <div className="space-y-3 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5">
-        <p className="text-xs text-zinc-500">One click restyles every widget at once (colors, glass, glow and border).</p>
+        <p className="text-xs text-zinc-500">
+          One click restyles every widget at once (colors, glass, glow and border).
+        </p>
         <div className="flex flex-wrap gap-2">
           {BUILTIN.map((t) => (
             <Chip key={t.name} t={t} />
@@ -126,7 +186,11 @@ export default function Themes({ widgets }: { widgets: WidgetInstance[] }) {
             <Chip key={t.name} t={t} del />
           ))}
         </div>
-        {status && <p role="status" className="text-sm">{status}</p>}
+        {status && (
+          <p role="status" className="text-sm">
+            {status}
+          </p>
+        )}
         {widgets.length > 0 && (
           <div className="flex flex-wrap items-center gap-2 border-t border-zinc-800 pt-3">
             <span className="text-xs text-zinc-500">Save the look of</span>

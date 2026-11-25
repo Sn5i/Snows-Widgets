@@ -11,5 +11,12 @@ export default function WidgetHost({ id }: { id: string }) {
   const def = registry[instance.type];
   if (!def) return null;
   const Comp = def.Component;
-  return <div data-custom-look={instance.config.customLook?"on":undefined} style={{...widgetLook(instance.config),width:"100%",height:"100%"}}><Comp instance={instance} settings={state.settings} /></div>;
+  return (
+    <div
+      data-custom-look={instance.config.customLook ? "on" : undefined}
+      style={{ ...widgetLook(instance.config), width: "100%", height: "100%" }}
+    >
+      <Comp instance={instance} settings={state.settings} />
+    </div>
+  );
 }

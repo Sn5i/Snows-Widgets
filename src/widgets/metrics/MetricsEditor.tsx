@@ -104,8 +104,16 @@ export default function MetricsEditor({ name, config, onChange }: EditorProps<Me
 
         <section className="space-y-3">
           <h3 className="text-xs font-semibold uppercase tracking-wide text-zinc-500">Look</h3>
-          <Check label="Show labels (CPU, GPU, RAM)" checked={config.showLabels} onChange={(v) => set({ showLabels: v })} />
-          <Check label="Turn amber / red when high" checked={config.colorize} onChange={(v) => set({ colorize: v })} />
+          <Check
+            label="Show labels (CPU, GPU, RAM)"
+            checked={config.showLabels}
+            onChange={(v) => set({ showLabels: v })}
+          />
+          <Check
+            label="Turn amber / red when high"
+            checked={config.colorize}
+            onChange={(v) => set({ colorize: v })}
+          />
           <label className="flex items-center justify-between gap-3 text-sm text-zinc-300">
             Temperature unit
             <select
@@ -117,8 +125,8 @@ export default function MetricsEditor({ name, config, onChange }: EditorProps<Me
               <option value="F">Fahrenheit (°F)</option>
             </select>
           </label>
-          <LookFields config={config} set={set}/>
-          <Check label="Live graphs" checked={config.graphs !== false} onChange={(v) => set({ graphs: v })}/>
+          <LookFields config={config} set={set} />
+          <Check label="Live graphs" checked={config.graphs !== false} onChange={(v) => set({ graphs: v })} />
         </section>
 
         <section className="space-y-3">
@@ -137,9 +145,15 @@ export default function MetricsEditor({ name, config, onChange }: EditorProps<Me
                 : "Not detected. Usage and RAM still work without it."}
           </div>
           <ol className="list-decimal space-y-1 pl-5 text-xs text-zinc-400">
-            <li>Install LibreHardwareMonitor from its official GitHub releases and run it as administrator if needed for sensors.</li>
+            <li>
+              Install LibreHardwareMonitor from its official GitHub releases and run it as administrator if
+              needed for sensors.
+            </li>
             <li>In its menu choose Options → Remote Web Server → Run.</li>
-            <li>Set the server port to match below. Keep access local to this PC; do not expose the server to the internet. Leave it running.</li>
+            <li>
+              Set the server port to match below. Keep access local to this PC; do not expose the server to
+              the internet. Leave it running.
+            </li>
           </ol>
           <label className="flex items-center justify-between gap-3 text-sm text-zinc-300">
             Web server port
@@ -148,7 +162,9 @@ export default function MetricsEditor({ name, config, onChange }: EditorProps<Me
               min={1}
               max={65535}
               value={config.lhmPort}
-              onChange={(e) => set({ lhmPort: Math.min(65535,Math.max(1, Math.round(Number(e.target.value) || 8085))) })}
+              onChange={(e) =>
+                set({ lhmPort: Math.min(65535, Math.max(1, Math.round(Number(e.target.value) || 8085))) })
+              }
               className="w-24 rounded-md bg-zinc-800 px-3 py-1.5 text-right text-sm outline-none"
             />
           </label>
@@ -168,7 +184,8 @@ export default function MetricsEditor({ name, config, onChange }: EditorProps<Me
               style={{
                 width: config.items.length * 58 + 8,
                 borderRadius: 10,
-                ...widgetLook(config), ...glassStyle(config, 0, true),
+                ...widgetLook(config),
+                ...glassStyle(config, 0, true),
               }}
             >
               <Strip config={config} m={m} />

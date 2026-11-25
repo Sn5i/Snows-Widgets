@@ -122,7 +122,13 @@ export default function AppPicker({
                     >
                       <span className="flex h-9 w-9 shrink-0 items-center justify-center">
                         <AppIcon
-                          app={{ id: a.target, name: a.name, target: a.target, kind: "file", iconPath: a.iconPath }}
+                          app={{
+                            id: a.target,
+                            name: a.name,
+                            target: a.target,
+                            kind: "file",
+                            iconPath: a.iconPath,
+                          }}
                           size={30}
                         />
                       </span>
@@ -145,10 +151,7 @@ export default function AppPicker({
             {sel.size > 0 ? ` · ${sel.size} selected` : ""}
           </span>
           <div className="flex gap-2">
-            <button
-              onClick={onClose}
-              className="rounded-lg bg-zinc-800 px-4 py-2 text-sm hover:bg-zinc-700"
-            >
+            <button onClick={onClose} className="rounded-lg bg-zinc-800 px-4 py-2 text-sm hover:bg-zinc-700">
               Cancel
             </button>
             <button

@@ -23,8 +23,10 @@ export function valueText(id: MetricId, m: MetricsSnapshot | null, cfg: MetricsC
       return pct(m.cpu);
     case "gpu":
       return pct(m.gpu);
-    case "gpu3d": return pct(m.gpu3d);
-    case "gpuCodec": return pct(m.gpuCodec);
+    case "gpu3d":
+      return pct(m.gpu3d);
+    case "gpuCodec":
+      return pct(m.gpuCodec);
     case "ram":
       return pct(m.ramPct);
     case "cpuTemp":
@@ -42,8 +44,10 @@ export function level(id: MetricId, m: MetricsSnapshot | null): number | null {
       return m.cpu;
     case "gpu":
       return m.gpu;
-    case "gpu3d": return m.gpu3d ?? null;
-    case "gpuCodec": return m.gpuCodec ?? null;
+    case "gpu3d":
+      return m.gpu3d ?? null;
+    case "gpuCodec":
+      return m.gpuCodec ?? null;
     case "ram":
       return m.ramPct;
     case "cpuTemp":
@@ -113,10 +117,7 @@ export default function Strip({
               {METRIC_INFO[id].label}
             </span>
           )}
-          <span
-            className="text-[14px] font-semibold tabular-nums"
-            style={{ color: colorFor(id, m, config) }}
-          >
+          <span className="text-[14px] font-semibold tabular-nums" style={{ color: colorFor(id, m, config) }}>
             {valueText(id, m, config)}
           </span>
         </div>

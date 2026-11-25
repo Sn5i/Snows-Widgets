@@ -9,7 +9,11 @@ export const recorderWidget: WidgetDefinition<RecorderConfig> = {
   type: "recorder",
   label: "Clipping",
   description: "Save the last moments of gameplay. No manual recorder or screenshots.",
-  icon: "🎞️", defaultSize: { w: 64, h: 64 }, defaultName: "Clipping",
+  icon: "🎞️",
+  defaultSize: { w: 64, h: 64 },
+  defaultName: "Clipping",
   defaultConfig: defaultRecorderConfig,
-  Component: RecorderWidget, Popup: RecorderPopup, Editor: RecorderEditor,
+  Component: RecorderWidget,
+  Popup: RecorderPopup,
+  Editor: RecorderEditor,
 };

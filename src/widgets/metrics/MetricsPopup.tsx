@@ -41,8 +41,29 @@ function TopList({ apps, unit }: { apps: TopApp[]; unit: "pct" | "mem" }) {
 export default function MetricsPopup({ instance, kind, close }: PopupProps<MetricsConfig>) {
   const { id, config } = instance;
   const m = useMetrics();
-  const [history,setHistory]=useState<MetricsSnapshot[]>([]);
-  useEffect(()=>{if(kind==="menu")return;let alive=true,busy=false;const load=async()=>{if(busy)return;busy=true;try{const rows=await api.metricsHistory();if(alive)setHistory(rows);}catch{}finally{busy=false;}};void load();const timer=window.setInterval(load,2000);return()=>{alive=false;window.clearInterval(timer);};},[kind]);
+  const [history, setHistory] = useState<MetricsSnapshot[]>([]);
+  useEffect(() => {
+    if (kind === "menu") return;
+    let alive = true,
+      busy = false;
+    const load = async () => {
+      if (busy) return;
+      busy = true;
+      try {
+        const rows = await api.metricsHistory();
+        if (alive) setHistory(rows);
+      } catch {
+      } finally {
+        busy = false;
+      }
+    };
+    void load();
+    const timer = window.setInterval(load, 2000);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+    };
+  }, [kind]);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const leaveTimer = useRef<number | undefined>(undefined);
 
@@ -89,7 +110,9 @@ export default function MetricsPopup({ instance, kind, close }: PopupProps<Metri
           danger ? "text-red-400" : "text-zinc-100"
         }`}
       >
-        <span className="w-4 text-center"><PixelIcon name={icon} size={16}/></span>
+        <span className="w-4 text-center">
+          <PixelIcon name={icon} size={16} />
+        </span>
         {label}
       </button>
     );
@@ -128,9 +151,12 @@ export default function MetricsPopup({ instance, kind, close }: PopupProps<Metri
   const heading = isRam ? "Top apps by memory" : isGpu ? "Top apps by GPU (all engines)" : "Top apps by CPU";
   const info = METRIC_INFO[metric];
   const isTemp = metric === "cpuTemp" || metric === "gpuTemp";
-  const raw=(s:MetricsSnapshot):number|null|undefined=>metric==="ram"?s.ramPct:s[metric];
-  const values=history.map(s=>{const v=raw(s);return v==null?null:isTemp&&config.tempUnit==="F"?v*9/5+32:v;});
-  const max = isTemp&&config.tempUnit==="F"?240:100;
+  const raw = (s: MetricsSnapshot): number | null | undefined => (metric === "ram" ? s.ramPct : s[metric]);
+  const values = history.map((s) => {
+    const v = raw(s);
+    return v == null ? null : isTemp && config.tempUnit === "F" ? (v * 9) / 5 + 32 : v;
+  });
+  const max = isTemp && config.tempUnit === "F" ? 240 : 100;
   const lhmMissing = isTemp && m != null && !m.lhm;
 
   const onEnter = () => window.clearTimeout(leaveTimer.current);
@@ -152,30 +178,61 @@ export default function MetricsPopup({ instance, kind, close }: PopupProps<Metri
           {valueText(metric, m, config)}
         </span>
       </div>
-      {isGpu && m && <div className="mb-2 grid grid-cols-2 gap-1 text-xs">
-        <span>3D: {valueText("gpu3d", m, config)}</span><span>Codec: {valueText("gpuCodec", m, config)}</span>
-      </div>}
+      {isGpu && m && (
+        <div className="mb-2 grid grid-cols-2 gap-1 text-xs">
+          <span>3D: {valueText("gpu3d", m, config)}</span>
+          <span>Codec: {valueText("gpuCodec", m, config)}</span>
+        </div>
+      )}
       <div className="mb-2 rounded-md border border-snow-ink/10 p-2">
-        <div className="flex justify-between text-[10px] opacity-70"><span>Recent samples ({values.length}/60)</span><span>{max}{isTemp?"°":"%"}</span></div>
-        <svg viewBox="0 0 120 32" preserveAspectRatio="none" className="h-10 w-full" aria-label="Recent metric history">
-          <path d="M0 8H120M0 16H120M0 24H120" stroke="currentColor" opacity=".12" strokeWidth=".5"/>
-          {values.map((v,i)=>v===null?null:<rect key={i} x={(60-values.length+i)*2} y={32-Math.max(1,Math.min(32,v/max*32))} width="1.5" height={Math.max(1,Math.min(32,v/max*32))} fill={widgetAccent(config.accent)}/>)}
+        <div className="flex justify-between text-[10px] opacity-70">
+          <span>Recent samples ({values.length}/60)</span>
+          <span>
+            {max}
+            {isTemp ? "°" : "%"}
+          </span>
+        </div>
+        <svg
+          viewBox="0 0 120 32"
+          preserveAspectRatio="none"
+          className="h-10 w-full"
+          aria-label="Recent metric history"
+        >
+          <path d="M0 8H120M0 16H120M0 24H120" stroke="currentColor" opacity=".12" strokeWidth=".5" />
+          {values.map((v, i) =>
+            v === null ? null : (
+              <rect
+                key={i}
+                x={(60 - values.length + i) * 2}
+                y={32 - Math.max(1, Math.min(32, (v / max) * 32))}
+                width="1.5"
+                height={Math.max(1, Math.min(32, (v / max) * 32))}
+                fill={widgetAccent(config.accent)}
+              />
+            ),
+          )}
         </svg>
-        {!values.some(v=>v!==null)&&<span className="text-[10px] opacity-60">No samples available</span>}
+        {!values.some((v) => v !== null) && (
+          <span className="text-[10px] opacity-60">No samples available</span>
+        )}
       </div>
-      {isRam&&m&&<div className="mb-2 text-xs opacity-80">{m.ramUsedGb.toFixed(1)} / {m.ramTotalGb.toFixed(1)} GB used</div>}
-      <div className="mb-1.5 text-[10px] font-medium uppercase tracking-wide opacity-60">
-        {heading}
-      </div>
-      <div className="hub-scroll min-h-0 flex-1 overflow-y-auto" style={{ color: widgetAccent(config.accent) }}>
+      {isRam && m && (
+        <div className="mb-2 text-xs opacity-80">
+          {m.ramUsedGb.toFixed(1)} / {m.ramTotalGb.toFixed(1)} GB used
+        </div>
+      )}
+      <div className="mb-1.5 text-[10px] font-medium uppercase tracking-wide opacity-60">{heading}</div>
+      <div
+        className="hub-scroll min-h-0 flex-1 overflow-y-auto"
+        style={{ color: widgetAccent(config.accent) }}
+      >
         <div style={{ color: widgetText(config.text) }}>
           <TopList apps={apps} unit={isRam ? "mem" : "pct"} />
         </div>
       </div>
       {lhmMissing && (
         <div className="mt-2 rounded-md bg-amber-500/15 px-2 py-1 text-[10.5px] leading-snug text-amber-300">
-          No temperature source. Start LibreHardwareMonitor (as admin) and turn on its Remote Web
-          Server.
+          No temperature source. Start LibreHardwareMonitor (as admin) and turn on its Remote Web Server.
         </div>
       )}
     </div>

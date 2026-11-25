@@ -30,7 +30,11 @@ export default function PopupHost() {
     if (closing.current) return;
     closing.current = true;
     setPhase("out");
-    if (document.documentElement.dataset.motion === "on" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) await sleep(100);
+    if (
+      document.documentElement.dataset.motion === "on" &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      await sleep(100);
     await api.closePopup();
     closing.current = false;
   }, []);
@@ -61,14 +65,14 @@ export default function PopupHost() {
   }, [close]);
 
   if (!state || !req) return null;
-  const instance = state.widgets.find((w) => w.id === req.id && w.enabled!==false);
+  const instance = state.widgets.find((w) => w.id === req.id && w.enabled !== false);
   const def = instance ? registry[instance.type] : undefined;
   if (!instance || !def?.Popup) return null;
   const P = def.Popup;
 
   return (
     <div
-      data-custom-look={instance.config.customLook?"on":undefined}
+      data-custom-look={instance.config.customLook ? "on" : undefined}
       className={phase === "in" ? "pop-in" : phase === "out" ? "pop-out" : ""}
       style={{
         ...widgetLook(instance.config),
