@@ -17,6 +17,8 @@ import packageInfo from "../../package.json";
 import PixelIcon from "../widgets/common/PixelIcon";
 
 const APP_VERSION = `v${packageInfo.version}`;
+/** Sounds that are on for a fresh install (matches sounds::default_events in Rust). */
+const DEFAULT_SOUND_EVENTS = ["start", "stop", "error", "live"];
 
 function Toggle({
   checked,
@@ -569,11 +571,11 @@ export default function Hub() {
                         hint="Optional short local pixel-style tones. Uses the Windows default playback device."
                       >
                         <Toggle
-                          checked={settings.soundsEnabled === true}
+                          checked={settings.soundsEnabled !== false}
                           onChange={(v) => api.setSettings({ ...settings, soundsEnabled: v })}
                         />
                       </Row>
-                      {settings.soundsEnabled && (
+                      {settings.soundsEnabled !== false && (
                         <>
                           <Row title="Sound volume">
                             <input
@@ -600,14 +602,7 @@ export default function Hub() {
                                 ["live", "Twitch live"],
                               ] as const
                             ).map(([id, label]) => {
-                              const events = settings.soundEvents ?? [
-                                "popup",
-                                "start",
-                                "stop",
-                                "saved",
-                                "error",
-                                "live",
-                              ];
+                              const events = settings.soundEvents ?? DEFAULT_SOUND_EVENTS;
                               return (
                                 <label key={id} className="flex gap-2 text-xs items-center">
                                   <input

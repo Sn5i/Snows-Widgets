@@ -61,12 +61,9 @@ impl Default for Settings {
             theme: "system".into(),
             animations: true,
             animation_choice_made: false,
-            sounds_enabled: false,
+            sounds_enabled: true,
             sound_volume: 25,
-            sound_events: ["popup", "start", "stop", "saved", "error", "live"]
-                .into_iter()
-                .map(|s| s.to_string())
-                .collect(),
+            sound_events: crate::sounds::default_events(),
             start_minimized: true,
             background_image: None,
             background_dim: 65,

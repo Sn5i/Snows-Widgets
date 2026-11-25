@@ -142,7 +142,7 @@ pub fn start(app: AppHandle) {
             };
 
             if has_metrics
-                && (last_port != port || tick.is_multiple_of((if temps.2 { 2 } else { 10 })))
+                && (last_port != port || tick.is_multiple_of(if temps.2 { 2 } else { 10 }))
             {
                 last_port = port;
                 temps = match fetch_lhm(port) {
