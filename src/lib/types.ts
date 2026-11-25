@@ -1,0 +1,164 @@
+export type Layer = "top" | "normal" | "bottom";
+
+export interface Settings {
+  theme: "light" | "dark" | "system";
+  animations: boolean;
+  animationChoiceMade: boolean;
+  soundsEnabled?:boolean; soundVolume?:number; soundEvents?:string[];
+  startMinimized: boolean;
+  backgroundImage: string | null;
+  backgroundDim: number;
+  backgroundBlur: number;
+  closeBehavior: "tray" | "exit";
+  customWidgetStyles: boolean;
+  hideInFullscreen: boolean;
+  locked: boolean;
+  layer: Layer;
+  openAllDelayMs: number;
+  /** dock widgets on the Windows taskbar, left of the Start button */
+  dock: boolean;
+  undockedMode: "floating" | "hidden";
+  floatingMonitor: string;
+  floatingEdge: "top" | "bottom" | "left" | "right";
+  floatingAlignment: "left" | "center" | "right";
+  floatingGap: number;
+  appbarHeight: number;
+  appbarTheme: "snow" | "windows";
+  twitchSide?: "left" | "right";
+  appbarAlignment: "left" | "center" | "right";
+  startCompanion: boolean;
+  companionSlots: Record<string,string>;
+  /** gap (px) between your last taskbar app and the first docked folder */
+  dockOffset: number;
+  /** distance (px) from the taskbar's left edge for far-left widgets (Metrics) */
+  dockLeftOffset: number;
+}
+
+/** Generic widget instance. `config` is owned by the widget module (see src/widgets). */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export interface WidgetInstance<C = any> {
+  enabled?: boolean;
+  id: string;
+  type: string;
+  name: string;
+  x?: number | null;
+  y?: number | null;
+  /** window size, logical px (the tile size when docked) */
+  w: number;
+  h: number;
+  freeW?: number | null;
+  freeH?: number | null;
+  /** "apps" (right after the taskbar apps, default) or "left" (far-left of the taskbar) */
+  dockZone?: "apps" | "left" | null;
+  /** docked width in px, reported by the widget itself */
+  dockW?: number | null;
+  config: C;
+}
+
+export interface AppState {
+  settings: Settings;
+  widgets: WidgetInstance[];
+}
+
+export interface Inspected {
+  name: string;
+  kind: "file" | "url";
+  iconPath: string | null;
+}
+
+export interface ScannedApp {
+  name: string;
+  target: string;
+  kind: string;
+  iconPath: string | null;
+}
+
+export interface LaunchItem {
+  target: string;
+  admin: boolean;
+}
+
+export interface TopApp {
+  name: string;
+  value: number;
+}
+
+/** Live numbers sampled by the Rust side once per second (see src-tauri/src/metrics.rs). */
+export interface MetricsSnapshot {
+  cpu: number;
+  ramPct: number;
+  ramUsedGb: number;
+  ramTotalGb: number;
+  gpu: number | null;
+  gpu3d?: number | null;
+  gpuCodec?: number | null;
+  cpuTemp: number | null;
+  gpuTemp: number | null;
+  /** LibreHardwareMonitor's web server answered */
+  lhm: boolean;
+  /** % of total CPU */
+  topCpu: TopApp[];
+  /** % GPU engine utilisation */
+  topGpu: TopApp[];
+  /** bytes */
+  topMem: TopApp[];
+}
+
+export interface AppWindow {
+  hwnd:string; pid:number; title:string; path:string; name:string; iconPath:string|null; active:boolean; minimized:boolean;
+}
+
+export interface RunningApp {
+  name: string;
+  path: string;
+  pid: number;
+  iconPath: string | null;
+}
+
+export interface RecStatus {
+  elapsedSecs: number;
+  path: string;
+}
+
+export interface Monitor {
+  index: number;
+  /** number shown in Windows display settings */
+  number: number;
+  name: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  primary: boolean;
+}
+
+export interface RecOpts {
+  ffmpeg: string;
+  dir: string;
+  fps: number;
+  resolution?: 1080 | 1440;
+  audioDevices: string[];
+  experimentalMixer?:boolean;
+  audioGains?:number[];
+  separateTracks: boolean;
+  mixedTrack: boolean;
+  monitors: number[];
+  encoder: string;
+  capture: string;
+}
+
+export interface ReplayStatus {
+  running: boolean;
+  resolution: 1080 | 1440;
+  fps: number;
+  error: string | null;
+  seconds: number;
+  elapsed: number;
+  frames: number;
+  lagged: number;
+  skipped: number;
+  cpu: number;
+  ram: number;
+  saving: boolean;
+  meters: { name: string; db: number }[];
+}

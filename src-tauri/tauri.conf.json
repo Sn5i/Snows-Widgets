@@ -1,0 +1,64 @@
+{
+    "$schema":  "https://schema.tauri.app/config/2",
+    "productName":  "Snow’s Widgets",
+    "version":  "0.6.1",
+    "identifier":  "com.localhub.widgets",
+    "build":  {
+                  "beforeDevCommand":  "npm run dev",
+                  "devUrl":  "http://localhost:1420",
+                  "beforeBuildCommand":  "npm run build",
+                  "frontendDist":  "../dist"
+              },
+    "app":  {
+                "withGlobalTauri":  false,
+                "windows":  [
+                                {
+                                    "label":  "hub",
+                                    "title":  "Snow\u0027s Widgets",
+                                    "url":  "index.html?view=hub",
+                                    "width":  1100,
+                                    "height":  740,
+                                    "minWidth":  480,
+                                    "minHeight":  400,
+                                    "center":  true,
+                                    "visible":  false,
+                                    "decorations":  false
+                                }
+                            ],
+                "security":  {
+                                 "csp":  null,
+                                 "assetProtocol":  {
+                                                       "enable":  true,
+                                                       "scope":  [
+                                                                     "$APPDATA/**"
+                                                                 ]
+                                                   }
+                             }
+            },
+    "bundle":  {
+                   "active":  true,
+                   "targets":  [
+                                   "nsis"
+                               ],
+                   "icon":  [
+                                "icons/32x32.png",
+                                "icons/128x128.png",
+                                "icons/128x128@2x.png",
+                                "icons/icon.icns",
+                                "icons/icon.ico"
+                            ],
+                   "windows":  {
+                                   "nsis":  {
+                                                "installMode":  "currentUser",
+                                                "installerHooks":  "windows/hooks.nsh"
+                                            },
+                                   "webviewInstallMode":  {
+                                                              "type":  "downloadBootstrapper"
+                                                          }
+                               },
+                   "publisher":  "Sn5i",
+                   "resources":  {
+                                     "runtime/":  "runtime/"
+                                 }
+               }
+}

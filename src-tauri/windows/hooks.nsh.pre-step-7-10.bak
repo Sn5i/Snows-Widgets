@@ -1,0 +1,45 @@
+﻿!include "LogicLib.nsh"
+
+!macro NSIS_HOOK_POSTINSTALL
+  DetailPrint "Checking Microsoft Visual C++ runtime..."
+
+  ; NSIS is 32-bit. On x64 Windows, Sysnative accesses
+  ; the native System32 directory without WOW64 redirection.
+  IfFileExists "$WINDIR\Sysnative\VCRUNTIME140_1.dll" vc_runtime_ready
+
+  DetailPrint "Required VC++ runtime DLL missing."
+  DetailPrint "Installing bundled Microsoft VC++ Redistributable..."
+
+  IfFileExists "$INSTDIR\resources\runtime\prerequisites\vc_redist.x64.exe" +3
+    MessageBox MB_ICONSTOP "The bundled Microsoft VC++ prerequisite was not found."
+    Abort
+
+  ClearErrors
+  ExecWait '"$INSTDIR\resources\runtime\prerequisites\vc_redist.x64.exe" /install /passive /norestart' $0
+
+  IfErrors vc_runtime_failed
+
+  ${If} $0 == 3010
+    DetailPrint "VC++ installation completed; restart required."
+  ${ElseIf} $0 == 0
+    DetailPrint "VC++ installation completed."
+  ${ElseIf} $0 == 1638
+    DetailPrint "A VC++ runtime version is already installed."
+  ${Else}
+    Goto vc_runtime_failed
+  ${EndIf}
+
+  IfFileExists "$WINDIR\Sysnative\VCRUNTIME140_1.dll" vc_runtime_ready
+
+  MessageBox MB_ICONEXCLAMATION "Microsoft VC++ installation finished, but the required runtime is still unavailable. A Windows restart or VC++ repair may be necessary."
+  Goto vc_runtime_done
+
+vc_runtime_failed:
+  MessageBox MB_ICONSTOP "Microsoft Visual C++ prerequisite installation failed or was cancelled. Snow's Widgets may not start until the prerequisite is installed."
+  Goto vc_runtime_done
+
+vc_runtime_ready:
+  DetailPrint "Microsoft Visual C++ runtime verified."
+
+vc_runtime_done:
+!macroend
