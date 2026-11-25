@@ -6,6 +6,9 @@ import type {
   LaunchItem,
   MetricsSnapshot,
   OptimizeResult,
+  TwitchAccount,
+  TwitchChannelInfo,
+  TwitchDeviceCode,
   Palette,
   WindowsAppearance,
   Monitor,
@@ -91,6 +94,15 @@ export const api = {
   windowAction: (hwnd: string, pid: number, action: "activate" | "minimize" | "close") =>
     invoke<void>("running_window_action", { hwnd, pid, action }),
   httpGet: (url: string) => invoke<string>("http_get", { url }),
+  twitchAccount: () => invoke<TwitchAccount>("twitch_account"),
+  /** Gets a code and opens twitch.tv/activate; then await twitchSignInWait(). */
+  twitchSignIn: () => invoke<TwitchDeviceCode>("twitch_sign_in"),
+  twitchSignInWait: () => invoke<TwitchAccount>("twitch_sign_in_wait"),
+  twitchSignInCancel: () => invoke<void>("twitch_sign_in_cancel"),
+  twitchSignOut: () => invoke<void>("twitch_sign_out"),
+  /** Rejects with "not-connected" when no account is signed in. */
+  twitchChannel: (login: string, followers: boolean) =>
+    invoke<TwitchChannelInfo>("twitch_channel", { login, followers }),
   openFolder: (path: string) => invoke<void>("open_folder", { path }),
   defaultDir: (kind: "video" | "picture") => invoke<string>("default_dir", { kind }),
   listMonitors: () => invoke<Monitor[]>("list_monitors"),

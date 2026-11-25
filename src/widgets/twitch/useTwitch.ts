@@ -74,7 +74,7 @@ function avatarUrl(v: string | null) {
     return null;
   }
 }
-/** Existing public DecAPI service; server-side caching can delay updates. */
+/** Profile picture: official API when signed in, otherwise decapi.me (cached 10 minutes). */
 const avatarCache = new Map<string, { value: string; at: number }>();
 export async function getAvatar(channel: string) {
   const k = channel.toLowerCase();
@@ -89,7 +89,8 @@ export async function getAvatar(channel: string) {
     /* storage optional */
   }
   if (cached && Date.now() - cached.at < 600000) return cached.value;
-  const v = avatarUrl(await get("avatar", channel));
+  const official = await api.twitchChannel(channel, false).catch(() => null);
+  const v = avatarUrl(official?.avatar ?? null) ?? avatarUrl(await get("avatar", channel));
   if (v) {
     const entry = { value: v, at: Date.now() };
     putBounded(avatarCache, k, entry, 128);
@@ -110,6 +111,38 @@ export function previewUrl(channel: string) {
     ? `https://static-cdn.jtvnw.net/previews-ttv/live_user_${login}-320x180.jpg?v=${Math.floor(Date.now() / 120000)}`
     : null;
 }
+/** "2h 05m" / "14m" since the stream started. */
+export function uptimeSince(startedAt: string | null, now = Date.now()): string | null {
+  const start = startedAt ? Date.parse(startedAt) : NaN;
+  if (!Number.isFinite(start)) return null;
+  const minutes = Math.max(0, Math.floor((now - start) / 60000));
+  const hours = Math.floor(minutes / 60);
+  return hours ? `${hours}h ${String(minutes % 60).padStart(2, "0")}m` : `${minutes}m`;
+}
+
+/**
+ * Stats from the official Twitch API, or null when nobody is signed in (or it failed),
+ * in which case the caller uses decapi.me.
+ */
+async function officialStats(channel: string, wantFollowers: boolean): Promise<TwitchStats | null> {
+  try {
+    const info = await api.twitchChannel(channel, wantFollowers);
+    return {
+      loaded: true,
+      live: info.live,
+      unavailable: !info.found,
+      viewers: info.live ? info.viewers : null,
+      uptime: info.live ? uptimeSince(info.startedAt) : null,
+      followers: info.followers != null ? info.followers.toLocaleString("en-US") : null,
+      avatar: avatarUrl(info.avatar),
+      title: info.live ? info.title : null,
+      category: info.live ? info.category : null,
+    };
+  } catch {
+    return null;
+  }
+}
+
 const cachedStats = new Map<string, { at: number; stats: TwitchStats }>();
 function recent(channel: string): TwitchStats {
   try {
@@ -153,6 +186,14 @@ export function useTwitch(
       try {
         if (!/^[a-z0-9_]{1,25}$/i.test(channel.trim())) {
           if (!dead) setCurrent({ key, stats: { ...empty(), loaded: true, unavailable: true } });
+          return;
+        }
+        const official = await officialStats(channel.trim(), details && wantFollowers);
+        if (official) {
+          if (!dead) {
+            remember(channel, official);
+            setCurrent({ key, stats: official });
+          }
           return;
         }
         const [v, a] = await Promise.all([get("viewercount", channel.trim()), getAvatar(channel.trim())]);

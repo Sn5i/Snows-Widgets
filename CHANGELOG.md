@@ -3,6 +3,7 @@
 ## 0.7.0
 
 ### New
+- **Connect Twitch**: sign in once (code approved on twitch.tv, no password in the app) and Twitch widgets use the official Twitch API: faster live status, viewers, title, category and followers. Without it they keep using decapi.me.
 - **Themes:** Match Windows (follows Windows light/dark mode, accent color and transparency
   effects, with Mica behind the Hub), Windows Dark, Windows Light and Match background (colors
   taken from your background photo). The Snow themes are unchanged.

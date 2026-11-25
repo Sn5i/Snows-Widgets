@@ -23,8 +23,9 @@ mod shell;
 mod sounds;
 mod state;
 #[cfg(windows)]
-mod widget_extras;
+mod twitch;
 #[cfg(windows)]
+mod widget_extras;
 mod win;
 
 use state::{save_soon, Store};
@@ -157,6 +158,12 @@ pub fn run() {
             crate::commands::launch::running_windows_list,
             crate::commands::launch::running_window_action,
             crate::commands::system::http_get,
+            crate::commands::system::twitch_account,
+            crate::commands::system::twitch_sign_in,
+            crate::commands::system::twitch_sign_in_wait,
+            crate::commands::system::twitch_sign_in_cancel,
+            crate::commands::system::twitch_sign_out,
+            crate::commands::system::twitch_channel,
             crate::commands::clipping::open_folder,
             crate::commands::clipping::default_dir,
             crate::commands::clipping::list_monitors,
@@ -174,6 +181,7 @@ pub fn run() {
             fs::create_dir_all(dir.join("images")).ok();
             icons::install_scripts(&dir);
             app.manage(Store::load(&dir));
+            twitch::init(&dir);
 
             let (locked, widgets) = {
                 let store = handle.state::<Store>();

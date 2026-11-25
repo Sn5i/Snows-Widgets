@@ -1,6 +1,6 @@
 //! Commands for metrics, Twitch requests, window previews and notifications.
 
-use crate::{companion, http, metrics, sounds, widget_extras};
+use crate::{companion, http, metrics, sounds, twitch, widget_extras};
 use std::time::Duration;
 use tauri::{AppHandle, Manager};
 
@@ -19,6 +19,57 @@ pub(crate) async fn http_get(url: String) -> Result<String, String> {
     tauri::async_runtime::spawn_blocking(move || http::http_get(&url))
         .await
         .map_err(|e| e.to_string())?
+}
+
+/// Run blocking network work on a worker thread.
+async fn off_thread<T: Send + 'static>(
+    work: impl FnOnce() -> Result<T, String> + Send + 'static,
+) -> Result<T, String> {
+    tauri::async_runtime::spawn_blocking(work)
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+pub(crate) fn twitch_account() -> twitch::Account {
+    twitch::account()
+}
+
+/// Gets a sign-in code and opens twitch.tv/activate in the browser.
+#[tauri::command]
+pub(crate) async fn twitch_sign_in() -> Result<twitch::DeviceCode, String> {
+    let code = off_thread(twitch::start_sign_in).await?;
+    let _ = open::that_detached(&code.verification_uri);
+    Ok(code)
+}
+
+/// Resolves once the user approved the code on twitch.tv (or it expired / was cancelled).
+#[tauri::command]
+pub(crate) async fn twitch_sign_in_wait() -> Result<twitch::Account, String> {
+    off_thread(twitch::finish_sign_in).await
+}
+
+#[tauri::command]
+pub(crate) fn twitch_sign_in_cancel() {
+    twitch::cancel_sign_in();
+}
+
+#[tauri::command]
+pub(crate) async fn twitch_sign_out() -> Result<(), String> {
+    off_thread(|| {
+        twitch::sign_out();
+        Ok(())
+    })
+    .await
+}
+
+/// Channel info from the official API; fails with "not-connected" when nobody signed in.
+#[tauri::command]
+pub(crate) async fn twitch_channel(
+    login: String,
+    followers: bool,
+) -> Result<twitch::ChannelInfo, String> {
+    off_thread(move || twitch::channel(&login, followers)).await
 }
 
 // Native operations are serialized on the UI thread. The async command awaits the actual

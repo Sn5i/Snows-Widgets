@@ -3,6 +3,7 @@ import { api } from "../../lib/api";
 import type { EditorProps } from "../types";
 import { Check, LookFields, Section, TextField } from "../common/Fields";
 import type { TwitchConfig } from "./types";
+import TwitchAccountField from "./TwitchAccountField";
 
 export default function TwitchEditor({ name, config, onChange }: EditorProps<TwitchConfig>) {
   const [notice, setNotice] = useState("");
@@ -32,7 +33,7 @@ export default function TwitchEditor({ name, config, onChange }: EditorProps<Twi
           onChange={(v) => set({ liveNotifications: v })}
         />
         <button
-          className="rounded-md border border-snow-ink/20 px-3 py-2 text-xs"
+          className="snow-button"
           onClick={async () => {
             setNotice("");
             try {
@@ -55,10 +56,10 @@ export default function TwitchEditor({ name, config, onChange }: EditorProps<Twi
           checked={config.showFollowers}
           onChange={(v) => set({ showFollowers: v })}
         />
-        <p className="text-xs text-zinc-500">
-          Public data only, no login. It comes from the free decapi.me service and is checked every minute;
-          provider caching may delay updates. Profile images, titles and categories appear in the popup. Chat
-          activity needs a Twitch login and is not included yet.
+        <TwitchAccountField />
+        <p className="snow-hint">
+          Checked every minute. With a connected Twitch account the official Twitch API is used; otherwise the
+          free decapi.me service, whose caching may delay updates. Titles and categories appear in the popup.
         </p>
       </Section>
       <LookFields config={config} set={(patch) => set(patch)} />

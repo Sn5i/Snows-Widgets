@@ -59,6 +59,21 @@ cd src-tauri; cargo test --lib; cargo clippy
 The clipping runtime (OBS binaries in `src-tauri/runtime`) is not stored in git; copy it from a
 release build before running clipping in development.
 
+## Twitch API (Client ID)
+
+Twitch widgets use the official Twitch API once the user presses **Connect Twitch** in a Twitch
+widget's settings (device-code sign-in: the app shows a code, the user approves it on
+twitch.tv/activate; tokens are stored encrypted with Windows DPAPI). Without a connected account,
+or in a build with no Client ID, they use the public decapi.me service.
+
+To enable sign-in, register the app once:
+
+1. Go to https://dev.twitch.tv/console/apps and sign in (two-factor authentication must be on).
+2. **Register Your Application**: Name `Snow's Widgets`, OAuth Redirect URL `http://localhost`,
+   Category `Application Integration`, Client Type **Public**.
+3. Copy the **Client ID** into `CLIENT_ID` in `src-tauri/src/twitch.rs` (or set the
+   `SNOW_TWITCH_CLIENT_ID` environment variable when building). A Client ID is not a secret.
+
 ## Build an installer
 
 ```powershell

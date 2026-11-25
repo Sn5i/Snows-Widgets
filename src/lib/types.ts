@@ -161,6 +161,32 @@ export interface ReplayStatus {
 }
 
 /** Result of one RAM Optimizer run (see src-tauri/src/memory.rs). */
+/** Twitch account used for the official API (see src-tauri/src/twitch.rs). */
+export interface TwitchAccount {
+  /** This build has a Twitch Client ID, so signing in is possible. */
+  available: boolean;
+  connected: boolean;
+  login: string | null;
+}
+
+export interface TwitchDeviceCode {
+  userCode: string;
+  verificationUri: string;
+  expiresIn: number;
+}
+
+/** One channel as reported by the official Twitch API. */
+export interface TwitchChannelInfo {
+  found: boolean;
+  live: boolean;
+  viewers: number | null;
+  startedAt: string | null;
+  title: string | null;
+  category: string | null;
+  avatar: string | null;
+  followers: number | null;
+}
+
 export interface OptimizeResult {
   freedBytes: number;
   trimmedProcesses: number;
