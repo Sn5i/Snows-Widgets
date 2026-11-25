@@ -2,7 +2,7 @@
 
 use crate::{icons, running_windows};
 use serde::Deserialize;
-use std::{process::Command, time::Duration};
+use std::time::Duration;
 use tauri::AppHandle;
 
 #[derive(Deserialize)]
@@ -12,21 +12,38 @@ pub(crate) struct LaunchItem {
     pub(crate) admin: bool,
 }
 
+/// Start a program elevated; Windows shows its normal UAC prompt.
+#[cfg(windows)]
+fn run_as_admin(path: &str) {
+    use windows_sys::Win32::UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWNORMAL};
+    let wide = |s: &str| {
+        s.encode_utf16()
+            .chain(std::iter::once(0))
+            .collect::<Vec<u16>>()
+    };
+    let (verb, file) = (wide("runas"), wide(path));
+    unsafe {
+        ShellExecuteW(
+            std::ptr::null_mut(),
+            verb.as_ptr(),
+            file.as_ptr(),
+            std::ptr::null(),
+            std::ptr::null(),
+            SW_SHOWNORMAL,
+        );
+    }
+}
+
+#[cfg(not(windows))]
+fn run_as_admin(path: &str) {
+    let _ = open::that_detached(path);
+}
+
 pub(crate) fn launch_one(target: &str, admin: bool) {
     let t = target.trim();
     let is_plain_path = !t.contains("://") && !t.to_lowercase().starts_with("shell:");
     if admin && is_plain_path {
-        // Triggers the normal Windows UAC prompt.
-        let esc = t.replace('\'', "''");
-        let mut cmd = Command::new("powershell");
-        cmd.arg("-NoProfile")
-            .arg("-NonInteractive")
-            .arg("-WindowStyle")
-            .arg("Hidden")
-            .arg("-Command")
-            .arg(format!("Start-Process -FilePath '{esc}' -Verb RunAs"));
-        icons::quiet(&mut cmd);
-        let _ = cmd.spawn();
+        run_as_admin(t);
     } else {
         let _ = open::that_detached(t);
     }

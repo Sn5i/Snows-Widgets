@@ -2,7 +2,6 @@
 
 mod native_replay;
 
-use crate::shell::powershell;
 use serde::{Deserialize, Serialize};
 use std::{
     path::PathBuf,
@@ -160,17 +159,69 @@ pub struct Monitor {
     pub primary: bool,
 }
 
-const MONITORS_PS: &str = r#"
-Add-Type -AssemblyName System.Windows.Forms
-Add-Type -Namespace D -Name P -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetProcessDPIAware();'
-[D.P]::SetProcessDPIAware() | Out-Null
-$i = 0
-$r = foreach ($s in [System.Windows.Forms.Screen]::AllScreens) {
-  [pscustomobject]@{ index = $i; number = [int](('0' + ($s.DeviceName -replace '\D','')) -as [int]); name = $s.DeviceName; x = $s.Bounds.X; y = $s.Bounds.Y; w = $s.Bounds.Width; h = $s.Bounds.Height; primary = $s.Primary }
-  $i++
+/// All monitors with their device name and bounds in physical pixels (the app is DPI-aware).
+#[cfg(windows)]
+fn enumerate_monitors() -> Vec<Monitor> {
+    use windows_sys::Win32::{
+        Foundation::{BOOL, LPARAM, RECT},
+        Graphics::Gdi::{EnumDisplayMonitors, GetMonitorInfoW, HDC, HMONITOR, MONITORINFOEXW},
+    };
+    const MONITORINFOF_PRIMARY: u32 = 1;
+
+    unsafe extern "system" fn collect(
+        monitor: HMONITOR,
+        _: HDC,
+        _: *mut RECT,
+        list: LPARAM,
+    ) -> BOOL {
+        let list = &mut *(list as *mut Vec<Monitor>);
+        let mut info: MONITORINFOEXW = std::mem::zeroed();
+        info.monitorInfo.cbSize = std::mem::size_of::<MONITORINFOEXW>() as u32;
+        if GetMonitorInfoW(monitor, (&mut info as *mut MONITORINFOEXW).cast()) != 0 {
+            let len = info
+                .szDevice
+                .iter()
+                .position(|&c| c == 0)
+                .unwrap_or(info.szDevice.len());
+            let name = String::from_utf16_lossy(&info.szDevice[..len]);
+            // "\\.\DISPLAY2" -> 2, the number Windows Settings shows.
+            let number = name
+                .chars()
+                .filter(|c| c.is_ascii_digit())
+                .collect::<String>()
+                .parse()
+                .unwrap_or(0);
+            let bounds = info.monitorInfo.rcMonitor;
+            list.push(Monitor {
+                index: 0,
+                number,
+                name,
+                x: bounds.left,
+                y: bounds.top,
+                w: bounds.right - bounds.left,
+                h: bounds.bottom - bounds.top,
+                primary: info.monitorInfo.dwFlags & MONITORINFOF_PRIMARY != 0,
+            });
+        }
+        1 // keep enumerating
+    }
+
+    let mut list: Vec<Monitor> = Vec::new();
+    unsafe {
+        EnumDisplayMonitors(
+            std::ptr::null_mut(),
+            std::ptr::null(),
+            Some(collect),
+            &mut list as *mut _ as LPARAM,
+        );
+    }
+    list
 }
-@($r) | ConvertTo-Json -Compress
-"#;
+
+#[cfg(not(windows))]
+fn enumerate_monitors() -> Vec<Monitor> {
+    Vec::new()
+}
 
 fn monitor_cache() -> &'static Mutex<Option<(Instant, Vec<Monitor>)>> {
     static C: OnceLock<Mutex<Option<(Instant, Vec<Monitor>)>>> = OnceLock::new();
@@ -184,13 +235,7 @@ pub fn list_monitors() -> Vec<Monitor> {
             return v.clone();
         }
     }
-    let out = powershell(MONITORS_PS).unwrap_or_default();
-    let json = out.trim();
-    let start = json.find(['[', '{']).unwrap_or(0);
-    let json = &json[start..];
-    let mut list: Vec<Monitor> = serde_json::from_str::<Vec<Monitor>>(json)
-        .or_else(|_| serde_json::from_str::<Monitor>(json).map(|m| vec![m]))
-        .unwrap_or_default();
+    let mut list = enumerate_monitors();
     list.sort_by_key(|m| (m.number, m.x, m.y));
     for (i, m) in list.iter_mut().enumerate() {
         m.index = i;
@@ -268,5 +313,16 @@ mod tests {
     fn legacy_single_audio_device_is_migrated() {
         let (options, _) = RecOpts::from_widget_config(&json!({"audioDevice": "Wave Mic"}));
         assert_eq!(options.audio_devices, vec!["Wave Mic".to_string()]);
+    }
+}
+
+#[cfg(all(test, windows))]
+mod monitor_tests {
+    #[test]
+    fn finds_the_primary_monitor() {
+        let list = super::enumerate_monitors();
+        assert!(list
+            .iter()
+            .any(|m| m.primary && m.w > 0 && m.h > 0 && m.number > 0));
     }
 }
