@@ -390,7 +390,7 @@ pub fn shutdown() {
 }
 
 // The Windows shell theme differs from AppsUseLightTheme in Custom mode.
-fn registry_dword(path: &str, name: &str) -> Option<u32> {
+pub(crate) fn registry_dword(path: &str, name: &str) -> Option<u32> {
     use windows_sys::Win32::System::Registry::{RegGetValueW, HKEY_CURRENT_USER, RRF_RT_REG_DWORD};
     let mut value = 0u32;
     let mut size = 4u32;

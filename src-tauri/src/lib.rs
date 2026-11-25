@@ -1,6 +1,7 @@
 mod app;
 #[cfg(windows)]
 mod appbar;
+mod appearance;
 mod capture;
 mod commands;
 #[cfg(windows)]
@@ -136,6 +137,9 @@ pub fn run() {
             crate::commands::widgets::delete_widget,
             crate::commands::settings::set_settings,
             crate::commands::settings::windows_taskbar_theme,
+            crate::commands::settings::windows_appearance,
+            crate::commands::settings::background_palette,
+            crate::commands::settings::set_window_material,
             crate::commands::settings::get_autostart,
             crate::commands::settings::set_autostart,
             crate::popup::open_popup,

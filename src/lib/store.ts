@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { api } from "./api";
 import type { AppState } from "./types";
+import { useTheme } from "./theme";
 
 /**
  * Subscribes a window to the single source of truth (Rust). Every mutation in Rust emits
@@ -24,7 +25,6 @@ export function useAppState(): AppState | null {
             root.dataset.buttonSound =
               s.settings.soundsEnabled && s.settings.soundEvents?.includes("button") ? "on" : "off";
             root.dataset.motion = s.settings.animationChoiceMade && s.settings.animations ? "on" : "off";
-            root.dataset.theme = s.settings.theme ?? "system";
             root.dataset.widgetStyles = s.settings.customWidgetStyles ? "custom" : "unified";
             setState(s);
           }
@@ -41,6 +41,8 @@ export function useAppState(): AppState | null {
       unlisten?.();
     };
   }, []);
+
+  useTheme(state?.settings ?? null);
 
   const desktop = new URLSearchParams(location.search).get("view");
   const windowsTheme =

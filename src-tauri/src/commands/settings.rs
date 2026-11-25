@@ -81,3 +81,31 @@ pub(crate) fn import_image(app: AppHandle, src: String) -> Result<String, String
     fs::copy(&src, &dest).map_err(|e| e.to_string())?;
     Ok(dest.to_string_lossy().to_string())
 }
+
+/// Windows light/dark mode, accent color and transparency, for the "Match Windows" themes.
+#[tauri::command]
+pub(crate) fn windows_appearance() -> crate::appearance::WindowsAppearance {
+    crate::appearance::windows_appearance()
+}
+
+/// Colors taken from the background photo, for the "Match background" theme.
+#[tauri::command]
+pub(crate) async fn background_palette(path: String) -> Result<crate::appearance::Palette, String> {
+    tauri::async_runtime::spawn_blocking(move || crate::appearance::background_palette(&path))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// Give the calling window the Windows 11 Mica material ("mica"), or remove it ("none").
+#[tauri::command]
+pub(crate) fn set_window_material(
+    window: tauri::WebviewWindow,
+    material: String,
+) -> Result<(), String> {
+    use tauri::window::{Effect, EffectsBuilder};
+    let effects = match material.as_str() {
+        "mica" => Some(EffectsBuilder::new().effect(Effect::Mica).build()),
+        _ => None,
+    };
+    window.set_effects(effects).map_err(|e| e.to_string())
+}

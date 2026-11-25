@@ -6,6 +6,8 @@ import type {
   LaunchItem,
   MetricsSnapshot,
   OptimizeResult,
+  Palette,
+  WindowsAppearance,
   Monitor,
   RecOpts,
   ReplayStatus,
@@ -48,6 +50,10 @@ export const api = {
   getMetrics: () => invoke<MetricsSnapshot | null>("get_metrics"),
   setSettings: (settings: Settings) => invoke<void>("set_settings", { settings }),
   windowsTaskbarTheme: () => invoke<{ light: boolean; accent: string | null }>("windows_taskbar_theme"),
+  windowsAppearance: () => invoke<WindowsAppearance>("windows_appearance"),
+  backgroundPalette: (path: string) => invoke<Palette>("background_palette", { path }),
+  /** Mica ("mica") or nothing ("none") behind the calling window. */
+  setWindowMaterial: (material: "mica" | "none") => invoke<void>("set_window_material", { material }),
   getAutostart: () => invoke<boolean>("get_autostart"),
   setAutostart: (enabled: boolean) => invoke<boolean>("set_autostart", { enabled }),
 

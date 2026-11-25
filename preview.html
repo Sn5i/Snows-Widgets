@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Snow's Widgets · design preview</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module">
+      // Behave like the Hub window (?view=hub) while keeping the preview's own query options.
+      import React from "react";
+      import ReactDOM from "react-dom/client";
+      import "/src/index.css";
+      import Hub from "/src/hub/Hub";
+      ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(Hub));
+    </script>
+  </body>
+</html>

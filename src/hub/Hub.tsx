@@ -7,6 +7,7 @@ import { listen } from "@tauri-apps/api/event";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { ask, open, message, save } from "@tauri-apps/plugin-dialog";
 import { api } from "../lib/api";
+import { THEME_OPTIONS } from "../lib/theme";
 import { useAppState } from "../lib/store";
 import type { Layer, WidgetInstance } from "../lib/types";
 import { registry, widgetTypes } from "../widgets/registry";
@@ -484,7 +485,12 @@ export default function Hub() {
                     <div className="divide-y divide-zinc-800 rounded-2xl border border-zinc-700 bg-zinc-900 px-5">
                       <Row
                         title="Theme"
-                        hint="Applies to the hub, settings, tiles and popups. System Sync follows Windows."
+                        hint={
+                          (THEME_OPTIONS.find((t) => t.value === (settings.theme ?? "system"))?.hint ?? "") +
+                          (settings.theme === "background" && !settings.backgroundImage
+                            ? " · Choose a background photo below to use this theme."
+                            : "")
+                        }
                       >
                         <select
                           aria-label="Theme"
@@ -494,9 +500,11 @@ export default function Hub() {
                           }
                           className="rounded-lg bg-zinc-800 px-3 py-2 text-sm"
                         >
-                          <option value="light">Light</option>
-                          <option value="dark">Dark</option>
-                          <option value="system">System Sync</option>
+                          {THEME_OPTIONS.map((t) => (
+                            <option key={t.value} value={t.value}>
+                              {t.label}
+                            </option>
+                          ))}
                         </select>
                       </Row>
                       <Row

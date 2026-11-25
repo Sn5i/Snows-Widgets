@@ -1,7 +1,7 @@
 export type Layer = "top" | "normal" | "bottom";
 
 export interface Settings {
-  theme: "light" | "dark" | "system";
+  theme: "light" | "dark" | "system" | "windows" | "windows-dark" | "windows-light" | "background";
   animations: boolean;
   animationChoiceMade: boolean;
   soundsEnabled?: boolean;
@@ -164,4 +164,19 @@ export interface OptimizeResult {
   deepCleaned: boolean;
   usedBefore: number;
   usedAfter: number;
+}
+
+/** Windows personalization the "Match Windows" themes follow (see src-tauri/src/appearance.rs). */
+export interface WindowsAppearance {
+  appsLight: boolean;
+  systemLight: boolean;
+  accent: string | null;
+  transparency: boolean;
+}
+
+/** Colors taken from the background photo, for the "Match background" theme. */
+export interface Palette {
+  base: string;
+  accent: string;
+  light: boolean;
 }

@@ -67,7 +67,11 @@ textarea {
   --color-zinc-50: var(--snow-100);
   --color-snow-ink: var(--snow-ink);
 }
+/* ───────────────────────── Theme palettes ─────────────────────────
+   src/lib/theme.ts resolves Settings > Theme into data-palette / data-style / data-material
+   on <html>, plus --theme-accent (Windows or photo accent) and --theme-base (photo color). */
 :root {
+  /* Snow · Dark (also the default before the theme is known) */
   color-scheme: dark;
   --snow-950: #222831;
   --snow-900: #393e46;
@@ -84,9 +88,17 @@ textarea {
   --snow-tile: rgba(57, 62, 70, 0.94);
   --snow-outline: #605e59;
   --snow-accent: #a8dcff;
+  --snow-primary: #a8dcff;
+  --snow-primary-text: #222831;
+  --snow-sidebar-bg: #1a2028;
+  --snow-sidebar-text: #dfd0b8;
+  --snow-titlebar-bg: #1a2028;
+  --snow-titlebar-text: #f5f0e6;
+  --snow-nav-active-bg: #a8dcff;
+  --snow-nav-active-text: #222831;
   color: var(--snow-100);
 }
-:root[data-theme="light"] {
+:root[data-palette="snow-light"] {
   color-scheme: light;
   --snow-950: #f5f0e6;
   --snow-900: #fffdf7;
@@ -103,26 +115,114 @@ textarea {
   --snow-tile: rgba(255, 253, 247, 0.96);
   --snow-outline: #c8b48a;
   --snow-accent: #246a92;
+  --snow-sidebar-bg: #1e3b2f;
+  --snow-titlebar-bg: #1e3b2f;
 }
-@media (prefers-color-scheme: light) {
-  :root[data-theme="system"] {
-    color-scheme: light;
-    --snow-950: #f5f0e6;
-    --snow-900: #fffdf7;
-    --snow-800: #e5e8db;
-    --snow-700: #c8b48a;
-    --snow-600: #7f8c6a;
-    --snow-500: #536047;
-    --snow-400: #536047;
-    --snow-300: #344c3c;
-    --snow-200: #263e31;
-    --snow-100: #1e3b2f;
-    --snow-ink: #1e3b2f;
-    --snow-panel: #fffdf7;
-    --snow-tile: rgba(255, 253, 247, 0.96);
-    --snow-outline: #c8b48a;
-    --snow-accent: #246a92;
-  }
+/* Windows 11 dark/light, tinted with the Windows accent color. */
+:root[data-palette="win-dark"] {
+  color-scheme: dark;
+  --snow-950: #202020;
+  --snow-900: #2b2b2b;
+  --snow-800: #383838;
+  --snow-700: #454545;
+  --snow-600: #8a8a8a;
+  --snow-500: #a8a8a8;
+  --snow-400: #c5c5c5;
+  --snow-300: #dadada;
+  --snow-200: #ebebeb;
+  --snow-100: #ffffff;
+  --snow-ink: #ffffff;
+  --snow-panel: #2b2b2b;
+  --snow-tile: #323232;
+  --snow-outline: #3d3d3d;
+  --snow-accent: var(--theme-accent, #4cc2ff);
+  --snow-primary: var(--theme-accent, #4cc2ff);
+  --snow-primary-text: var(--theme-accent-text, #000000);
+  --snow-sidebar-bg: #202020;
+  --snow-sidebar-text: #ffffff;
+  --snow-titlebar-bg: #202020;
+  --snow-titlebar-text: #ffffff;
+  --snow-nav-active-bg: rgba(255, 255, 255, 0.08);
+  --snow-nav-active-text: #ffffff;
+}
+:root[data-palette="win-light"] {
+  color-scheme: light;
+  --snow-950: #f3f3f3;
+  --snow-900: #fbfbfb;
+  --snow-800: #ececec;
+  --snow-700: #dcdcdc;
+  --snow-600: #8a8a8a;
+  --snow-500: #5c5c5c;
+  --snow-400: #4a4a4a;
+  --snow-300: #333333;
+  --snow-200: #222222;
+  --snow-100: #1b1b1b;
+  --snow-ink: #000000;
+  --snow-panel: #ffffff;
+  --snow-tile: #f9f9f9;
+  --snow-outline: #e0e0e0;
+  --snow-accent: var(--theme-accent, #005fb8);
+  --snow-primary: var(--theme-accent, #005fb8);
+  --snow-primary-text: var(--theme-accent-text, #ffffff);
+  --snow-sidebar-bg: #f3f3f3;
+  --snow-sidebar-text: #1b1b1b;
+  --snow-titlebar-bg: #f3f3f3;
+  --snow-titlebar-text: #1b1b1b;
+  --snow-nav-active-bg: rgba(0, 0, 0, 0.06);
+  --snow-nav-active-text: #1b1b1b;
+}
+/* Match background: surfaces tinted with the photo's average color, its vivid color as accent. */
+:root[data-palette="bg-dark"] {
+  color-scheme: dark;
+  --snow-950: color-mix(in srgb, var(--theme-base, #222831) 28%, #0d0f14);
+  --snow-900: color-mix(in srgb, var(--theme-base, #222831) 34%, #181b22);
+  --snow-800: color-mix(in srgb, var(--theme-base, #222831) 38%, #232730);
+  --snow-700: color-mix(in srgb, var(--theme-accent, #a8dcff) 26%, #3a3f48);
+  --snow-600: #8f949c;
+  --snow-500: #aeb3ba;
+  --snow-400: #c4c8ce;
+  --snow-300: #d9dce1;
+  --snow-200: #e8eaee;
+  --snow-100: #eef0f4;
+  --snow-ink: #ffffff;
+  --snow-panel: var(--snow-900);
+  --snow-tile: color-mix(in srgb, var(--snow-800) 94%, transparent);
+  --snow-outline: color-mix(in srgb, var(--theme-accent, #a8dcff) 34%, #3a3f48);
+  --snow-accent: var(--theme-accent, #a8dcff);
+  --snow-primary: var(--theme-accent, #a8dcff);
+  --snow-primary-text: var(--theme-accent-text, #111111);
+  --snow-sidebar-bg: color-mix(in srgb, var(--theme-base, #222831) 40%, #0a0c10);
+  --snow-sidebar-text: #eef0f4;
+  --snow-titlebar-bg: var(--snow-sidebar-bg);
+  --snow-titlebar-text: #eef0f4;
+  --snow-nav-active-bg: var(--theme-accent, #a8dcff);
+  --snow-nav-active-text: var(--theme-accent-text, #111111);
+}
+:root[data-palette="bg-light"] {
+  color-scheme: light;
+  --snow-950: color-mix(in srgb, var(--theme-base, #f5f0e6) 22%, #f6f6f6);
+  --snow-900: color-mix(in srgb, var(--theme-base, #f5f0e6) 10%, #ffffff);
+  --snow-800: color-mix(in srgb, var(--theme-base, #f5f0e6) 30%, #e9e9e9);
+  --snow-700: color-mix(in srgb, var(--theme-accent, #246a92) 30%, #c9c9c9);
+  --snow-600: #7a7a7a;
+  --snow-500: #5a5a5a;
+  --snow-400: #4a4a4a;
+  --snow-300: #333333;
+  --snow-200: #242424;
+  --snow-100: #1b1b1b;
+  --snow-ink: #111111;
+  --snow-panel: var(--snow-900);
+  --snow-tile: color-mix(in srgb, var(--snow-900) 96%, transparent);
+  --snow-outline: color-mix(in srgb, var(--theme-accent, #246a92) 30%, #d4d4d4);
+  --snow-accent: var(--theme-accent, #246a92);
+  --snow-primary: var(--theme-accent, #246a92);
+  --snow-primary-text: var(--theme-accent-text, #ffffff);
+  --snow-sidebar-bg: color-mix(in srgb, var(--theme-base, #f5f0e6) 45%, #2a2a2a);
+  --snow-sidebar-text: #f5f5f5;
+  --snow-titlebar-bg: var(--snow-sidebar-bg);
+  --snow-titlebar-text: #f5f5f5;
+  --snow-nav-active-bg: var(--theme-accent, #246a92);
+  --snow-nav-active-text: var(--theme-accent-text, #ffffff);
 }
 :root:not([data-widget-styles="custom"]) {
   --snow-widget-tile: var(--snow-tile);
@@ -145,8 +245,9 @@ input:focus-visible {
   outline-offset: 2px;
 }
 /* Preserve readable semantic colors on light backgrounds. */
-:root[data-theme="light"],
-:root[data-theme="system"] {
+:root[data-palette="snow-light"],
+:root[data-palette="win-light"],
+:root[data-palette="bg-light"] {
   --snow-status-good: light-dark(#047857, #6ee7b7);
   --snow-status-bad: light-dark(#b91c1c, #fca5a5);
   --snow-status-accent: light-dark(#246a92, #c7d2fe);
@@ -172,10 +273,6 @@ input:focus-visible {
 }
 
 /* Snow Pixel foundation: shared components, integer pixel icon grid. */
-:root {
-  --snow-primary: #a8dcff;
-  --snow-primary-text: #222831;
-}
 .snow-shell {
   display: flex;
   height: 100%;
@@ -185,8 +282,8 @@ input:focus-visible {
 .snow-sidebar {
   width: 200px;
   flex: none;
-  background: light-dark(#1e3b2f, #1a2028);
-  color: #dfd0b8;
+  background: var(--snow-sidebar-bg);
+  color: var(--snow-sidebar-text);
   display: flex;
   flex-direction: column;
   padding: 16px;
@@ -206,8 +303,8 @@ input:focus-visible {
   background: #ffffff18;
 }
 .snow-nav[aria-current="page"] {
-  background: #a8dcff;
-  color: #222831;
+  background: var(--snow-nav-active-bg);
+  color: var(--snow-nav-active-text);
   font-weight: 600;
 }
 .snow-display {
@@ -230,13 +327,13 @@ input:focus-visible {
 }
 .bg-violet-600,
 .bg-indigo-600 {
-  background: #a8dcff !important;
-  color: #222831 !important;
+  background: var(--snow-primary) !important;
+  color: var(--snow-primary-text) !important;
 }
 .hover\:bg-violet-500:hover,
 .hover\:bg-indigo-500:hover {
-  background: #c6e9ff !important;
-  color: #222831 !important;
+  background: color-mix(in srgb, var(--snow-primary) 85%, white) !important;
+  color: var(--snow-primary-text) !important;
 }
 button,
 input,
@@ -313,8 +410,8 @@ body,
   justify-content: space-between;
   height: 38px;
   flex: none;
-  background: light-dark(#1e3b2f, #1a2028);
-  color: #f5f0e6;
+  background: var(--snow-titlebar-bg);
+  color: var(--snow-titlebar-text);
   user-select: none;
 }
 .snow-title-brand {
@@ -323,7 +420,7 @@ body,
   font-size: 13px;
   letter-spacing: 1px;
   padding-left: 16px;
-  color: #a8dcff;
+  color: var(--snow-accent);
 }
 .snow-window-controls {
   display: flex;
@@ -1239,4 +1336,95 @@ button[role="switch"] > span {
 }
 .snow-motion-dialog::backdrop {
   background: #0009;
+}
+
+/* ───────────────────────── Windows 11 style (Match Windows, Windows Dark/Light) ─────────────────────────
+   Rounded corners, no pixel bevels, Segoe UI Variable, an accent bar on the selected page. */
+:root[data-style="fluent"],
+:root[data-style="fluent"] body,
+:root[data-style="fluent"] #root {
+  font-family: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+}
+:root[data-style="fluent"] .snow-display,
+:root[data-style="fluent"] .snow-title-brand {
+  font-family: "Segoe UI Variable Display", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+:root[data-style="fluent"]
+  :is(
+    button,
+    select,
+    textarea,
+    input:not([type]),
+    input:is([type="text"], [type="search"], [type="number"], [type="url"], [type="password"]),
+    .snow-frame :where(.border),
+    .snow-popup :where(.border),
+    .snow-settings-jump,
+    .snow-taskbar-tile,
+    .snow-metric-cell,
+    .snow-clip-art
+  ) {
+  border-radius: 4px !important;
+  box-shadow: none !important;
+}
+:root[data-style="fluent"]
+  :is(
+    .snow-card,
+    .snow-editor,
+    .snow-add-menu,
+    .snow-popup,
+    .snow-companion-host[data-tabbed="yes"],
+    .snow-hub-layout section > .border
+  ) {
+  border-radius: 8px !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12) !important;
+}
+:root[data-style="fluent"] .snow-window-controls button {
+  border-radius: 0 !important;
+}
+:root[data-style="fluent"] button[role="switch"],
+:root[data-style="fluent"] button[role="switch"] > span {
+  border-radius: 999px !important;
+  box-shadow: none !important;
+}
+:root[data-style="fluent"] .snow-nav {
+  position: relative;
+  border-radius: 4px !important;
+}
+:root[data-style="fluent"] .snow-nav[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 25%;
+  height: 50%;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--snow-accent);
+}
+:root[data-style="fluent"] .snow-rc2-snow {
+  display: none !important;
+}
+:root[data-style="fluent"] .snow-progress,
+:root[data-style="fluent"] .snow-progress span {
+  border-radius: 999px;
+}
+
+/* ───────────────────────── Mica (Windows transparency effects on) ─────────────────────────
+   The Hub window itself is transparent; Rust gives it the Mica material. Panels stay
+   slightly frosted so text keeps its contrast. */
+:root[data-material="mica"],
+:root[data-material="mica"] body,
+:root[data-material="mica"] #root,
+:root[data-material="mica"] .snow-frame,
+:root[data-material="mica"] .snow-shell,
+:root[data-material="mica"] .snow-sidebar,
+:root[data-material="mica"] .snow-titlebar {
+  background: transparent !important;
+}
+:root[data-material="mica"] .snow-content {
+  background: color-mix(in srgb, var(--snow-950) 45%, transparent);
+}
+:root[data-material="mica"] :is(.snow-card, .snow-hub-layout section > .border, .snow-settings-jump) {
+  background: color-mix(in srgb, var(--snow-panel) 72%, transparent) !important;
 }
