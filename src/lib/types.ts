@@ -155,6 +155,9 @@ export interface ReplayStatus {
   ram: number;
   saving: boolean;
   meters: { name: string; db: number }[];
+  /** libobs H.264 encoder in use while clipping, and why it was chosen. */
+  encoder?: string | null;
+  encoderReason?: string | null;
 }
 
 /** Result of one RAM Optimizer run (see src-tauri/src/memory.rs). */

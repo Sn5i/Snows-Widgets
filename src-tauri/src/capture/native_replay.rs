@@ -30,6 +30,9 @@ struct Events {
     disconnected: bool,
     saving: bool,
     meters: BTreeMap<usize, Meter>,
+    /// Which H.264 encoder the helper picked, and why (e.g. "AMD AMF on the display GPU").
+    encoder: Option<String>,
+    encoder_reason: Option<String>,
 }
 struct Session {
     child: Child,
@@ -137,6 +140,12 @@ pub fn scan(data: &Path) -> Result<Vec<String>, String> {
         .collect())
 }
 fn parse_line(e: &mut Events, l: &str) {
+    if let Some(x) = l.strip_prefix("[VIDEO_ENCODER] ") {
+        e.encoder = Some(x.to_string());
+    }
+    if let Some(x) = l.strip_prefix("[VIDEO_ENCODER_REASON] ") {
+        e.encoder_reason = Some(x.to_string());
+    }
     if l == "[SNOW_READY]" {
         e.ready = true;
     }
@@ -339,6 +348,9 @@ pub struct ReplayStatus {
     pub ram: f64,
     pub saving: bool,
     pub meters: Vec<Meter>,
+    /// libobs encoder id in use while clipping, and a short reason for the choice.
+    pub encoder: Option<String>,
+    pub encoder_reason: Option<String>,
 }
 pub fn status() -> ReplayStatus {
     let mut s = state().lock().unwrap();
@@ -368,6 +380,8 @@ pub fn status() -> ReplayStatus {
         ram: e.ram,
         saving: e.saving,
         meters: e.meters.into_values().collect(),
+        encoder: e.encoder,
+        encoder_reason: e.encoder_reason,
     }
 }
 pub fn save() -> Result<String, String> {

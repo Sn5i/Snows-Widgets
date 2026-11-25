@@ -171,6 +171,9 @@ export default function RecorderPopup({ instance, kind, close }: PopupProps<Reco
             <div>
               Buffer: {Math.min(status?.elapsed ?? 0, status?.seconds ?? 0)} / {status?.seconds} s
             </div>
+            {status?.encoder && (
+              <div title={status.encoder}>Encoder: {status.encoderReason ?? status.encoder}</div>
+            )}
             <div
               className="snow-progress"
               role="progressbar"

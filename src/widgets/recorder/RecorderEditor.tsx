@@ -470,8 +470,9 @@ export default function RecorderEditor({ name, config, onChange }: EditorProps<R
           <div className={card}>
             <p className="text-sm">Hardware H.264 capture</p>
             <p className="mt-2 text-xs text-zinc-400">
-              AMD AMF tested on RC3. NVIDIA NVENC untested. Replay uses graphics adapter 0 and requires a
-              supported hardware encoder.
+              Clipping uses your display GPU&apos;s encoder (AMD AMF, NVIDIA NVENC or Intel QuickSync). On
+              laptops it can use the other GPU&apos;s encoder, and without any hardware encoder it records
+              with x264 on the CPU (uses more CPU). The encoder in use is shown in the Clipping panel.
             </p>
           </div>
         </div>

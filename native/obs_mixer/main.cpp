@@ -3,6 +3,7 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <dxgi1_2.h>
+#include "encoder_choice.h"
 #pragma comment(lib, "dxgi.lib")
 #include <psapi.h>
 #include <cstdarg>
@@ -90,7 +91,7 @@ int wmain(int argc,wchar_t** argv) {
   auto open=sym<int(*)(obs_module**,const char*,const char*)>(r.dll,"obs_open_module");
   auto init=sym<bool(*)(obs_module*)>(r.dll,"obs_init_module");
   auto post=sym<void(*)()>(r.dll,"obs_post_load_modules");
-  for(const char* name:{"win-capture","win-wasapi","obs-ffmpeg","obs-outputs","obs-x264","obs-nvenc"}) {
+  for(const char* name:{"win-capture","win-wasapi","obs-ffmpeg","obs-outputs","obs-x264","obs-nvenc","obs-qsv11"}) {
    auto module_dir=root/L"core"/name;
    auto p=module_dir/(std::string(name)+".dll"); auto d=module_dir/L"data";
    if(!fs::is_regular_file(p)){p=plugins/(std::string(name)+".dll");d=data/L"obs-plugins"/name;}
@@ -113,12 +114,17 @@ int wmain(int argc,wchar_t** argv) {
   if(SUCCEEDED(dx) && adapter) dx=adapter->GetDesc1(&desc);
   if(adapter) adapter->Release();
   if(factory) factory->Release();
-  if(FAILED(dx)) throw std::runtime_error("Cannot identify OBS graphics adapter 0");
-  std::cout<<"[GPU_VENDOR] "<<desc.VendorId<<std::endl;
-  const char* video_encoder_id=
-    desc.VendorId==0x1002 && encoders.count("h264_texture_amf") ? "h264_texture_amf" :
-    desc.VendorId==0x10DE && encoders.count("obs_nvenc_h264_tex") ? "obs_nvenc_h264_tex" :
-    nullptr; if(!video_encoder_id) throw std::runtime_error("No supported AMD AMF or NVIDIA NVENC H.264 encoder available"); std::cout<<"[VIDEO_ENCODER] "<<video_encoder_id<<std::endl;
+  // Adapter 0 is where libobs renders. If it cannot be read, still try the cross-GPU and CPU encoders.
+  const unsigned adapter_vendor = SUCCEEDED(dx) ? desc.VendorId : 0;
+  std::cout<<"[GPU_VENDOR] "<<adapter_vendor<<std::endl;
+  char forced_buf[64]{};
+  const DWORD forced_len = GetEnvironmentVariableA("SNOW_VIDEO_ENCODER", forced_buf, sizeof(forced_buf));
+  const std::string forced = forced_len > 0 && forced_len < sizeof(forced_buf) ? std::string(forced_buf, forced_len) : std::string();
+  const snow::EncoderChoice encoder_choice = snow::choose_video_encoder(adapter_vendor, encoders, forced);
+  const char* video_encoder_id = encoder_choice.id;
+  if(!video_encoder_id) throw std::runtime_error("No H.264 encoder available (no hardware encoder and x264 is missing)");
+  std::cout<<"[VIDEO_ENCODER] "<<video_encoder_id<<std::endl;
+  std::cout<<"[VIDEO_ENCODER_REASON] "<<encoder_choice.reason<<std::endl;
   using P=void*;
 #define API(name, type) auto name=sym<type>(r.dll,#name)
   API(obs_data_create,P(*)());
@@ -228,7 +234,7 @@ int wmain(int argc,wchar_t** argv) {
   }
   
   if(mixed) std::cout<<"[TRACK] 1 Full mix"<<std::endl;
-  P vs=obs_data_create(); obs_data_set_string(vs,"rate_control","CBR"); obs_data_set_int(vs,"bitrate",bitrate); obs_data_set_int(vs,"keyint_sec",2);
+  P vs=obs_data_create(); obs_data_set_string(vs,"rate_control","CBR"); obs_data_set_int(vs,"bitrate",bitrate); obs_data_set_int(vs,"keyint_sec",2); if(encoder_choice.software){obs_data_set_string(vs,"preset","veryfast");obs_data_set_string(vs,"profile","high");}
   P ve=obs_video_encoder_create(video_encoder_id,"Snow H264",vs,nullptr); obs_data_release(vs); require(ve,"Video encoder creation failed"); obs_encoder_set_video(ve,obs_get_video());
   std::vector<P> audio_encoders;
   for(size_t i=0;i<tracks;i++){P as=obs_data_create(); obs_data_set_int(as,"bitrate",192); auto name=silent_fallback?std::string("Silent Audio"):((mixed && i==0)?std::string("Full mix"):names[i-(mixed?1:0)]); P ae=require(obs_audio_encoder_create("ffmpeg_aac",name.c_str(),as,i,nullptr),"Audio encoder failed"); obs_data_release(as); obs_encoder_set_audio(ae,obs_get_audio()); audio_encoders.push_back(ae);}
