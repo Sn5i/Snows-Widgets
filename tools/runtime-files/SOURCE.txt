@@ -1,0 +1,7 @@
+Snow's Widgets is free software: GNU General Public License v3.0 or later.
+Complete source code for this version, including the clipping helpers that use libobs:
+  https://github.com/Sn5i/snows-widgets
+
+The OBS Studio 33.0.1 files in runtime\obs are unmodified official binaries (GPL-2.0-or-later).
+Their source code: https://github.com/obsproject/obs-studio/tree/33.0.1
+License texts: OBS-Studio-GPL-2.0.txt, Pixelify-Sans-OFL-1.1.txt (this folder) and LICENSE in the source.

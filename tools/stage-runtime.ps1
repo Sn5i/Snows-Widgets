@@ -1,22 +1,26 @@
-# Stage the clipping runtime in src-tauri\runtime (bundled into the installer as-is).
+# Stage the clipping runtime (bundled into the installer as-is).
 #
 #   powershell -ExecutionPolicy Bypass -File tools\stage-runtime.ps1 -ObsDir <OBS 33.0.1 folder>
 #
-# -ObsDir is the official OBS Studio 33.0.1 Windows zip, extracted (the folder that contains
-# bin\64bit\obs.dll). Only what clipping needs is copied (about 75 MB instead of the full
-# 590 MB OBS install): libobs and its DLLs, the 7 modules the helpers load, the encoder probe
-# programs, and the license texts. No Qt, browser source, OBS frontend, debug symbols or
-# third-party plugins.
+# -ObsDir: the official OBS Studio 33.0.1 Windows x64 zip, extracted
+#          (https://github.com/obsproject/obs-studio/releases/tag/33.0.1, OBS-Studio-33.0.1-Windows-x64.zip).
+# -Out:    where to stage (default src-tauri\runtime).
+#
+# Only what clipping needs is copied (about 75 MB instead of OBS's 590 MB): libobs and its DLLs,
+# the 7 modules the helpers load, the encoder probe programs, the Visual C++ prerequisite and the
+# license texts. No Qt, browser source, OBS frontend, debug symbols or third-party plugins.
+# The same script runs on GitHub Actions (.github\workflows\release.yml), so local and CI builds match.
 #
 # Build the helpers first:
 #   cmake -S native\obs_host -B native\obs_host\build -G "Visual Studio 17 2022" -A x64
 #   cmake --build native\obs_host\build --config Release   (same for native\obs_mixer)
-# Without -ObsDir the script only refreshes the helpers and probe programs in an existing runtime.
+# Without -ObsDir the script only refreshes the helpers and extra files in an existing runtime.
 
-param([string]$ObsDir = "")
+param([string]$ObsDir = "", [string]$Out = "")
 $ErrorActionPreference = "Stop"
 $repo = Split-Path -Parent $PSScriptRoot
-$runtime = Join-Path $repo "src-tauri\runtime"
+$runtime = if ($Out) { $Out } else { Join-Path $repo "src-tauri\runtime" }
+New-Item -ItemType Directory -Force $runtime | Out-Null
 $modules = "win-capture", "win-wasapi", "obs-ffmpeg", "obs-outputs", "obs-x264", "obs-nvenc", "obs-qsv11"
 
 if ($ObsDir) {
@@ -27,17 +31,18 @@ if ($ObsDir) {
     $bin = New-Item -ItemType Directory -Force (Join-Path $obs "bin\64bit")
     $skip = '^(Qt6.*|obs64\.exe|obs-frontend-api\.dll|obs-scripting\.dll|lua51\.dll)$'
     Get-ChildItem $srcBin -File | Where-Object { $_.Extension -ne ".pdb" -and $_.Name -notmatch $skip } | Copy-Item -Destination $bin
-    # OBS 33 keeps its plugins in obs-plugins\64bit; the helpers look in core\<name>\ first.
+    # OBS 33 keeps each plugin in core\<name>\ (older builds: obs-plugins\64bit + data\obs-plugins\<name>).
     foreach ($m in $modules) {
-        $dll = Join-Path $ObsDir "obs-plugins\64bit\$m.dll"
-        if (-not (Test-Path $dll)) { $dll = Join-Path $ObsDir "core\$m\$m.dll" }
-        if (-not (Test-Path $dll)) { Write-Warning "$m not found; that part of clipping will be missing"; continue }
         $dest = New-Item -ItemType Directory -Force (Join-Path $obs "core\$m")
+        $dll = Join-Path $ObsDir "core\$m\$m.dll"
+        if (-not (Test-Path $dll)) { $dll = Join-Path $ObsDir "obs-plugins\64bit\$m.dll" }
+        if (-not (Test-Path $dll)) { Write-Warning "$m not found; that part of clipping will be missing"; continue }
         Copy-Item $dll $dest
-        foreach ($data in (Join-Path $ObsDir "data\obs-plugins\$m"), (Join-Path $ObsDir "core\$m\data")) {
+        foreach ($data in (Join-Path $ObsDir "core\$m\data"), (Join-Path $ObsDir "data\obs-plugins\$m")) {
             if (Test-Path $data) { Copy-Item $data (Join-Path $dest "data") -Recurse -Force; break }
         }
     }
+    Get-ChildItem $obs -Recurse -Filter *.pdb | Remove-Item -Force   # debug symbols inside plugin data folders
     Copy-Item (Join-Path $ObsDir "data\libobs") (New-Item -ItemType Directory -Force (Join-Path $obs "data")) -Recurse -Force
     # The helpers add this folder to their DLL search path and fail if it is missing. The installer
     # drops empty folders, so keep a file in it.
@@ -65,9 +70,22 @@ foreach ($probe in "obs-amf-test.exe", "obs-nvenc-test.exe", "obs-qsv-test.exe",
     else { Write-Warning "$probe not found in the OBS runtime; that encoder cannot register" }
 }
 
+# Visual C++ prerequisite, run by the installer (src-tauri\windows\hooks.nsh).
+$pre = New-Item -ItemType Directory -Force (Join-Path $runtime "prerequisites")
+Copy-Item (Join-Path $PSScriptRoot "runtime-files\install-vc-runtime.ps1") $pre -Force
+$redist = Join-Path $pre "vc_redist.x64.exe"
+if (-not (Test-Path $redist)) {
+    Write-Host "downloading the official Microsoft Visual C++ x64 redistributable"
+    Invoke-WebRequest -UseBasicParsing "https://aka.ms/vs/17/release/vc_redist.x64.exe" -OutFile $redist
+}
+
 # License texts shipped with the installer.
 $licenses = New-Item -ItemType Directory -Force (Join-Path $runtime "licenses")
-if ($ObsDir -and (Test-Path (Join-Path $ObsDir "COPYING"))) { Copy-Item (Join-Path $ObsDir "COPYING") (Join-Path $licenses "OBS-Studio-GPL-2.0.txt") -Force }
+Copy-Item (Join-Path $PSScriptRoot "runtime-files\SOURCE.txt") $licenses -Force
+$obsLicense = Join-Path $licenses "OBS-Studio-GPL-2.0.txt"
+if (-not (Test-Path $obsLicense)) {
+    Invoke-WebRequest -UseBasicParsing "https://raw.githubusercontent.com/obsproject/obs-studio/33.0.1/COPYING" -OutFile $obsLicense
+}
 $font = Join-Path $repo "node_modules\@fontsource\pixelify-sans\LICENSE"
 if (Test-Path $font) { Copy-Item $font (Join-Path $licenses "Pixelify-Sans-OFL-1.1.txt") -Force }
-if (-not (Test-Path (Join-Path $licenses "OBS-Studio-GPL-2.0.txt"))) { Write-Warning "Add OBS's COPYING as runtime\licenses\OBS-Studio-GPL-2.0.txt before releasing" }
+else { Write-Warning "Run npm install first: the Pixelify Sans license is copied from node_modules" }

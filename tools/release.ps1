@@ -1,4 +1,4 @@
-# Build a release: signed-for-updates NSIS installer + latest.json for auto-updates.
+# Build a release: NSIS installer + latest.json for auto-updates.
 #
 #   powershell -ExecutionPolicy Bypass -File tools\release.ps1 -Notes "What changed"
 #
@@ -7,44 +7,62 @@
 #   latest.json                               upload to the same release (auto-updates)
 #   SnowsWidgets_<version>_x64-setup.exe.sig  updater signature (already inside latest.json)
 #
-# The app checks https://github.com/<owner>/snows-widgets/releases/latest/download/latest.json
-# (plugins.updater.endpoints in src-tauri\tauri.conf.json). Upload both the setup .exe and
-# latest.json to a GitHub release and every installed copy offers the update.
+# -Installer <path>  skips the build and only (re)creates the updater signature and latest.json
+#                    for that installer. Used after the installer is code-signed (SignPath changes
+#                    the file, so its updater signature must be made again).
 #
-# The updater private key lives outside the repo in %USERPROFILE%\.tauri\snows-widgets-updater.key.
-# Back it up: without it, existing installs cannot accept future updates.
+# The updater key: $env:TAURI_SIGNING_PRIVATE_KEY if set (GitHub Actions secret), otherwise
+# %USERPROFILE%\.tauri\snows-widgets-updater.key. Back it up: without it, existing installs
+# cannot accept future updates.
+#
+# Installed apps check https://github.com/<owner>/snows-widgets/releases/latest/download/latest.json
+# (plugins.updater.endpoints in src-tauri\tauri.conf.json).
 
 param(
     [string]$Notes = "",
-    [string]$Owner = ""
+    [string]$Owner = "",
+    [string]$Installer = ""
 )
 $ErrorActionPreference = "Stop"
 $repo = Split-Path -Parent $PSScriptRoot
-$key = Join-Path $env:USERPROFILE ".tauri\snows-widgets-updater.key"
-if (-not (Test-Path $key)) { throw "Updater key not found: $key" }
+
+if (-not $env:TAURI_SIGNING_PRIVATE_KEY) {
+    $key = Join-Path $env:USERPROFILE ".tauri\snows-widgets-updater.key"
+    if (-not (Test-Path $key)) { throw "Updater key not found: set TAURI_SIGNING_PRIVATE_KEY or create $key" }
+    $env:TAURI_SIGNING_PRIVATE_KEY = Get-Content $key -Raw
+}
+if ($null -eq $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD) { $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = "" }
 
 $conf = Get-Content (Join-Path $repo "src-tauri\tauri.conf.json") -Raw | ConvertFrom-Json
 $version = $conf.version
 $endpoint = $conf.plugins.updater.endpoints[0]
 if (-not $Owner) { $Owner = ($endpoint -split "/")[3] }
 
-$env:TAURI_SIGNING_PRIVATE_KEY = Get-Content $key -Raw
-$env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = ""
-Push-Location $repo
-try { npx tauri build } finally { Pop-Location }
-if ($LASTEXITCODE -ne 0) { throw "tauri build failed" }
-
-$nsis = Join-Path $repo "src-tauri\target\release\bundle\nsis"
-$setup = Get-ChildItem $nsis -Filter "*_${version}_x64-setup.exe" | Select-Object -First 1
-if (-not $setup) { throw "Installer for $version not found in $nsis" }
-$sig = Get-Content "$($setup.FullName).sig" -Raw
-
 $out = Join-Path $repo "release\$version"
 New-Item -ItemType Directory -Force $out | Out-Null
 $assetName = "SnowsWidgets_${version}_x64-setup.exe"
-Copy-Item $setup.FullName (Join-Path $out $assetName) -Force
-Copy-Item "$($setup.FullName).sig" (Join-Path $out "$assetName.sig") -Force
+$target = Join-Path $out $assetName
 
+Push-Location $repo
+try {
+    if ($Installer) {
+        # Re-sign an existing (e.g. code-signed) installer for the updater.
+        if ((Resolve-Path $Installer).Path -ne (Join-Path (Resolve-Path $out).Path $assetName)) { Copy-Item $Installer $target -Force }
+        Remove-Item "$target.sig" -ErrorAction SilentlyContinue
+        npx tauri signer sign "$target"
+        if ($LASTEXITCODE -ne 0) { throw "tauri signer sign failed" }
+    } else {
+        npx tauri build
+        if ($LASTEXITCODE -ne 0) { throw "tauri build failed" }
+        $nsis = Join-Path $repo "src-tauri\target\release\bundle\nsis"
+        $setup = Get-ChildItem $nsis -Filter "*_${version}_x64-setup.exe" | Select-Object -First 1
+        if (-not $setup) { throw "Installer for $version not found in $nsis" }
+        Copy-Item $setup.FullName $target -Force
+        Copy-Item "$($setup.FullName).sig" "$target.sig" -Force
+    }
+} finally { Pop-Location }
+
+$sig = Get-Content "$target.sig" -Raw
 $latest = [ordered]@{
     version  = $version
     notes    = $Notes

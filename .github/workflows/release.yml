@@ -1,0 +1,115 @@
+# Builds the Windows installer on GitHub's servers, from this repository's public source and the
+# official OBS Studio 33.0.1 download. Free for public repositories.
+#
+# - Run it by hand: Actions tab > "Build release" > Run workflow. The installer and latest.json are
+#   attached to the run as an artifact (nothing is published).
+# - Push a tag like v0.7.1: the same build, then a DRAFT GitHub release with both files attached.
+#   Check it, then press Publish.
+#
+# Needs one repository secret: TAURI_SIGNING_PRIVATE_KEY (contents of snows-widgets-updater.key),
+# so installed apps accept the update.
+#
+# Code signing (SignPath Foundation, free for open source) plugs in at the marked step once the
+# project is approved; see docs/SIGNING.md.
+
+name: Build release
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+env:
+  OBS_ZIP_URL: https://github.com/obsproject/obs-studio/releases/download/33.0.1/OBS-Studio-33.0.1-Windows-x64.zip
+  OBS_ZIP_SHA256: 0D9436451C2D772B33428E3FDAE9776F071895C335DE17283176306FB72651D3
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the tag matches the app version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          $version = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          if ("${{ github.ref_name }}" -ne "v$version") { throw "Tag ${{ github.ref_name }} does not match tauri.conf.json version $version" }
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Install npm packages
+        run: npm ci
+
+      - name: Build the clipping helpers (C++)
+        run: |
+          foreach ($helper in "obs_host", "obs_mixer") {
+            cmake -S native/$helper -B native/$helper/build -G "Visual Studio 17 2022" -A x64
+            if ($LASTEXITCODE) { throw "cmake configure failed for $helper" }
+            cmake --build native/$helper/build --config Release
+            if ($LASTEXITCODE) { throw "cmake build failed for $helper" }
+          }
+
+      - name: Download the official OBS Studio 33.0.1
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP "obs.zip"
+          Invoke-WebRequest $env:OBS_ZIP_URL -OutFile $zip
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash
+          if ($hash -ne $env:OBS_ZIP_SHA256) { throw "OBS zip checksum mismatch: $hash" }
+          Expand-Archive $zip -DestinationPath (Join-Path $env:RUNNER_TEMP "obs")
+
+      - name: Stage the clipping runtime
+        run: ./tools/stage-runtime.ps1 -ObsDir (Join-Path $env:RUNNER_TEMP "obs")
+
+      - name: Test (Rust)
+        working-directory: src-tauri
+        run: cargo test --lib
+
+      - name: Build the installer
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
+        run: |
+          if (-not $env:TAURI_SIGNING_PRIVATE_KEY) { throw "Add the TAURI_SIGNING_PRIVATE_KEY repository secret first (Settings > Secrets and variables > Actions)" }
+          ./tools/release.ps1 -Notes "See the release page for what's new."
+
+      # --- Code signing goes here once SignPath approves the project (docs/SIGNING.md) ---
+      # 1. Upload the unsigned installer with actions/upload-artifact and send it to SignPath with
+      #    signpath/github-action-submit-signing-request (wait-for-completion: true).
+      # 2. Re-create the updater signature for the signed file:
+      #      ./tools/release.ps1 -Installer <signed installer path>
+      #    (signing changes the file, so latest.json must be made again).
+
+      - name: Keep the build as a run artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: snows-widgets-installer
+          path: |
+            release/*/SnowsWidgets_*_x64-setup.exe
+            release/*/latest.json
+          if-no-files-found: error
+
+      - name: Create a draft GitHub release (tags only)
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = "${{ github.ref_name }}".TrimStart("v")
+          $dir = "release/$version"
+          gh release create "${{ github.ref_name }}" "$dir/SnowsWidgets_${version}_x64-setup.exe" "$dir/latest.json" `
+            --draft --title "Snow's Widgets $version" --notes "Built by GitHub Actions from ${{ github.sha }}. Edit these notes, then publish."

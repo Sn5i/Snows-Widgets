@@ -88,6 +88,15 @@ To enable sign-in, register the app once:
 
 ## Release
 
+**GitHub Actions (recommended):** push a tag that matches the version in
+`src-tauri/tauri.conf.json`, e.g. `git tag v0.7.1` then `git push origin v0.7.1`. The
+"Build release" workflow builds the helpers, stages the OBS runtime from the official OBS 33.0.1
+zip, builds the installer and opens a **draft** release with the installer and `latest.json`.
+It needs the repository secret `TAURI_SIGNING_PRIVATE_KEY`. Code signing: see
+[docs/SIGNING.md](docs/SIGNING.md).
+
+**Locally:**
+
 ```powershell
 powershell -ExecutionPolicy Bypass -File tools\release.ps1 -Notes "What changed"
 ```
