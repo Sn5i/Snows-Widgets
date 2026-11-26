@@ -1,10 +1,8 @@
 import { defaultLook, type LookConfig } from "../common/look";
 
-/** The legacy config keys are retained so existing user settings and widget IDs survive. */
+/** Clipping widget settings. The encoder and capture method are chosen automatically by the helper. */
 export interface RecorderConfig extends LookConfig {
-  ffmpegPath: string;
   videoDir: string;
-  pictureDir: string; // legacy, no longer exposed
   fps: number;
   resolution: ClipResolution;
   audioDevices: string[];
@@ -14,10 +12,7 @@ export interface RecorderConfig extends LookConfig {
   separateTracks: boolean;
   mixedTrack: boolean;
   showMeters: boolean;
-  shotMonitors: number[]; // legacy
   recMonitors: number[];
-  encoder: string;
-  capture: string;
   replayEnabled: boolean; // legacy. Clipping starts ONLY by clicking Start
   replaySeconds: number;
   clipHotkey: string;
@@ -36,9 +31,7 @@ export const CLIP_DURATIONS = [30, 60, 120, 180, 240, 300, 420, 480, 540];
 
 export const defaultRecorderConfig = (): RecorderConfig => ({
   ...defaultLook({ bg: "#171824", border: "#5c6b91", accent: "#a5b4fc", text: "#ffffff", opacity: 0.65 }),
-  ffmpegPath: "",
   videoDir: "",
-  pictureDir: "",
   fps: 30,
   resolution: 1080,
   audioDevices: [],
@@ -46,10 +39,7 @@ export const defaultRecorderConfig = (): RecorderConfig => ({
   separateTracks: true,
   mixedTrack: true,
   showMeters: false,
-  shotMonitors: [],
   recMonitors: [],
-  encoder: "amf",
-  capture: "ddagrab",
   replayEnabled: false,
   replaySeconds: 30,
   clipHotkey: "Ctrl+Alt+C",

@@ -35,6 +35,16 @@ template<class T> T sym(HMODULE dll,const char* name) {
  auto p=GetProcAddress(dll,name); if(!p) throw std::runtime_error(std::string("Missing export: ")+name); return reinterpret_cast<T>(p);
 }
 struct Runtime { HMODULE dll=nullptr; void(*shutdown)()=nullptr; bool started=false; ~Runtime(){ if(started) shutdown(); if(dll) FreeLibrary(dll); } };
+// Screen capture method for libobs monitor_capture: 0 = auto (DXGI Desktop Duplication, WGC only
+// when duplication cannot work, e.g. some laptops), 1 = DXGI, 2 = WGC. WGC copies every display
+// refresh (240 per second on a 240 Hz monitor), so auto is far lighter. SNOW_CAPTURE_METHOD overrides.
+static int capture_method(){
+  char v[16]{}; DWORD n=GetEnvironmentVariableA("SNOW_CAPTURE_METHOD",v,sizeof(v));
+  std::string m=n>0&&n<sizeof(v)?std::string(v,n):std::string();
+  int method=m=="dxgi"?1:m=="wgc"?2:0;
+  std::cout<<"[CAPTURE_METHOD] "<<(method==1?"dxgi":method==2?"wgc":"auto")<<std::endl;
+  return method;
+}
 int wmain(int argc,wchar_t** argv) {
  try {
   // GUI protocol: root, output, --scan OR --serve/--serve-1440p fps seconds mixed separate display width height [device tokens...]
@@ -98,7 +108,7 @@ int wmain(int argc,wchar_t** argv) {
    std::cout<<"[PATH] "<<name<<" binary="<<p.u8string()<<" data="<<d.u8string()<<std::endl;
    if(fs::is_regular_file(p) && !AddDllDirectory(p.parent_path().c_str())) throw std::runtime_error("Cannot add module DLL directory: "+std::string(name));
    if(!fs::is_regular_file(p)){std::cout<<"[MODULE] "<<name<<" missing"<<std::endl;continue;}
-   obs_module* m=nullptr; auto ps=p.u8string(),ds=d.u8string(); int n=open(&m,ps.c_str(),ds.c_str());
+   obs_module* m=nullptr; auto ps=p.generic_u8string(),ds=d.generic_u8string(); /* forward slashes: libobs derives the module name (and its cache folder) from the last "/" */ int n=open(&m,ps.c_str(),ds.c_str());
    bool ok=n==0 && m && init(m); std::cout<<"[MODULE] "<<name<<" open="<<n<<" initialized="<<ok<<std::endl;
   }
   post();
@@ -174,7 +184,7 @@ int wmain(int argc,wchar_t** argv) {
   API(obs_sceneitem_set_pos,void(*)(P,const Vec2*));
   if(!scan){
     P ds=obs_data_create(); auto id=utf8(argv[8]);
-    obs_data_set_string(ds,"monitor_id",id.c_str()); obs_data_set_int(ds,"method",2); obs_data_set_bool(ds,"capture_cursor",true);
+    obs_data_set_string(ds,"monitor_id",id.c_str()); obs_data_set_int(ds,"method",capture_method()); obs_data_set_bool(ds,"capture_cursor",true);
     display=obs_source_create("monitor_capture","Snow display",ds,nullptr); obs_data_release(ds); require(display,"Monitor source failed");
     if(wide){obs_set_output_source(0,display); obs_source_release(display);} else {
     scene=require(obs_scene_create("Snow scene"),"Scene failed");
