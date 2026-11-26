@@ -221,7 +221,7 @@ int wmain(int argc,wchar_t** argv) {
   }
   
   if(mixed) std::cout<<"[TRACK] 1 Full mix"<<std::endl;
-  P vs=obs_data_create(); obs_data_set_string(vs,"rate_control","CBR"); obs_data_set_int(vs,"bitrate",bitrate); obs_data_set_int(vs,"keyint_sec",2); if(encoder_choice.software){obs_data_set_string(vs,"preset","veryfast");obs_data_set_string(vs,"profile","high");}
+  P vs=obs_data_create(); obs_data_set_string(vs,"rate_control","CBR"); obs_data_set_int(vs,"bitrate",bitrate); obs_data_set_int(vs,"keyint_sec",2); if(encoder_choice.software){obs_data_set_string(vs,"preset","veryfast");obs_data_set_string(vs,"profile","high");} if(std::string(video_encoder_id).find("nvenc")!=std::string::npos){/* background replay: balanced preset, no multipass/lookahead (much lighter on the GPU, same look at this bitrate) */obs_data_set_string(vs,"preset","p4");obs_data_set_string(vs,"multipass","disabled");obs_data_set_bool(vs,"lookahead",false);}
   P ve=obs_video_encoder_create(video_encoder_id,"Snow H264",vs,nullptr); obs_data_release(vs); require(ve,"Video encoder creation failed"); obs_encoder_set_video(ve,obs_get_video());
   std::vector<P> audio_encoders;
   for(size_t i=0;i<tracks;i++){P as=obs_data_create(); obs_data_set_int(as,"bitrate",192); auto name=silent_fallback?std::string("Silent Audio"):((mixed && i==0)?std::string("Full mix"):names[i-(mixed?1:0)]); P ae=require(obs_audio_encoder_create("ffmpeg_aac",name.c_str(),as,i,nullptr),"Audio encoder failed"); obs_data_release(as); obs_encoder_set_audio(ae,obs_get_audio()); audio_encoders.push_back(ae);}

@@ -252,6 +252,13 @@ pub fn start(data: &Path, o: RecOpts, seconds: u32) -> Result<(), String> {
         mons.iter().find(|m| m.primary)
     }
     .ok_or("Selected monitor not available")?;
+    // Never upscale: on a monitor smaller than 1440p, a 1440p clip only costs GPU time and
+    // file size for the same picture, so record at 1080p instead.
+    let (mode, resolution) = if o.resolution == 1440 && m.h < 1440 {
+        ("--serve", 1080)
+    } else {
+        (mode, o.resolution)
+    };
     let out = out_dir(&o.dir, "Videos");
     std::fs::create_dir_all(data).map_err(|e| e.to_string())?;
     let log = std::fs::File::create(data.join("native-replay.log")).map_err(|e| e.to_string())?;
@@ -311,7 +318,7 @@ pub fn start(data: &Path, o: RecOpts, seconds: u32) -> Result<(), String> {
         events,
         seconds,
         fps: o.fps,
-        resolution: o.resolution,
+        resolution,
     };
     let until = Instant::now() + Duration::from_secs(25);
     loop {

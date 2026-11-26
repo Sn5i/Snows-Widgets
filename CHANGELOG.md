@@ -26,6 +26,7 @@
   native clipping), including their PowerShell scripts and the `cpal` dependency.
 
 ### Under the hood
+- Clipping is lighter on the GPU: it never upscales (1440p on a 1080p monitor records at 1080p), and NVIDIA NVENC uses a balanced preset without multipass or lookahead.
 - Much smaller installer: the clipping runtime now contains only the OBS modules it uses (about 75 MB instead of 590 MB), with the license texts included.
 - Open source under GPL-3.0-or-later.
 - Lighter on memory: the Hub and popup windows tell WebView2 to trim their memory while hidden.
