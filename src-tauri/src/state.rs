@@ -145,12 +145,15 @@ pub struct AppState {
     pub widgets: Vec<WidgetInstance>,
 }
 
+/// Widget id and the anchor rectangle (x, y, width, height) the popup opens from.
+pub type PopupAnchor = (String, i32, i32, u32, u32);
+
 pub struct Store {
     pub state: Mutex<AppState>,
     pub path: PathBuf,
     /// (widget id, kind) of the content currently shown in the shared popup window.
     pub popup: Mutex<Option<(String, String)>>,
-    pub popup_anchor: Mutex<Option<(String, i32, i32, u32, u32)>>,
+    pub popup_anchor: Mutex<Option<PopupAnchor>>,
     /// When the popup was last shown (used to ignore the blur caused by re-opening it).
     pub popup_shown: Mutex<Option<Instant>>,
     save_gen: AtomicU64,

@@ -223,8 +223,10 @@ fn enumerate_monitors() -> Vec<Monitor> {
     Vec::new()
 }
 
-fn monitor_cache() -> &'static Mutex<Option<(Instant, Vec<Monitor>)>> {
-    static C: OnceLock<Mutex<Option<(Instant, Vec<Monitor>)>>> = OnceLock::new();
+type MonitorCache = Option<(Instant, Vec<Monitor>)>;
+
+fn monitor_cache() -> &'static Mutex<MonitorCache> {
+    static C: OnceLock<Mutex<MonitorCache>> = OnceLock::new();
     C.get_or_init(|| Mutex::new(None))
 }
 
@@ -324,5 +326,34 @@ mod monitor_tests {
         assert!(list
             .iter()
             .any(|m| m.primary && m.w > 0 && m.h > 0 && m.number > 0));
+    }
+}
+
+/// Records the real screen for a few seconds and saves a clip through the same code the app uses.
+/// Needs a runtime folder: `SNOW_OBS_RUNTIME=<runtime dir> cargo test --lib -- --ignored real_clip_saves`
+#[cfg(all(test, windows))]
+mod real_clip_tests {
+    #[test]
+    #[ignore]
+    fn real_clip_saves() {
+        let out = std::env::temp_dir().join("snow-real-clip-test");
+        let _ = std::fs::create_dir_all(&out);
+        let (opts, seconds) = super::RecOpts::from_widget_config(&serde_json::json!({
+            "replaySeconds": 30, "fps": 30, "resolution": 1080, "videoDir": out.to_string_lossy()
+        }));
+        super::replay_start(&out, opts, seconds).expect("start");
+        std::thread::sleep(std::time::Duration::from_secs(10));
+        let status = super::replay_status();
+        println!(
+            "running={} elapsed={} encoder={:?}",
+            status.running, status.elapsed, status.encoder
+        );
+        let saved = super::save_clip();
+        super::replay_stop();
+        let path = saved.expect("save");
+        let size = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
+        println!("saved {path} ({size} bytes)");
+        assert!(size > 100_000);
+        let _ = std::fs::remove_file(&path);
     }
 }

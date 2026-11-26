@@ -88,17 +88,18 @@ fn saturation((r, g, b): (u8, u8, u8)) -> f64 {
 /// common colors (pixels are bucketed into a coarse 4-bit-per-channel grid).
 pub fn palette_from_pixels(pixels: impl Iterator<Item = (u8, u8, u8)>) -> Option<Palette> {
     let (mut sum_r, mut sum_g, mut sum_b, mut count) = (0u64, 0u64, 0u64, 0u64);
-    let mut buckets: HashMap<(u8, u8, u8), (u64, u64, u64, u64)> = HashMap::new();
+    // Coarse colour bucket -> summed red, green, blue and pixel count.
+    let mut buckets: HashMap<(u8, u8, u8), [u64; 4]> = HashMap::new();
     for (r, g, b) in pixels {
         sum_r += r as u64;
         sum_g += g as u64;
         sum_b += b as u64;
         count += 1;
         let bucket = buckets.entry((r >> 4, g >> 4, b >> 4)).or_default();
-        bucket.0 += r as u64;
-        bucket.1 += g as u64;
-        bucket.2 += b as u64;
-        bucket.3 += 1;
+        bucket[0] += r as u64;
+        bucket[1] += g as u64;
+        bucket[2] += b as u64;
+        bucket[3] += 1;
     }
     if count == 0 {
         return None;
@@ -111,8 +112,15 @@ pub fn palette_from_pixels(pixels: impl Iterator<Item = (u8, u8, u8)>) -> Option
     // Among buckets holding at least 0.5% of the photo, prefer vivid, mid-bright colors.
     let accent = buckets
         .values()
-        .filter(|b| b.3 * 200 >= count)
-        .map(|b| ((b.0 / b.3) as u8, (b.1 / b.3) as u8, (b.2 / b.3) as u8, b.3))
+        .filter(|b| b[3] * 200 >= count)
+        .map(|b| {
+            (
+                (b[0] / b[3]) as u8,
+                (b[1] / b[3]) as u8,
+                (b[2] / b[3]) as u8,
+                b[3],
+            )
+        })
         .max_by(|a, b| {
             let score = |c: &(u8, u8, u8, u64)| {
                 let rgb = (c.0, c.1, c.2);

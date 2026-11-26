@@ -3,6 +3,8 @@ name = "snows-widgets"
 version = "0.7.0"
 description = "Snow's Widgets: a widget bar for Windows"
 edition = "2021"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/Sn5i/snows-widgets"
 
 [lib]
 name = "snows_widgets_lib"

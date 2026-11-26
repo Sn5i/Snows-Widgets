@@ -4,6 +4,10 @@ A free, lightweight widget bar for Windows 11: app folders, live PC metrics, a R
 running apps, native instant-replay clipping and Twitch live status — docked as a real AppBar,
 floating, or around the Start menu.
 
+**Download:** https://github.com/Sn5i/snows-widgets/releases/latest (free, Windows 10/11 x64).
+Windows SmartScreen may warn the first time because the installer is not code-signed:
+choose **More info → Run anyway**.
+
 Built with **Tauri 2** (Rust) + **React 19** + **TypeScript** + **Tailwind CSS 4**. Clipping uses a
 small native helper built on **libobs** (OBS Studio 33).
 
@@ -12,7 +16,7 @@ small native helper built on **libobs** (OBS Studio 33).
 | Widget | What it does |
 |---|---|
 | **App Folders** | Groups of apps (Gaming, Streaming, AI…). Open one, or **Open All** with a stagger delay. Optional shortcuts for the drawer and for Open All. |
-| **Metrics** | CPU, GPU (busiest / 3D / codec), RAM and temperatures (via LibreHardwareMonitor) with mini graphs and per-app details. |
+| **Metrics** | CPU, GPU (busiest / 3D / codec), RAM, and temperatures when LibreHardwareMonitor is running, with mini graphs and per-app details. |
 | **RAM Optimizer** | Memory pressure and top apps, **Optimize now**, **Deep clean** (as administrator) and optional automatic optimizing. |
 | **Running Apps** | Every open window: switch, minimize, close, live previews. |
 | **Clipping** | Instant replay (30 s – 9 min) at 1080p/1440p, 30/60 FPS, multi-track audio, shortcuts to save a clip and to turn clipping on/off. |
@@ -56,8 +60,16 @@ npx tsc --noEmit
 cd src-tauri; cargo test --lib; cargo clippy
 ```
 
-The clipping runtime (OBS binaries in `src-tauri/runtime`) is not stored in git; copy it from a
-release build before running clipping in development.
+### Clipping runtime (OBS)
+
+The OBS files in `src-tauri/runtime` are not stored in git. To build them:
+
+1. Download the official **OBS Studio 33.0.1** Windows zip from
+   https://github.com/obsproject/obs-studio/releases/tag/33.0.1 and extract it.
+2. Build the helpers: `cmake -S native\obs_host -B native\obs_host\build -G "Visual Studio 17 2022" -A x64`
+   then `cmake --build native\obs_host\build --config Release` (same for `native\obs_mixer`).
+3. `powershell -ExecutionPolicy Bypass -File tools\stage-runtime.ps1 -ObsDir <extracted OBS folder>`
+   copies only the modules clipping uses (about 75 MB) plus the license texts.
 
 ## Twitch API (Client ID)
 
@@ -74,18 +86,24 @@ To enable sign-in, register the app once:
 3. Copy the **Client ID** into `CLIENT_ID` in `src-tauri/src/twitch.rs` (or set the
    `SNOW_TWITCH_CLIENT_ID` environment variable when building). A Client ID is not a secret.
 
-## Build an installer
+## Release
 
 ```powershell
-npm run tauri build -- --bundles nsis
+powershell -ExecutionPolicy Bypass -File tools\release.ps1 -Notes "What changed"
 ```
 
-The installer appears in `src-tauri\target\release\bundle\nsis\`. Read
-[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) before publishing an installer.
+This builds the installer and `latest.json` into `release\<version>\`. Upload both to a GitHub
+release tagged `v<version>`; installed copies then offer the update. The updater signing key lives
+outside the repo in `%USERPROFILE%\.tauri\snows-widgets-updater.key`. Keep a backup: without it,
+existing installs cannot accept future updates.
 
 ## Settings and data
 
-Settings and widgets: `%APPDATA%\com.localhub.widgets\config.json` (a corrupt file is kept as
+Settings and widgets: `%APPDATA%\com.sn5i.snowswidgets\config.json` (a corrupt file is kept as
 `config.json.bak`). Clips: `Videos\Snow's Widgets` unless a Clipping widget chooses another folder.
+
+## License
+
+GPL-3.0-or-later. See [LICENSE](LICENSE) and [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 Created by Snow · Discord: Sn5i · X: @xSnow55

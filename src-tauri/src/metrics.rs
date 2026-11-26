@@ -2,9 +2,9 @@
 //!
 //! * CPU / RAM / per-app CPU+memory ... `sysinfo`
 //! * GPU usage + per-app GPU ......... Windows "GPU Engine" performance counters (PDH),
-//!                                     the same source Task Manager uses (any vendor)
+//!   the same source Task Manager uses (any vendor)
 //! * CPU / GPU temperature ........... read from LibreHardwareMonitor's built-in web server
-//!                                     (http://127.0.0.1:<port>/data.json), if it is running
+//!   (`http://127.0.0.1:<port>/data.json`), if it is running
 
 use serde::Serialize;
 use serde_json::Value;
@@ -226,16 +226,17 @@ fn between<'a>(s: &'a str, a: &str, b: &str) -> Option<&'a str> {
     Some(&rest[..j])
 }
 
-/// Returns (overall GPU %, per-app GPU %).  None when the counters are unavailable.
-fn gpu_usage(
-    sys: &System,
-) -> (
+/// Busiest engine %, 3D %, video-codec %, per-app GPU % and the top GPU apps.
+type GpuUsage = (
     Option<f64>,
     Option<f64>,
     Option<f64>,
     HashMap<String, f64>,
     Vec<String>,
-) {
+);
+
+/// Returns the GPU usage; the percentages are None when the counters are unavailable.
+fn gpu_usage(sys: &System) -> GpuUsage {
     let rows = gpu_engines();
     if rows.is_empty() {
         return (None, None, None, HashMap::new(), vec![]);

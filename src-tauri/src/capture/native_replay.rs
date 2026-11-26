@@ -130,8 +130,9 @@ pub fn scan(data: &Path) -> Result<Vec<String>, String> {
     let txt = String::from_utf8_lossy(&output.stdout);
     if !output.status.success() {
         return Err(format!(
-            "Audio scan failed: {}",
-            format!("{}\n{}", String::from_utf8_lossy(&output.stderr), txt)
+            "Audio scan failed: {}\n{}",
+            String::from_utf8_lossy(&output.stderr),
+            txt
         ));
     }
     Ok(txt

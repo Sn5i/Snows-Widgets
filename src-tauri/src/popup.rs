@@ -52,6 +52,7 @@ pub(crate) fn hide_popup(app: &AppHandle) {
 /// The widget's own window never resizes: the popup is positioned while hidden,
 /// then shown, which is what makes opening feel smooth.
 #[tauri::command]
+#[allow(clippy::too_many_arguments)] // mirrors the frontend call; each argument is optional data
 pub(crate) async fn open_popup(
     app: AppHandle,
     id: String,

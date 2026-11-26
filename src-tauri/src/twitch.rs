@@ -139,9 +139,12 @@ fn post_form(url: &str, form: &[(&str, &str)]) -> Result<Value, String> {
     }
 }
 
+/// Device code, poll interval (s), when it was issued, lifetime (s).
+type PendingCode = (String, u64, Instant, u64);
+
 /// The device code being waited on, if a sign-in is in progress.
-fn pending() -> &'static Mutex<Option<(String, u64, Instant, u64)>> {
-    static P: OnceLock<Mutex<Option<(String, u64, Instant, u64)>>> = OnceLock::new();
+fn pending() -> &'static Mutex<Option<PendingCode>> {
+    static P: OnceLock<Mutex<Option<PendingCode>>> = OnceLock::new();
     P.get_or_init(|| Mutex::new(None))
 }
 

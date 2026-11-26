@@ -2,10 +2,10 @@
 #
 #   powershell -ExecutionPolicy Bypass -File tools\release.ps1 -Notes "What changed"
 #
-# Output in release\<version>\:
-#   Snow's Widgets_<version>_x64-setup.exe      give this to people / upload to the release
-#   Snow's Widgets_<version>_x64-setup.exe.sig  updater signature
-#   latest.json                                 upload to the same GitHub release
+# Output in release\<version>\ (plain file names, so GitHub keeps them as they are):
+#   SnowsWidgets_<version>_x64-setup.exe      the installer: upload to the GitHub release
+#   latest.json                               upload to the same release (auto-updates)
+#   SnowsWidgets_<version>_x64-setup.exe.sig  updater signature (already inside latest.json)
 #
 # The app checks https://github.com/<owner>/snows-widgets/releases/latest/download/latest.json
 # (plugins.updater.endpoints in src-tauri\tauri.conf.json). Upload both the setup .exe and
@@ -27,7 +27,6 @@ $conf = Get-Content (Join-Path $repo "src-tauri\tauri.conf.json") -Raw | Convert
 $version = $conf.version
 $endpoint = $conf.plugins.updater.endpoints[0]
 if (-not $Owner) { $Owner = ($endpoint -split "/")[3] }
-if ($Owner -eq "SNOW_GITHUB_OWNER") { Write-Warning "Set your GitHub user name in plugins.updater.endpoints (tauri.conf.json) before publishing." }
 
 $env:TAURI_SIGNING_PRIVATE_KEY = Get-Content $key -Raw
 $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = ""
@@ -42,10 +41,10 @@ $sig = Get-Content "$($setup.FullName).sig" -Raw
 
 $out = Join-Path $repo "release\$version"
 New-Item -ItemType Directory -Force $out | Out-Null
-Copy-Item $setup.FullName, "$($setup.FullName).sig" $out -Force
+$assetName = "SnowsWidgets_${version}_x64-setup.exe"
+Copy-Item $setup.FullName (Join-Path $out $assetName) -Force
+Copy-Item "$($setup.FullName).sig" (Join-Path $out "$assetName.sig") -Force
 
-# GitHub replaces spaces and apostrophes in uploaded asset names with dots.
-$assetName = ($setup.Name -replace "[ '’]", ".")
 $latest = [ordered]@{
     version  = $version
     notes    = $Notes
@@ -57,5 +56,5 @@ $latest = [ordered]@{
         }
     }
 }
-$latest | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $out "latest.json") -Encoding utf8
+[IO.File]::WriteAllText((Join-Path $out "latest.json"), ($latest | ConvertTo-Json -Depth 5), (New-Object Text.UTF8Encoding $false))
 Write-Host "Release files in $out"

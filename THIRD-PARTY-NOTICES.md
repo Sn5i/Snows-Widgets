@@ -1,10 +1,22 @@
-# Third-party components and distribution checklist
-Read before publishing an installer. The source ZIP does not contain OBS or LHM binaries. The build script stages copies from the operator's own installation. Do not distribute the resulting installer publicly until license obligations have been reviewed and fulfilled.
+# Third-party components
 
-- OBS Studio 33.0.1: https://github.com/obsproject/obs-studio ; GPL-2.0-or-later, confirm exact release and bundled component notices. Provide complete corresponding source and notices for redistributed GPL binaries and review the licensing implications of the libobs-linked helper; source ZIP alone is not sufficient. Review FFmpeg, codec, driver and other bundled component terms. Do not assume that dynamically loading libobs removes GPL obligations.
-- LibreHardwareMonitor (optional local staging): https://github.com/LibreHardwareMonitor/LibreHardwareMonitor ; MPL-2.0 and third-party notices. Record exact version and source availability; do not bundle a user's configuration.
-- Tauri / React / Rust / npm dependencies: audit exact locked dependency versions and include applicable notices before public release.
-- Fonts and icons: review rights and notices before public release.
-- Visual C++ runtime and WebView2: use Microsoft's official redistributables under their terms. Do not redistribute arbitrary system DLLs.
-- No signing certificate is included. Local unsigned installer is not a trusted public release.
-- Pixelify Sans font (bundled via @fontsource/pixelify-sans): SIL Open Font License 1.1; include the license text with releases.
+Snow's Widgets is free software under the **GNU General Public License v3.0 or later**
+(see `LICENSE`). Source code: https://github.com/Sn5i/snows-widgets
+
+The installer includes these third-party components. Their license texts are installed in
+`runtime\licenses\` next to the app.
+
+| Component | Version | License | Source |
+|---|---|---|---|
+| OBS Studio / libobs, with its FFmpeg, x264 and encoder plugins (only the modules clipping needs) | 33.0.1 | GPL-2.0-or-later | https://github.com/obsproject/obs-studio/tree/33.0.1 |
+| Snow's clipping helpers (`native/obs_host`, `native/obs_mixer`) | 0.7.0 | GPL-3.0-or-later | this repository, `native/` |
+| Pixelify Sans font (via @fontsource/pixelify-sans) | 5.x | SIL Open Font License 1.1 | https://github.com/eifetx/Pixelify-Sans |
+| Microsoft Visual C++ Redistributable (x64) | 14.x | Microsoft redistributable terms | https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist |
+| Tauri, React and other Rust / npm libraries | see `Cargo.lock`, `package-lock.json` | MIT / Apache-2.0 and similar permissive licenses | their registries |
+
+Not bundled: **LibreHardwareMonitor** (MPL-2.0) is optional; the Metrics widget only reads
+temperatures from it when you run it yourself. **WebView2** comes from Windows or Microsoft's
+official bootstrapper.
+
+The OBS runtime in `src-tauri\runtime` is not stored in git. `tools\stage-runtime.ps1` builds it
+from an official OBS Studio 33.0.1 download (see README).
