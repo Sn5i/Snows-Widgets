@@ -354,6 +354,9 @@ mod real_clip_tests {
         let size = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
         println!("saved {path} ({size} bytes)");
         assert!(size > 100_000);
-        let _ = std::fs::remove_file(&path);
+        // Keep the clip when asked, so its picture can be checked (e.g. for black frames).
+        if std::env::var_os("SNOW_KEEP_TEST_CLIP").is_none() {
+            let _ = std::fs::remove_file(&path);
+        }
     }
 }

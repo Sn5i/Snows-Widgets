@@ -35,13 +35,14 @@ template<class T> T sym(HMODULE dll,const char* name) {
  auto p=GetProcAddress(dll,name); if(!p) throw std::runtime_error(std::string("Missing export: ")+name); return reinterpret_cast<T>(p);
 }
 struct Runtime { HMODULE dll=nullptr; void(*shutdown)()=nullptr; bool started=false; ~Runtime(){ if(started) shutdown(); if(dll) FreeLibrary(dll); } };
-// Screen capture method for libobs monitor_capture: 0 = auto (DXGI Desktop Duplication, WGC only
-// when duplication cannot work, e.g. some laptops), 1 = DXGI, 2 = WGC. WGC copies every display
-// refresh (240 per second on a 240 Hz monitor), so auto is far lighter. SNOW_CAPTURE_METHOD overrides.
+// Screen capture method for libobs monitor_capture: 2 = Windows Graphics Capture (default),
+// 1 = DXGI Desktop Duplication, 0 = libobs auto. WGC is the default because Desktop Duplication
+// fails on some NVIDIA setups (DuplicateOutput1 -> DXGI_ERROR_UNSUPPORTED) and then records black
+// frames, and libobs' auto mode does not fall back. SNOW_CAPTURE_METHOD = wgc | dxgi | auto overrides.
 static int capture_method(){
   char v[16]{}; DWORD n=GetEnvironmentVariableA("SNOW_CAPTURE_METHOD",v,sizeof(v));
   std::string m=n>0&&n<sizeof(v)?std::string(v,n):std::string();
-  int method=m=="dxgi"?1:m=="wgc"?2:0;
+  int method=m=="dxgi"?1:m=="auto"?0:2;
   std::cout<<"[CAPTURE_METHOD] "<<(method==1?"dxgi":method==2?"wgc":"auto")<<std::endl;
   return method;
 }
