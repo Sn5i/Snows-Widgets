@@ -111,6 +111,31 @@ existing installs cannot accept future updates.
 Settings and widgets: `%APPDATA%\com.sn5i.snowswidgets\config.json` (a corrupt file is kept as
 `config.json.bak`). Clips: `Videos\Snow's Widgets` unless a Clipping widget chooses another folder.
 
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://signpath.io), certificate by
+[SignPath Foundation](https://signpath.org).
+
+- Committers and reviewers: [Sn5i](https://github.com/Sn5i)
+- Approvers: [Sn5i](https://github.com/Sn5i)
+
+Only installers built by this repository's GitHub Actions workflow
+(`.github/workflows/release.yml`) from the public source are signed, and every release is approved
+by hand before signing.
+
+## Privacy
+
+This program will not transfer any information to other networked systems unless specifically
+requested by the user or the person installing or operating it. In detail:
+
+- **Updates:** about 20 seconds after start (and from About) it downloads `latest.json` from this
+  repository's GitHub releases to see whether a new version exists. Nothing about you is sent.
+- **Twitch widgets** (only if you add one): ask the Twitch API, or decapi.me when Twitch is not
+  connected, for the channels you entered, and load avatars/thumbnails from Twitch's CDN.
+  "Connect Twitch" signs in on twitch.tv; the token stays on your PC, encrypted with Windows DPAPI.
+- **Temperatures** (optional): read from LibreHardwareMonitor on your own PC (localhost).
+- Clips, settings and logs stay on your PC. There is no telemetry, analytics or account.
+
 ## License
 
 GPL-3.0-or-later. See [LICENSE](LICENSE) and [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
