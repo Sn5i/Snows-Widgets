@@ -39,7 +39,10 @@ if ($ObsDir) {
         }
     }
     Copy-Item (Join-Path $ObsDir "data\libobs") (New-Item -ItemType Directory -Force (Join-Path $obs "data")) -Recurse -Force
-    New-Item -ItemType Directory -Force (Join-Path $obs "obs-plugins\64bit") | Out-Null
+    # The helpers add this folder to their DLL search path and fail if it is missing. The installer
+    # drops empty folders, so keep a file in it.
+    $plugins = New-Item -ItemType Directory -Force (Join-Path $obs "obs-plugins\64bit")
+    Set-Content (Join-Path $plugins "README.txt") "This folder must exist: the clipping helpers add it to their DLL search path. It is intentionally empty (no third-party OBS plugins are bundled)."
     Write-Host "staged trimmed OBS runtime from $ObsDir"
 }
 
