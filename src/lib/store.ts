@@ -55,7 +55,7 @@ export function useAppState(): AppState | null {
   const desktop = new URLSearchParams(location.search).get("view");
   const windowsTheme =
     state?.settings.appbarTheme === "windows" &&
-    state.settings.dock &&
+    state.settings.barMode === "snowbar" &&
     (desktop === "popup" || desktop === "companion");
   useEffect(() => {
     const root = document.documentElement;

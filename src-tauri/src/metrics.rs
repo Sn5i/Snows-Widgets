@@ -94,12 +94,11 @@ pub fn start(app: AppHandle) {
                 (
                     m.is_some(),
                     has_ram,
-                    if s.settings.dock {
-                        "appbar"
-                    } else if s.settings.undocked_mode == "hidden" {
-                        "hidden"
-                    } else {
-                        "floating"
+                    match s.settings.bar() {
+                        crate::state::BarMode::Taskbar => "taskbar",
+                        crate::state::BarMode::Snowbar => "appbar",
+                        crate::state::BarMode::Floating => "floating",
+                        crate::state::BarMode::Hidden => "hidden",
                     },
                     port,
                 )
@@ -111,10 +110,14 @@ pub fn start(app: AppHandle) {
             };
             let visible = display == "appbar"
                 || (display == "floating" && surface_visible("floating"))
+                || (display == "taskbar"
+                    && (surface_visible("tb-left") || surface_visible("tb-right")))
                 || surface_visible("hub");
             if !has_metrics {
                 HISTORY.lock().unwrap().clear();
             }
+            // v0.9 Game mode: a fullscreen game hid the bar, so stop sampling until it ends.
+            let visible = visible && !crate::app::game_paused("metrics");
             if !(visible && (has_metrics || has_ram)) {
                 if !has_metrics && !has_ram {
                     *LAST.lock().unwrap() = None;
@@ -127,10 +130,9 @@ pub fn start(app: AppHandle) {
             sys.refresh_memory();
             let details_open = surface_visible("popup")
                 || surface_visible("hub")
-                || app
-                    .webview_windows()
-                    .iter()
-                    .any(|(label, w)| label.starts_with("companion") && w.is_visible().unwrap_or(false));
+                || app.webview_windows().iter().any(|(label, w)| {
+                    label.starts_with("companion") && w.is_visible().unwrap_or(false)
+                });
             let scan = details_open || tick.is_multiple_of(8);
             if scan {
                 sys.refresh_processes(ProcessesToUpdate::All, true);

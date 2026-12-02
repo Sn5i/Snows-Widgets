@@ -2,7 +2,7 @@
 
 use crate::app::{emit_changed, EXITING};
 use crate::popup::hide_popup;
-use crate::state::{save_now, AppState, Settings, Store};
+use crate::state::{save_now, zones_wanted, AppState, BarMode, Settings, Store};
 use crate::TrayHandles;
 use crate::{appbar, floating, sounds};
 use std::sync::atomic::Ordering;
@@ -23,9 +23,7 @@ pub(crate) fn apply_settings(app: &AppHandle, mut new: Settings) {
     if !matches!(new.appbar_alignment.as_str(), "left" | "center" | "right") {
         new.appbar_alignment = "center".into();
     }
-    if new.undocked_mode != "hidden" {
-        new.undocked_mode = "floating".into();
-    }
+    crate::state::normalise_bar_mode(&mut new);
     if !matches!(
         new.floating_edge.as_str(),
         "top" | "bottom" | "left" | "right"
@@ -88,12 +86,12 @@ pub(crate) fn apply_settings(app: &AppHandle, mut new: Settings) {
         s.settings = new.clone();
         old
     };
+    let switching = old.bar_mode != new.bar_mode;
     save_now(app);
     if let Some(h) = app.try_state::<TrayHandles>() {
         let _ = h.lock.set_checked(new.locked);
     }
-    if old.dock != new.dock
-        || old.undocked_mode != new.undocked_mode
+    if old.bar_mode != new.bar_mode
         || old.floating_monitor != new.floating_monitor
         || old.floating_edge != new.floating_edge
         || old.floating_alignment != new.floating_alignment
@@ -105,6 +103,10 @@ pub(crate) fn apply_settings(app: &AppHandle, mut new: Settings) {
     {
         hide_popup(app);
     }
+    if switching {
+        // A new bar starts with its own fullscreen state; don't carry the old bar's Game mode.
+        crate::app::set_game_mode(app, false);
+    }
     if old.shortcuts != new.shortcuts {
         crate::hotkeys::register_hotkeys(app);
     }
@@ -113,14 +115,43 @@ pub(crate) fn apply_settings(app: &AppHandle, mut new: Settings) {
 }
 pub(crate) fn request_dock(app: &AppHandle) {
     let mut s = app.state::<Store>().state.lock().unwrap().settings.clone();
-    s.dock = true;
+    // "Pin to Taskbar": back to the widgets' home in the taskbar, unless the Snow bar is in use.
+    if s.bar() != BarMode::Snowbar {
+        s.bar_mode = "taskbar".into();
+    }
     apply_settings(app, s);
 }
 // Legacy UI Automation script is no longer started; retained for old source compatibility.
 pub(crate) fn dock_all(app: &AppHandle) {
     let a = app.clone();
-    let _ = app.run_on_main_thread(move || sync_layout(&a));
+    on_main_later(app, move || sync_layout(&a));
 }
+
+/// Run `f` on the main thread *after* the current call returns. `run_on_main_thread` runs `f`
+/// at once when called from the main thread (e.g. inside a command); building a window there
+/// waits on Windows messages, lets a second layout pass start building the same window, and
+/// the app freezes (v0.9 bug: switching to Floating / back to the taskbar). Posting from a
+/// short-lived thread always queues it behind the current call.
+pub(crate) fn on_main_later(app: &AppHandle, f: impl FnOnce() + Send + 'static) {
+    let a = app.clone();
+    std::thread::spawn(move || {
+        let _ = a.run_on_main_thread(f);
+    });
+}
+
+/// Guards window creation against a second build starting while the first is still running.
+pub(crate) struct Building(&'static std::sync::atomic::AtomicBool);
+impl Building {
+    pub(crate) fn start(flag: &'static std::sync::atomic::AtomicBool) -> Option<Self> {
+        (!flag.swap(true, Ordering::SeqCst)).then_some(Self(flag))
+    }
+}
+impl Drop for Building {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::SeqCst);
+    }
+}
+static FLOATING_BUILDING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 // Floating bar uses a separate HWND, never registered with the Windows shell.
 pub(crate) fn sync_layout(app: &AppHandle) {
     let mut state = app.state::<Store>().state.lock().unwrap().clone();
@@ -129,12 +160,15 @@ pub(crate) fn sync_layout(app: &AppHandle) {
     }
     sounds::configure(&state.settings);
     state.widgets.retain(|w| w.enabled);
+    let snowbar = state.settings.bar() == BarMode::Snowbar && !state.widgets.is_empty();
     #[cfg(windows)]
     appbar::configure(
-        state.settings.dock && !state.widgets.is_empty(),
+        snowbar,
         state.settings.appbar_height as i32,
         state.settings.hide_in_fullscreen,
     );
+    #[cfg(windows)]
+    crate::taskbar_host::configure(app, zones_wanted(&state.settings, state.widgets.len()));
     for (label, w) in app.webview_windows() {
         if label.starts_with("widget-") {
             let _ = w.hide();
@@ -142,7 +176,7 @@ pub(crate) fn sync_layout(app: &AppHandle) {
         }
     }
     // Explicitly hide the disabled HWND, not just its React contents.
-    if !state.settings.dock || state.widgets.is_empty() {
+    if !snowbar {
         if let Some(w) = app.get_webview_window("appbar") {
             #[cfg(windows)]
             if let Ok(h) = w.hwnd() {
@@ -166,6 +200,9 @@ pub(crate) fn create_floating(app: &AppHandle) {
     if app.get_webview_window("floating").is_some() {
         return;
     }
+    let Some(_building) = Building::start(&FLOATING_BUILDING) else {
+        return; // already being built further up this call stack
+    };
     let built = tauri::WebviewWindowBuilder::new(
         app,
         "floating",
@@ -199,12 +236,12 @@ pub(crate) fn sync_floating(app: &AppHandle, state: &AppState) {
     enabled_state.widgets.retain(|w| w.enabled);
     let state = &enabled_state;
     let settings = &state.settings;
-    let wanted = !(settings.dock || settings.undocked_mode == "hidden" || state.widgets.is_empty());
+    let wanted = settings.bar() == BarMode::Floating && !state.widgets.is_empty();
     let Some(w) = app.get_webview_window("floating") else {
         if wanted {
             // Build it on the main thread (never inside a command), then lay it out.
             let a = app.clone();
-            let _ = app.run_on_main_thread(move || {
+            on_main_later(app, move || {
                 create_floating(&a);
                 let s = a.state::<Store>().state.lock().unwrap().clone();
                 if a.get_webview_window("floating").is_some() {

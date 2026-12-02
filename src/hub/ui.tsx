@@ -1,5 +1,6 @@
 // Small building blocks shared by every Home page screen, so all pages look the same.
 import type { ReactNode } from "react";
+import { SnowSwitch } from "../ui";
 
 export function Toggle({
   checked,
@@ -12,23 +13,8 @@ export function Toggle({
   disabled?: boolean;
   label?: string;
 }) {
-  return (
-    <button
-      role="switch"
-      disabled={disabled}
-      type="button"
-      aria-checked={checked}
-      aria-label={label}
-      onClick={() => onChange(!checked)}
-      className={`relative h-6 w-11 shrink-0 rounded-full transition ${checked ? "bg-violet-600" : "bg-zinc-700"}`}
-    >
-      <span
-        className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all ${
-          checked ? "left-[22px]" : "left-0.5"
-        }`}
-      />
-    </button>
-  );
+  // v0.9: the Snow switch (snowflake knob, blue when on).
+  return <SnowSwitch checked={checked} onChange={onChange} disabled={disabled} label={label ?? ""} />;
 }
 
 /** One setting: title and hint on the left, the control on the right. */

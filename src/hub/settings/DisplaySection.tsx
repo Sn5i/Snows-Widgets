@@ -3,6 +3,57 @@ import { message } from "@tauri-apps/plugin-dialog";
 import { api } from "../../lib/api";
 import type { Layer, Settings } from "../../lib/types";
 import { PageCard, Row, Toggle } from "../ui";
+import { useAppState } from "../../lib/store";
+
+const BAR_MODES: { value: Settings["barMode"]; title: string; hint: string }[] = [
+  {
+    value: "taskbar",
+    title: "In the Windows taskbar",
+    hint: "Widgets sit in the taskbar's free space. New in 0.9.",
+  },
+  { value: "snowbar", title: "Snow bar", hint: "The 0.8 bar, in its own strip above the taskbar." },
+  { value: "floating", title: "Floating bar", hint: "A bar on top of everything, on any screen edge." },
+  { value: "hidden", title: "Hidden", hint: "No bar. Open widgets from the tray or Home." },
+];
+
+/** Taskbar mode: pick which side of the taskbar each widget sits on. */
+function WidgetSides() {
+  const state = useAppState();
+  const widgets = state?.widgets.filter((w) => w.enabled) ?? [];
+  if (!widgets.length) return null;
+  return (
+    <Row
+      title="Widget sides"
+      hint="Left: the free space left of your apps. Right: the space before the clock."
+    >
+      <div className="flex w-full flex-col gap-1">
+        {widgets.map((w) => {
+          const side = w.dockZone === "left" ? "left" : "right";
+          return (
+            <div key={w.id} className="flex items-center justify-between gap-3">
+              <span className="truncate text-sm" data-no-translate>
+                {w.name}
+              </span>
+              <span className="flex gap-1">
+                {(["left", "right"] as const).map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    className="snow-button px-3 py-1 text-xs"
+                    aria-pressed={side === s}
+                    onClick={() => void api.setWidgetSide(w.id, s).catch(() => {})}
+                  >
+                    {s === "left" ? "Left" : "Right"}
+                  </button>
+                ))}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </Row>
+  );
+}
 
 /** Monitors for the Floating Bar display picker; polled only while this section is on screen. */
 function useFloatingMonitors() {
@@ -34,41 +85,46 @@ export default function DisplaySection({ settings }: { settings: Settings }) {
   const monitors = useFloatingMonitors();
   const [switching, setSwitching] = useState(false);
   const set = (patch: Partial<Settings>) => api.setSettings({ ...settings, ...patch });
-  const floating = !settings.dock && settings.undockedMode === "floating";
+  const floating = settings.barMode === "floating";
   const verticalFloating =
-    !settings.dock && (settings.floatingEdge === "left" || settings.floatingEdge === "right");
-  const barShown = settings.dock || settings.undockedMode === "floating";
+    floating && (settings.floatingEdge === "left" || settings.floatingEdge === "right");
+  const barShown = settings.barMode === "snowbar" || floating;
   const spacingMax = verticalFloating ? 12 : 40;
   const paddingMax = verticalFloating ? 16 : 400;
 
   return (
-    <PageCard id="settings-display" title="Bar & display">
-      <Row
-        title="Where widgets show"
-        hint="On the taskbar keeps windows from covering the bar. The floating bar sits on top of everything."
-      >
-        <select
-          aria-label="Where widgets show"
-          disabled={switching}
-          className="snow-select"
-          value={settings.dock ? "appbar" : settings.undockedMode}
-          onChange={async (e) => {
-            const v = e.target.value;
-            setSwitching(true);
-            try {
-              await set({ dock: v === "appbar", undockedMode: v === "hidden" ? "hidden" : "floating" });
-            } catch (err) {
-              await message(String(err), { kind: "error" });
-            } finally {
-              setSwitching(false);
-            }
-          }}
-        >
-          <option value="appbar">On the taskbar</option>
-          <option value="floating">Floating bar</option>
-          <option value="hidden">Hidden</option>
-        </select>
-      </Row>
+    <PageCard id="settings-display" title="Bar">
+      <div role="radiogroup" aria-label="Where widgets show" className="flex flex-col gap-2 py-2">
+        {BAR_MODES.map((m) => (
+          <label
+            key={m.value}
+            className={`snow-card flex cursor-pointer items-start gap-3 p-3 ${switching ? "opacity-60" : ""}`}
+          >
+            <input
+              type="radio"
+              name="bar-mode"
+              className="mt-1 accent-[#4fb3ff]"
+              disabled={switching}
+              checked={settings.barMode === m.value}
+              onChange={async () => {
+                setSwitching(true);
+                try {
+                  await set({ barMode: m.value });
+                } catch (err) {
+                  await message(String(err), { kind: "error" });
+                } finally {
+                  setSwitching(false);
+                }
+              }}
+            />
+            <span>
+              <span className="block text-sm font-semibold">{m.title}</span>
+              <span className="block text-xs opacity-70">{m.hint}</span>
+            </span>
+          </label>
+        ))}
+      </div>
+      {settings.barMode === "taskbar" && <WidgetSides />}
       {floating && (
         <>
           <Row title="Display" hint="If disconnected, the primary display is used.">
@@ -154,12 +210,12 @@ export default function DisplaySection({ settings }: { settings: Settings }) {
           </Row>
         </>
       )}
-      {!settings.dock && settings.undockedMode === "hidden" && (
+      {settings.barMode === "hidden" && (
         <p className="py-3 text-xs opacity-70">
           Desktop widgets are hidden. The tray, clipping hotkey and Twitch notifications remain independent.
         </p>
       )}
-      {settings.dock && (
+      {settings.barMode === "snowbar" && (
         <>
           <Row
             title="Bar colors"

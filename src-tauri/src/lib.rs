@@ -27,13 +27,17 @@ mod shell;
 mod sounds;
 mod state;
 mod streamerbot;
+mod taskbar_fit;
+#[cfg(windows)]
+mod taskbar_host;
+mod taskbar_scan;
+#[cfg(windows)]
+mod theme_watch;
 mod trim;
 #[cfg(windows)]
 mod twitch;
 mod update_reminder;
 mod updates;
-#[cfg(windows)]
-mod theme_watch;
 mod webview_memory;
 #[cfg(windows)]
 mod widget_extras;
@@ -166,9 +170,19 @@ pub fn run() {
             crate::commands::settings::set_autostart,
             crate::popup::open_popup,
             crate::popup::close_popup,
+            crate::popup::popup_hold,
+            #[cfg(windows)]
+            crate::taskbar_host::taskbar_set_widths,
+            #[cfg(windows)]
+            crate::taskbar_host::taskbar_log,
+            #[cfg(windows)]
+            crate::taskbar_host::taskbar_fit,
+            #[cfg(windows)]
+            crate::taskbar_host::taskbar_look,
             crate::popup::popup_request_close,
             crate::popup::popup_close_if_away,
             crate::commands::widgets::dock_now,
+            crate::commands::widgets::set_widget_side,
             crate::commands::widgets::edit_widget,
             crate::commands::widgets::show_hub_window,
             crate::commands::launch::launch,
@@ -378,6 +392,8 @@ pub fn run() {
             #[cfg(windows)]
             appbar::install(&handle).map_err(std::io::Error::other)?;
             #[cfg(windows)]
+            crate::taskbar_host::install(&handle);
+            #[cfg(windows)]
             if let Err(e) = companion::install(&handle) {
                 appbar::layout_note(&handle, &format!("COMPANION install failed: {e}"));
             }
@@ -390,8 +406,7 @@ pub fn run() {
                     let enabled = {
                         let store = monitor_app.state::<Store>();
                         let s = store.state.lock().unwrap();
-                        !s.settings.dock
-                            && s.settings.undocked_mode == "floating"
+                        s.settings.bar() == crate::state::BarMode::Floating
                             && s.widgets.iter().any(|w| w.enabled)
                     };
                     if enabled && !pending.swap(true, Ordering::AcqRel) {
@@ -441,6 +456,7 @@ pub fn run() {
                     widget_extras::shutdown();
                     companion::shutdown();
                     appbar::shutdown();
+                    crate::taskbar_host::shutdown();
                 }
                 capture::replay_stop();
             }

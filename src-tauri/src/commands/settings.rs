@@ -256,7 +256,9 @@ pub(crate) async fn twitch_chat_command(room_id: String, text: String) -> Result
 
 /// Emotes the signed-in user can use (subscriptions...): [name, url, channel].
 #[tauri::command]
-pub(crate) async fn twitch_user_emotes(room_id: String) -> Result<Vec<(String, String, String)>, String> {
+pub(crate) async fn twitch_user_emotes(
+    room_id: String,
+) -> Result<Vec<(String, String, String)>, String> {
     tauri::async_runtime::spawn_blocking(move || crate::twitch::user_emotes(&room_id))
         .await
         .map_err(|e| e.to_string())?

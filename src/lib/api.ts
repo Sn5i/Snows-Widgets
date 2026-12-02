@@ -81,6 +81,8 @@ export const api = {
       rename,
       activate,
       anchor: r ? [r.x, r.y, r.width, r.height] : null,
+      // v0.9: which taskbar zone the widget is in (null outside the taskbar)
+      zone: new URLSearchParams(location.search).get("zone"),
     });
   },
   setWidgetEnabled: (id: string, enabled: boolean) => invoke<void>("set_widget_enabled", { id, enabled }),
@@ -90,6 +92,15 @@ export const api = {
   closePopup: () => invoke<void>("close_popup"),
   popupRequestClose: () => invoke<void>("popup_request_close"),
   popupCloseIfAway: () => invoke<void>("popup_close_if_away"),
+  /** Snow's Chat: keep the popup open while the message box has unsent text. */
+  popupHold: (hold: boolean) => invoke<void>("popup_hold", { hold }),
+  /** v0.9 taskbar zones: every chip's CSS width and the display scale. */
+  taskbarSetWidths: (items: [string, number][], dpr: number) =>
+    invoke<void>("taskbar_set_widths", { items, dpr }),
+  taskbarLog: (msg: string) => invoke<void>("taskbar_log", { msg }),
+  taskbarFit: (zone: string) => invoke<[string[], string[]]>("taskbar_fit", { zone }),
+  taskbarLook: () => invoke<{ light: boolean; transparent: boolean }>("taskbar_look"),
+  setWidgetSide: (id: string, side: "left" | "right") => invoke<void>("set_widget_side", { id, side }),
 
   dockNow: () => invoke<void>("dock_now"),
   editWidget: (id: string, intent?: string) => invoke<void>("edit_widget", { id, intent }),
@@ -156,12 +167,13 @@ export const api = {
   chatSetOnTop: (on: boolean) => invoke<void>("chat_set_on_top", { on }),
   /** Twitch login for chat; rejects "not-connected" when signed out. */
   twitchChatAuth: () =>
-    invoke<{ login: string; token: string; canType: boolean; canMod: boolean; full: boolean }>("twitch_chat_auth"),
+    invoke<{ login: string; token: string; canType: boolean; canMod: boolean; full: boolean }>(
+      "twitch_chat_auth",
+    ),
   /** Snow's Chat mod tools (Twitch checks you are a mod of that channel). */
   twitchChatCommand: (roomId: string, text: string) =>
     invoke<string>("twitch_chat_command", { roomId, text }),
-  twitchUserEmotes: (roomId: string) =>
-    invoke<[string, string, string][]>("twitch_user_emotes", { roomId }),
+  twitchUserEmotes: (roomId: string) => invoke<[string, string, string][]>("twitch_user_emotes", { roomId }),
   twitchModAction: (
     action: "delete" | "timeout" | "ban" | "unban",
     roomId: string,

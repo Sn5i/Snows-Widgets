@@ -81,11 +81,7 @@ function OpenChat({
       {config.recent.length > 0 && (
         <div className="flex flex-wrap gap-1">
           {config.recent.map((c) => (
-            <button
-              key={c}
-              className="rounded-md bg-snow-ink/10 px-2 py-1 hover:bg-snow-ink/20"
-              onClick={() => open(c)}
-            >
+            <button key={c} className="snow-button snow-button-sm" onClick={() => open(c)}>
               {c}
             </button>
           ))}

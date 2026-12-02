@@ -9,6 +9,8 @@
     "widget-*",
     "companion-*",
     "floating",
+    "tb-left",
+    "tb-right",
     "chat"
   ],
   "permissions": [

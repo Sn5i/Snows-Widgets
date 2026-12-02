@@ -791,7 +791,12 @@ pub fn chat_command(room_id: &str, text: &str) -> Result<String, String> {
         user_id_of(name, &access)
     };
     let settings = |body: Value, done: &str| -> Result<String, String> {
-        helix_send("PATCH", &format!("chat/settings?{base}"), &access, Some(body))?;
+        helix_send(
+            "PATCH",
+            &format!("chat/settings?{base}"),
+            &access,
+            Some(body),
+        )?;
         Ok(done.to_string())
     };
     match cmd.as_str() {
@@ -801,13 +806,20 @@ pub fn chat_command(room_id: &str, text: &str) -> Result<String, String> {
             if !rest(1).is_empty() {
                 data["reason"] = Value::String(rest(1));
             }
-            helix_send("POST", &format!("moderation/bans?{base}"), &access, Some(serde_json::json!({ "data": data })))?;
+            helix_send(
+                "POST",
+                &format!("moderation/bans?{base}"),
+                &access,
+                Some(serde_json::json!({ "data": data })),
+            )?;
             Ok(format!("{name} was banned"))
         }
         "timeout" => {
             let (id, name) = target()?;
             let secs = match args.get(1) {
-                Some(d) => duration_secs(d).ok_or(format!("\"{d}\" is not a time (try 600, 10m, 1h)"))?,
+                Some(d) => {
+                    duration_secs(d).ok_or(format!("\"{d}\" is not a time (try 600, 10m, 1h)"))?
+                }
                 None => 600,
             }
             .clamp(1, 1_209_600);
@@ -815,12 +827,22 @@ pub fn chat_command(room_id: &str, text: &str) -> Result<String, String> {
             if !rest(2).is_empty() {
                 data["reason"] = Value::String(rest(2));
             }
-            helix_send("POST", &format!("moderation/bans?{base}"), &access, Some(serde_json::json!({ "data": data })))?;
+            helix_send(
+                "POST",
+                &format!("moderation/bans?{base}"),
+                &access,
+                Some(serde_json::json!({ "data": data })),
+            )?;
             Ok(format!("{name} was timed out for {secs} s"))
         }
         "unban" | "untimeout" => {
             let (id, name) = target()?;
-            helix_send("DELETE", &format!("moderation/bans?{base}&user_id={id}"), &access, None)?;
+            helix_send(
+                "DELETE",
+                &format!("moderation/bans?{base}&user_id={id}"),
+                &access,
+                None,
+            )?;
             Ok(format!("{name} can chat again"))
         }
         "clear" => {
@@ -830,36 +852,71 @@ pub fn chat_command(room_id: &str, text: &str) -> Result<String, String> {
         "delete" => {
             let id = args
                 .first()
-                .filter(|m| m.len() <= 64 && m.chars().all(|c| c.is_ascii_alphanumeric() || c == '-'))
+                .filter(|m| {
+                    m.len() <= 64 && m.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
+                })
                 .ok_or("Usage: /delete <message id> (or hover a message and click Del)")?;
-            helix_send("DELETE", &format!("moderation/chat?{base}&message_id={id}"), &access, None)?;
+            helix_send(
+                "DELETE",
+                &format!("moderation/chat?{base}&message_id={id}"),
+                &access,
+                None,
+            )?;
             Ok("Message deleted".into())
         }
         "slow" => {
-            let secs = args.first().and_then(|d| duration_secs(d)).unwrap_or(30).clamp(3, 120);
-            settings(serde_json::json!({ "slow_mode": true, "slow_mode_wait_time": secs }), &format!("Slow mode on ({secs} s)"))
+            let secs = args
+                .first()
+                .and_then(|d| duration_secs(d))
+                .unwrap_or(30)
+                .clamp(3, 120);
+            settings(
+                serde_json::json!({ "slow_mode": true, "slow_mode_wait_time": secs }),
+                &format!("Slow mode on ({secs} s)"),
+            )
         }
         "slowoff" => settings(serde_json::json!({ "slow_mode": false }), "Slow mode off"),
         "followers" => {
             // "/followers 10" = 10 minutes (like Twitch); "/followers 1h" works too.
             let mins = match args.first() {
                 Some(d) if d.chars().all(|c| c.is_ascii_digit()) => d.parse().unwrap_or(0),
-                Some(d) => duration_secs(d).ok_or(format!("\"{d}\" is not a time (try 10, 30m, 1d)"))? / 60,
+                Some(d) => {
+                    duration_secs(d).ok_or(format!("\"{d}\" is not a time (try 10, 30m, 1d)"))? / 60
+                }
                 None => 0,
             };
             let mins = mins.min(129_600);
             settings(
                 serde_json::json!({ "follower_mode": true, "follower_mode_duration": mins }),
-                &if mins == 0 { "Followers-only on".to_string() } else { format!("Followers-only on ({mins} min)") },
+                &if mins == 0 {
+                    "Followers-only on".to_string()
+                } else {
+                    format!("Followers-only on ({mins} min)")
+                },
             )
         }
-        "followersoff" => settings(serde_json::json!({ "follower_mode": false }), "Followers-only off"),
-        "subscribers" | "subs" => settings(serde_json::json!({ "subscriber_mode": true }), "Sub-only on"),
-        "subscribersoff" | "subsoff" => settings(serde_json::json!({ "subscriber_mode": false }), "Sub-only off"),
+        "followersoff" => settings(
+            serde_json::json!({ "follower_mode": false }),
+            "Followers-only off",
+        ),
+        "subscribers" | "subs" => settings(
+            serde_json::json!({ "subscriber_mode": true }),
+            "Sub-only on",
+        ),
+        "subscribersoff" | "subsoff" => settings(
+            serde_json::json!({ "subscriber_mode": false }),
+            "Sub-only off",
+        ),
         "emoteonly" => settings(serde_json::json!({ "emote_mode": true }), "Emote-only on"),
         "emoteonlyoff" => settings(serde_json::json!({ "emote_mode": false }), "Emote-only off"),
-        "uniquechat" | "r9kbeta" => settings(serde_json::json!({ "unique_chat_mode": true }), "Unique chat on"),
-        "uniquechatoff" | "r9kbetaoff" => settings(serde_json::json!({ "unique_chat_mode": false }), "Unique chat off"),
+        "uniquechat" | "r9kbeta" => settings(
+            serde_json::json!({ "unique_chat_mode": true }),
+            "Unique chat on",
+        ),
+        "uniquechatoff" | "r9kbetaoff" => settings(
+            serde_json::json!({ "unique_chat_mode": false }),
+            "Unique chat off",
+        ),
         "announce" | "announceblue" | "announcegreen" | "announceorange" | "announcepurple" => {
             let msg = rest(0);
             if msg.is_empty() {
@@ -878,14 +935,32 @@ pub fn chat_command(room_id: &str, text: &str) -> Result<String, String> {
         "mod" | "unmod" => {
             let (id, name) = target()?;
             let method = if cmd == "mod" { "POST" } else { "DELETE" };
-            helix_send(method, &format!("moderation/moderators?broadcaster_id={room_id}&user_id={id}"), &access, None)?;
-            Ok(if cmd == "mod" { format!("{name} is now a mod") } else { format!("{name} is no longer a mod") })
+            helix_send(
+                method,
+                &format!("moderation/moderators?broadcaster_id={room_id}&user_id={id}"),
+                &access,
+                None,
+            )?;
+            Ok(if cmd == "mod" {
+                format!("{name} is now a mod")
+            } else {
+                format!("{name} is no longer a mod")
+            })
         }
         "vip" | "unvip" => {
             let (id, name) = target()?;
             let method = if cmd == "vip" { "POST" } else { "DELETE" };
-            helix_send(method, &format!("channels/vips?broadcaster_id={room_id}&user_id={id}"), &access, None)?;
-            Ok(if cmd == "vip" { format!("{name} is now a VIP") } else { format!("{name} is no longer a VIP") })
+            helix_send(
+                method,
+                &format!("channels/vips?broadcaster_id={room_id}&user_id={id}"),
+                &access,
+                None,
+            )?;
+            Ok(if cmd == "vip" {
+                format!("{name} is now a VIP")
+            } else {
+                format!("{name} is no longer a VIP")
+            })
         }
         "shoutout" | "so" => {
             let (id, name) = target()?;
@@ -899,15 +974,27 @@ pub fn chat_command(room_id: &str, text: &str) -> Result<String, String> {
         }
         "raid" => {
             let (id, name) = target()?;
-            helix_send("POST", &format!("raids?from_broadcaster_id={room_id}&to_broadcaster_id={id}"), &access, None)?;
+            helix_send(
+                "POST",
+                &format!("raids?from_broadcaster_id={room_id}&to_broadcaster_id={id}"),
+                &access,
+                None,
+            )?;
             Ok(format!("Raid to {name} started"))
         }
         "unraid" => {
-            helix_send("DELETE", &format!("raids?broadcaster_id={room_id}"), &access, None)?;
+            helix_send(
+                "DELETE",
+                &format!("raids?broadcaster_id={room_id}"),
+                &access,
+                None,
+            )?;
             Ok("Raid cancelled".into())
         }
         "" => Err("Type a command after /".into()),
-        other => Err(format!("Snow's Widgets doesn't know /{other} yet. Type /help for the list.")),
+        other => Err(format!(
+            "Snow's Widgets doesn't know /{other} yet. Type /help for the list."
+        )),
     }
 }
 
@@ -917,10 +1004,21 @@ pub fn user_emotes(room_id: &str) -> Result<Vec<(String, String, String)>, Strin
     let (me_id, access) = me()?;
     let mut out = Vec::new();
     let mut cursor = String::new();
-    let channel = if digits(room_id) { format!("&broadcaster_id={room_id}") } else { String::new() };
+    let channel = if digits(room_id) {
+        format!("&broadcaster_id={room_id}")
+    } else {
+        String::new()
+    };
     for _ in 0..10 {
-        let after = if cursor.is_empty() { String::new() } else { format!("&after={cursor}") };
-        let v = match helix(&format!("chat/emotes/user?user_id={me_id}{channel}{after}"), &access) {
+        let after = if cursor.is_empty() {
+            String::new()
+        } else {
+            format!("&after={cursor}")
+        };
+        let v = match helix(
+            &format!("chat/emotes/user?user_id={me_id}{channel}{after}"),
+            &access,
+        ) {
             Ok(v) => v,
             Err(e) if out.is_empty() => return Err(e),
             Err(_) => break,
@@ -943,7 +1041,10 @@ pub fn user_emotes(room_id: &str) -> Result<Vec<(String, String, String)>, Strin
             };
             out.push((name.to_string(), url, owner));
         }
-        cursor = v["pagination"]["cursor"].as_str().unwrap_or_default().to_string();
+        cursor = v["pagination"]["cursor"]
+            .as_str()
+            .unwrap_or_default()
+            .to_string();
         if cursor.is_empty() {
             break;
         }
@@ -971,7 +1072,11 @@ pub fn user_emotes(room_id: &str) -> Result<Vec<(String, String, String)>, Strin
         .into_iter()
         .map(|(n, u, o)| {
             let owner = names.get(&o).cloned().unwrap_or_else(|| {
-                if digits(&o) { "Twitch".to_string() } else { o }
+                if digits(&o) {
+                    "Twitch".to_string()
+                } else {
+                    o
+                }
             });
             (n, u, owner)
         })

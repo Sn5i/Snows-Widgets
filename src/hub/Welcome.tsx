@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import packageInfo from "../../package.json";
 import { api } from "../lib/api";
-import { THEME_OPTIONS, type ThemeChoice } from "../lib/theme";
 import type { Settings } from "../lib/types";
 import TwitchAccountField from "../widgets/twitch/TwitchAccountField";
 
@@ -13,7 +12,6 @@ import TwitchAccountField from "../widgets/twitch/TwitchAccountField";
 export default function Welcome({ settings }: { settings: Settings }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [step, setStep] = useState(0);
-  const [theme, setTheme] = useState<ThemeChoice>("windows");
   const [animations, setAnimations] = useState(true);
   const [dock, setDock] = useState(settings.dock);
   const [autostart, setAutostart] = useState(true);
@@ -26,12 +24,6 @@ export default function Welcome({ settings }: { settings: Settings }) {
     return () => element?.close();
   }, []);
 
-  // Preview the theme right away.
-  useEffect(() => {
-    void api.setSettings({ ...settings, theme }).catch(() => {});
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [theme]);
-
   const finish = async () => {
     setSaving(true);
     setError("");
@@ -40,9 +32,9 @@ export default function Welcome({ settings }: { settings: Settings }) {
       // A fresh install doesn't need "What's new" for the version it just installed.
       await api.setSettings({
         ...settings,
-        theme,
+        theme: "snow",
         animations,
-        dock,
+        barMode: dock ? "taskbar" : "floating",
         animationChoiceMade: true,
         lastSeenVersion: packageInfo.version,
       });
@@ -57,26 +49,8 @@ export default function Welcome({ settings }: { settings: Settings }) {
       <h2 id="snow-welcome-title" className="snow-display text-xl">
         Welcome to Snow&apos;s Widgets
       </h2>
-      <p>Widgets live on your taskbar: folders, clipping, Twitch, RAM and more. First, pick a look.</p>
-      <div className="grid gap-2">
-        {THEME_OPTIONS.filter((o) => o.value !== "background").map((o) => (
-          <label
-            key={o.value}
-            className={`flex cursor-pointer items-start gap-2 rounded-lg p-2 ${theme === o.value ? "bg-snow-ink/15" : "hover:bg-snow-ink/5"}`}
-          >
-            <input
-              type="radio"
-              name="welcome-theme"
-              checked={theme === o.value}
-              onChange={() => setTheme(o.value)}
-            />
-            <span>
-              <span className="text-sm font-medium">{o.label}</span>
-              <span className="snow-hint block">{o.hint}</span>
-            </span>
-          </label>
-        ))}
-      </div>
+      <p>Widgets live right inside your Windows taskbar: folders, clipping, Twitch, RAM and more.</p>
+      <p className="snow-hint">The Snow look is dark or light, the same as Windows.</p>
     </>,
     <>
       <h2 id="snow-welcome-title" className="snow-display text-xl">
@@ -86,7 +60,7 @@ export default function Welcome({ settings }: { settings: Settings }) {
         <label className="flex items-start gap-2">
           <input type="checkbox" checked={dock} onChange={(e) => setDock(e.target.checked)} />
           <span>
-            Dock widgets on the taskbar
+            Put widgets in the Windows taskbar
             <span className="snow-hint block">Off: they float in a bar at the edge of the screen.</span>
           </span>
         </label>

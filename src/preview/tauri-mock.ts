@@ -42,6 +42,9 @@ const state: any = {
     layer: "top",
     openAllDelayMs: 200,
     // preview-bar.html shows the Floating Bar: ?edge=top|bottom|left|right&length=0..100
+    barMode:
+      query.get("bar") ??
+      (location.pathname.includes("preview-bar") && query.get("floating") !== "0" ? "floating" : "snowbar"),
     dock: !location.pathname.includes("preview-bar") || query.get("floating") === "0",
     undockedMode: "floating",
     floatingMonitor: "",
@@ -206,32 +209,32 @@ const handlers: Record<string, (args: any) => any> = {
             ["above", [398, 8, 1512, 94]],
           ],
         }
-      : ({
-    screen: [2560, 1440],
-    barTop: 1392,
-    menu: [959, 538, 1601, 1380],
-    measured: false,
-    parts: [[959, 538, 1601, 1380]],
-    panels: [
-      [591, 538, 951, 955],
-      [591, 963, 951, 1380],
-      [1609, 538, 1969, 1380],
-      [959, 370, 1601, 530],
-      [223, 538, 583, 955],
-      [223, 963, 583, 1380],
-      [1977, 538, 2337, 955],
-      [1977, 963, 2337, 1380],
-    ],
-    zones: [
-      ["long-left", [591, 538, 951, 1380]],
-      ["short-left-top", [591, 538, 951, 955]],
-      ["short-left-bottom", [591, 963, 951, 1380]],
-      ["long-right", [1609, 538, 1969, 1380]],
-      ["short-right-top", [1609, 538, 1969, 955]],
-      ["short-right-bottom", [1609, 963, 1969, 1380]],
-      ["above", [959, 370, 1601, 530]],
-    ],
-  }),
+      : {
+          screen: [2560, 1440],
+          barTop: 1392,
+          menu: [959, 538, 1601, 1380],
+          measured: false,
+          parts: [[959, 538, 1601, 1380]],
+          panels: [
+            [591, 538, 951, 955],
+            [591, 963, 951, 1380],
+            [1609, 538, 1969, 1380],
+            [959, 370, 1601, 530],
+            [223, 538, 583, 955],
+            [223, 963, 583, 1380],
+            [1977, 538, 2337, 955],
+            [1977, 963, 2337, 1380],
+          ],
+          zones: [
+            ["long-left", [591, 538, 951, 1380]],
+            ["short-left-top", [591, 538, 951, 955]],
+            ["short-left-bottom", [591, 963, 951, 1380]],
+            ["long-right", [1609, 538, 1969, 1380]],
+            ["short-right-top", [1609, 538, 1969, 955]],
+            ["short-right-bottom", [1609, 963, 1969, 1380]],
+            ["above", [959, 370, 1601, 530]],
+          ],
+        },
   move_widget: () => null,
   obs_status: () => ({
     enabled: true,

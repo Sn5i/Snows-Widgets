@@ -5,6 +5,24 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     FindWindowW, GetClassNameW, GetForegroundWindow, GetWindowRect, IsIconic, IsWindowVisible,
     SetWindowPos, HWND_TOPMOST, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
 };
+use windows_sys::Win32::UI::WindowsAndMessaging::{
+    GetWindowLongPtrW, SetWindowLongPtrW, GWLP_HWNDPARENT,
+};
+
+/// v0.9: in taskbar mode the popup is owned by the taskbar (so an auto-hide taskbar stays up
+/// while it is open); in the other modes it has no owner.
+pub fn own_by_taskbar(hwnd: isize, on: bool) {
+    unsafe {
+        let tray = if on {
+            FindWindowW(windows_sys::core::w!("Shell_TrayWnd"), std::ptr::null()) as isize
+        } else {
+            0
+        };
+        if GetWindowLongPtrW(hwnd as _, GWLP_HWNDPARENT) != tray {
+            SetWindowLongPtrW(hwnd as _, GWLP_HWNDPARENT, tray);
+        }
+    }
+}
 
 /// Re-assert "topmost" so a docked widget stays above the taskbar even after the
 /// taskbar itself was clicked (both are topmost; the last one activated wins).

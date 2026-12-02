@@ -8,6 +8,7 @@ import type { WidgetProps } from "../types";
 import Strip, { dockWidthFor, level } from "./Strip";
 import { POPUP_SIZE, MENU_SIZE } from "./layout";
 import type { MetricId, MetricsConfig } from "./types";
+import { hoverOpens, inBarWindow } from "../common/bar";
 
 /**
  * Metrics tile. Docks at the far left of the taskbar. Hover a metric to see which apps use
@@ -48,6 +49,7 @@ export default function MetricsWidget({ instance, settings }: WidgetProps<Metric
   const isOpen = useRef(false);
   isOpen.current = openId === id;
   const lastKind = useRef("");
+  const hovered = useRef<MetricId | null>(null);
   const enterTimer = useRef<number | undefined>(undefined);
   const leaveTimer = useRef<number | undefined>(undefined);
   const down = useRef<{ x: number; y: number } | null>(null);
@@ -69,21 +71,30 @@ export default function MetricsWidget({ instance, settings }: WidgetProps<Metric
     [],
   );
 
+  const openKind = (kind: string) =>
+    api
+      .openPopup(id, kind, POPUP_SIZE.w, POPUP_SIZE.h + (kind.startsWith("gpu") ? 42 : 0), false, false)
+      .catch(() => {});
+
   const onCellEnter = (kind: MetricId) => {
     window.clearTimeout(leaveTimer.current);
+    // In the taskbar a click opens the details (the tooltip shows the numbers on hover).
+    if (!hoverOpens(settingsRef.current)) {
+      hovered.current = kind;
+      return;
+    }
     if (isOpen.current && lastKind.current === kind) return;
     window.clearTimeout(enterTimer.current);
     enterTimer.current = window.setTimeout(() => {
       lastKind.current = kind;
-      api
-        .openPopup(id, kind, POPUP_SIZE.w, POPUP_SIZE.h + (kind.startsWith("gpu") ? 42 : 0), false, false)
-        .catch(() => {});
+      openKind(kind);
     }, 150);
   };
 
   const onLeave = () => {
     window.clearTimeout(enterTimer.current);
     window.clearTimeout(leaveTimer.current);
+    if (!hoverOpens(settingsRef.current)) return; // the taskbar host closes taskbar popups
     leaveTimer.current = window.setTimeout(() => {
       api.popupCloseIfAway().catch(() => {});
     }, 300);
@@ -96,8 +107,7 @@ export default function MetricsWidget({ instance, settings }: WidgetProps<Metric
       down.current = null;
       window.clearTimeout(enterTimer.current);
       api.popupRequestClose().catch(() => {});
-      if (!["appbar", "floating"].includes(getCurrentWindow().label))
-        await getCurrentWindow().startDragging();
+      if (!inBarWindow()) await getCurrentWindow().startDragging();
     }
   };
 
@@ -114,6 +124,16 @@ export default function MetricsWidget({ instance, settings }: WidgetProps<Metric
         onMouseUp={() => (down.current = null)}
         onMouseMove={onMove}
         onMouseLeave={onLeave}
+        onClick={() => {
+          if (hoverOpens(settingsRef.current)) return;
+          const kind = hovered.current ?? config.items[0];
+          if (!kind) return;
+          if (isOpen.current && lastKind.current === kind) api.popupRequestClose().catch(() => {});
+          else {
+            lastKind.current = kind;
+            openKind(kind);
+          }
+        }}
         onContextMenu={(e) => {
           e.preventDefault();
           window.clearTimeout(enterTimer.current);

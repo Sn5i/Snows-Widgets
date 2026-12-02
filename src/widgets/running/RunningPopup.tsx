@@ -153,7 +153,7 @@ export default function RunningPopup({ instance, kind, close }: PopupProps<Runni
                   className="snow-widget-row flex min-w-0 flex-1 items-center gap-2 px-2 py-2 text-left text-xs"
                 >
                   <span
-                    className={`h-2 w-2 shrink-0 rounded-full ${r.active ? "snow-active-dot bg-emerald-400" : "bg-snow-ink/20"}`}
+                    className={`h-2 w-2 shrink-0 rounded-full ${r.active ? "snow-active-dot bg-[#4fb3ff]" : "bg-snow-ink/20"}`}
                   />
                   <span className="min-w-0 flex-1 truncate">{r.title}</span>
                   <span className="opacity-65 shrink-0">

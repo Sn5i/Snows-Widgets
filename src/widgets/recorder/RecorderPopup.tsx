@@ -7,7 +7,8 @@ import StdMenu from "../common/StdMenu";
 import AudioMixer from "./AudioMixer";
 import { clipQuality, norm, recOpts, type RecorderConfig } from "./types";
 
-const button = "w-full rounded-xl px-3 py-2.5 text-left text-sm font-medium transition disabled:opacity-40";
+// v0.9: same kit as the RAM card (bevel buttons, bordered boxes, Snow blue).
+const button = "w-full justify-between text-left";
 export default function RecorderPopup({ instance, kind, close }: PopupProps<RecorderConfig>) {
   const cfg = norm(instance.config);
   const [status, setStatus] = useState<ReplayStatus | null>(null);
@@ -93,7 +94,7 @@ export default function RecorderPopup({ instance, kind, close }: PopupProps<Reco
           </div>
           <div className="flex flex-wrap gap-1">
             <button
-              className="flex-1 rounded bg-snow-ink/15 px-2 py-1.5 text-xs"
+              className={`flex-1 text-xs ${running ? "snow-button" : "snow-action"}`}
               disabled={busy || status === null}
               onClick={() =>
                 void act(
@@ -105,16 +106,13 @@ export default function RecorderPopup({ instance, kind, close }: PopupProps<Reco
               {running ? "Stop" : "Enable"}
             </button>
             <button
-              className="flex-1 rounded bg-indigo-500/30 px-2 py-1.5 text-xs disabled:opacity-40"
+              className="snow-action flex-1 text-xs"
               disabled={busy || !running || status?.saving || (status?.elapsed ?? 0) < 3}
               onClick={() => void act(() => api.saveClip(), "Clip saved")}
             >
               {status?.saving ? "Saving…" : "Save clip"}
             </button>
-            <button
-              className="flex-1 rounded bg-snow-ink/10 px-2 py-1.5 text-xs"
-              onClick={() => void folder()}
-            >
+            <button className="snow-button flex-1 text-xs" onClick={() => void folder()}>
               Clips folder
             </button>
           </div>
@@ -135,14 +133,12 @@ export default function RecorderPopup({ instance, kind, close }: PopupProps<Reco
             <div className="snow-display text-base">Clipping</div>
             <div className="text-xs opacity-65">Save the last {cfg.replaySeconds} seconds</div>
           </div>
-          <div
-            className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${running ? "bg-emerald-500/20 text-emerald-200" : "bg-snow-ink/10"}`}
-          >
+          <div className={`snow-status ${running ? "snow-status-on" : ""}`}>
             {running ? "● ACTIVE" : "OFF"}
           </div>
         </div>
         <button
-          className={`${button} ${running ? "bg-rose-500/25 hover:bg-rose-500/40" : "bg-emerald-500/25 hover:bg-emerald-500/40"}`}
+          className={`${button} ${running ? "snow-button" : "snow-action"}`}
           disabled={busy}
           onClick={() =>
             act(
@@ -151,16 +147,16 @@ export default function RecorderPopup({ instance, kind, close }: PopupProps<Reco
             )
           }
         >
-          {busy ? "Working…" : running ? "■ Stop clipping" : "▶ Enable clipping"}
+          {busy ? "Working…" : running ? "Stop clipping" : "Enable clipping"}
         </button>
         <button
-          className={`${button} bg-indigo-500/30 hover:bg-indigo-500/45`}
+          className={`${button} snow-action`}
           disabled={busy || !running || status?.saving || (status?.elapsed ?? 0) < 3}
           onClick={() => act(() => api.saveClip(), "Clip saved.")}
         >
           Save a clip <span className="float-right text-[11px] opacity-60">{cfg.clipHotkey}</span>
         </button>
-        <div className="rounded-xl bg-snow-ink/5 p-3 text-xs leading-relaxed opacity-85">
+        <div className="snow-box text-xs leading-relaxed">
           <div>Quality: {quality}</div>
           <div>
             Audio sources: {cfg.audioDevices.length} ·{" "}
@@ -168,12 +164,12 @@ export default function RecorderPopup({ instance, kind, close }: PopupProps<Reco
           </div>
           <div className="mt-1 opacity-70">Settings changes apply when clipping is restarted.</div>
         </div>
-        <div className="space-y-1.5 rounded-xl bg-snow-ink/5 p-3 text-xs">
+        <div className="snow-box space-y-1.5 text-xs">
           <div className="opacity-70">Audio in clips · works right away</div>
           <AudioMixer widgetId={instance.id} config={cfg} />
         </div>
         {running && (
-          <div className="rounded-xl bg-snow-ink/5 p-3 text-xs space-y-2">
+          <div className="snow-box space-y-2 text-xs">
             <div>
               Buffer: {Math.min(status?.elapsed ?? 0, status?.seconds ?? 0)} / {status?.seconds} s
             </div>
@@ -233,7 +229,7 @@ export default function RecorderPopup({ instance, kind, close }: PopupProps<Reco
             ))}
           </div>
         )}
-        <button className={`${button} bg-snow-ink/10 hover:bg-snow-ink/20`} onClick={folder}>
+        <button className={`${button} snow-button`} onClick={folder}>
           Open clips folder
         </button>
         {status?.error && !running && <p className="break-words text-xs text-amber-300">{status.error}</p>}

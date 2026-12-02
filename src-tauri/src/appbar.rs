@@ -336,9 +336,17 @@ impl Bar {
         let screen_h = GetSystemMetrics(SM_CYSCREEN);
         let mut t: RECT = std::mem::zeroed();
         let tray_ok = GetWindowRect(self.tray, &mut t) != 0;
-        let tray_h = if tray_ok { (t.bottom - t.top).max(1) } else { 1 };
+        let tray_h = if tray_ok {
+            (t.bottom - t.top).max(1)
+        } else {
+            1
+        };
         // How far the taskbar has slid down (0 = fully up, tray_h = hidden).
-        let offset = if tray_ok { (t.top - (screen_h - tray_h)).clamp(0, tray_h) } else { 0 };
+        let offset = if tray_ok {
+            (t.top - (screen_h - tray_h)).clamp(0, tray_h)
+        } else {
+            0
+        };
         let height = r[3] - r[1];
         // The bar travels its own height plus the taskbar's, so it leaves the screen together
         // with the taskbar.
@@ -384,7 +392,8 @@ impl Bar {
             self.applied_layer = Some(low);
         } else {
             let mut me: RECT = std::mem::zeroed();
-            if GetWindowRect(self.h, &mut me) == 0 || [me.left, me.top, me.right, me.bottom] != want {
+            if GetWindowRect(self.h, &mut me) == 0 || [me.left, me.top, me.right, me.bottom] != want
+            {
                 SetWindowPos(
                     self.h,
                     std::ptr::null_mut(),
@@ -435,6 +444,10 @@ unsafe extern "system" fn proc(
                     } else {
                         "ABN_FULLSCREENAPP leave"
                     });
+                    // v0.9 Game mode in the Snow bar too: the bar hides, live widgets pause.
+                    if b.hide {
+                        crate::app::set_game_mode(&b.app, b.full);
+                    }
                     if b.full && b.hide {
                         let a = b.app.clone();
                         let _ = b

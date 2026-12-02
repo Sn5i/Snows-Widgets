@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { SnowSpinner } from "../../ui";
 import { api } from "../../lib/api";
 import type { ScannedApp } from "../../lib/types";
 import type { FolderApp } from "./types";
@@ -94,7 +95,7 @@ export default function AppPicker({
         <div className="hub-scroll min-h-[320px] flex-1 overflow-y-auto p-3">
           {apps === null ? (
             <div className="flex h-72 flex-col items-center justify-center gap-2 text-sm text-zinc-400">
-              <div className="h-6 w-6 animate-spin rounded-full border-2 border-zinc-600 border-t-violet-500" />
+              <SnowSpinner size={24} />
               Scanning your PC for apps…
               <span className="text-xs text-zinc-500">The first scan can take 10–30 seconds.</span>
             </div>

@@ -1,8 +1,7 @@
 import React, { lazy, Suspense } from "react";
 import ReactDOM from "react-dom/client";
-import "@fontsource/pixelify-sans/400.css";
-import "@fontsource/pixelify-sans/700.css";
 import "./index.css";
+import "./ui/ui.css";
 import { api } from "./lib/api";
 
 // Each window loads only its own part of the app (the bar doesn't carry Home, Clips or the chat).
@@ -12,12 +11,14 @@ const CompanionHost = lazy(() => import("./popup/CompanionHost"));
 const PopupHost = lazy(() => import("./popup/PopupHost"));
 const AppBar = lazy(() => import("./widgets/AppBar"));
 const WidgetHost = lazy(() => import("./widgets/WidgetHost"));
+const TaskbarZone = lazy(() => import("./taskbar/TaskbarZone"));
 
 // One bundle, three kinds of windows:
 //   ?view=hub                  the settings hub
 //   ?view=widget&id=<id>       one window per widget instance (the tile itself)
 //   ?view=popup                the single shared popup (hover drawer / context menu)
 //   ?view=chat&channel=<login> Snow's Chat window
+//   ?view=taskbar&zone=left|right  v0.9: widgets inside the Windows taskbar
 const params = new URLSearchParams(window.location.search);
 const view = params.get("view");
 document.addEventListener("click", (e) => {
@@ -37,6 +38,8 @@ ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
         <ChatWindow />
       ) : view === "companion" ? (
         <CompanionHost slot={Number(params.get("slot"))} />
+      ) : view === "taskbar" ? (
+        <TaskbarZone zone={params.get("zone") === "left" ? "left" : "right"} />
       ) : view === "appbar" ? (
         <AppBar />
       ) : view === "widget" ? (

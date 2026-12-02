@@ -99,7 +99,7 @@ export default function Hub() {
       h: def.defaultSize.h,
       freeW: def.defaultSize.w,
       freeH: def.defaultSize.h,
-      dockZone: def.dock?.zone ?? "apps",
+      dockZone: def.dock?.zone ?? "right",
       config: def.defaultConfig(),
     };
     await api.createWidget(widget);

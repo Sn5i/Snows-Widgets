@@ -5,6 +5,7 @@ import { api } from "../../lib/api";
 import { glassStyle } from "../../lib/glass";
 import type { WidgetProps } from "../types";
 import type { LookConfig } from "./look";
+import { hoverOpens, inBarWindow } from "./bar";
 
 export const MENU_SIZE = { w: 224, h: 138 };
 
@@ -68,13 +69,14 @@ export default function Tile<C extends LookConfig>({
 
   const onEnter = () => {
     window.clearTimeout(leaveTimer.current);
-    if (!hover || isOpen.current || down.current) return;
+    if (!hover || !hoverOpens(settings) || isOpen.current || down.current) return;
     window.clearTimeout(enterTimer.current);
     enterTimer.current = window.setTimeout(() => open(false), 120);
   };
   const onLeave = () => {
     window.clearTimeout(enterTimer.current);
     window.clearTimeout(leaveTimer.current);
+    if (!hoverOpens(settings)) return; // the taskbar host closes taskbar popups
     leaveTimer.current = window.setTimeout(() => api.popupCloseIfAway().catch(() => {}), 300);
   };
   const onMove = async (e: React.MouseEvent) => {
@@ -84,8 +86,7 @@ export default function Tile<C extends LookConfig>({
       down.current = null;
       window.clearTimeout(enterTimer.current);
       api.popupRequestClose().catch(() => {});
-      if (!["appbar", "floating"].includes(getCurrentWindow().label))
-        await getCurrentWindow().startDragging();
+      if (!inBarWindow()) await getCurrentWindow().startDragging();
     }
   };
 
@@ -93,7 +94,7 @@ export default function Tile<C extends LookConfig>({
   return (
     <div className="h-full w-full" style={{ padding: pad }} onContextMenu={(e) => e.preventDefault()}>
       <div
-        title={title ?? instance.name}
+        title={hoverOpens(settings) ? (title ?? instance.name) : undefined}
         className={`snow-taskbar-tile flex h-full w-full cursor-default items-center justify-center ${docked ? "snow-docked" : ""} ${openId === id ? "snow-open" : ""}`}
         style={{ borderRadius: 10, ...glassStyle(config, 0, docked) }}
         onMouseDown={(e) => {

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../../lib/api";
+import { gameModeOn } from "../../lib/gameMode";
 
 export interface TwitchStats {
   loaded: boolean;
@@ -252,7 +253,10 @@ export function useTwitch(
       }
     };
     void load();
-    const timer = window.setInterval(load, 60000);
+    // v0.9 Game mode: skip the minute's poll while a fullscreen game hides the bar.
+    const timer = window.setInterval(() => {
+      if (!gameModeOn()) void load();
+    }, 60000);
     return () => {
       dead = true;
       window.clearInterval(timer);

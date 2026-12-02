@@ -1,89 +1,38 @@
 import { useEffect, useState } from "react";
 import { api } from "./api";
-import { listen } from "@tauri-apps/api/event";
-import type { Palette, Settings, WindowsAppearance } from "./types";
+import type { Palette, Settings } from "./types";
 
-/** Every app theme the user can pick in Settings > Theme. */
+/** Every app theme the user can pick in Settings > Appearance. */
 export type ThemeChoice = Settings["theme"];
 
 export const THEME_OPTIONS: { value: ThemeChoice; label: string; hint: string }[] = [
-  { value: "system", label: "Snow · System Sync", hint: "Snow pixel style, light or dark like Windows" },
-  { value: "dark", label: "Snow · Dark", hint: "Snow pixel style, dark" },
-  { value: "light", label: "Snow · Light", hint: "Snow pixel style, light" },
-  {
-    value: "windows",
-    label: "Match Windows",
-    hint: "Windows 11 look: your light/dark mode, accent color and transparency",
-  },
-  { value: "windows-dark", label: "Windows Dark", hint: "Windows 11 dark look with your accent color" },
-  { value: "windows-light", label: "Windows Light", hint: "Windows 11 light look with your accent color" },
-  { value: "background", label: "Match background", hint: "Colors taken from your background photo" },
+  { value: "snow", label: "Snow", hint: "Clean and modern; dark or light like Windows" },
+  { value: "background", label: "Match background", hint: "Colours taken from your background photo" },
 ];
 
-/** What the page actually renders with (set as data attributes on <html>). */
-interface ResolvedTheme {
-  palette: "snow-dark" | "snow-light" | "win-dark" | "win-light" | "bg-dark" | "bg-light";
-  style: "pixel" | "fluent";
-  /** Accent override (#rrggbb), or null to keep the palette's own accent. */
-  accent: string | null;
-  /** Base color of the background photo, for the Match background palettes. */
-  base: string | null;
-  /** Windows 11 Mica behind the Hub. */
-  mica: boolean;
-}
-
-const isWindowsTheme = (theme: ThemeChoice) =>
-  theme === "windows" || theme === "windows-dark" || theme === "windows-light";
-
-function resolve(
-  theme: ThemeChoice,
-  prefersLight: boolean,
-  windows: WindowsAppearance | null,
-  palette: Palette | null,
-): ResolvedTheme {
-  const windowsAccent = windows?.accent ?? null;
-  switch (theme) {
-    case "windows":
-      return {
-        palette: (windows?.appsLight ?? prefersLight) ? "win-light" : "win-dark",
-        style: "fluent",
-        accent: windowsAccent,
-        base: null,
-        mica: !!windows?.transparency,
-      };
-    case "windows-dark":
-    case "windows-light":
-      return {
-        palette: theme === "windows-dark" ? "win-dark" : "win-light",
-        style: "fluent",
-        accent: windowsAccent,
-        base: null,
-        mica: !!windows?.transparency,
-      };
-    case "background":
-      if (palette) {
-        return {
-          palette: palette.light ? "bg-light" : "bg-dark",
-          style: "pixel",
-          accent: palette.accent,
-          base: palette.base,
-          mica: false,
-        };
-      }
-      return { palette: "snow-dark", style: "pixel", accent: null, base: null, mica: false };
-    case "light":
-      return { palette: "snow-light", style: "pixel", accent: null, base: null, mica: false };
-    case "dark":
-      return { palette: "snow-dark", style: "pixel", accent: null, base: null, mica: false };
-    default:
-      return {
-        palette: prefersLight ? "snow-light" : "snow-dark",
-        style: "pixel",
-        accent: null,
-        base: null,
-        mica: false,
-      };
-  }
+/**
+ * v0.9 themes:
+ * - "snow": dark or light follows Windows' app mode; Snow blue accent, never Windows' accent.
+ * - "background": the same clean style, with colours taken from the background photo.
+ * The photo itself shows only in the app window (and the Snow bar / floating bar), never on
+ * popups, cards or the taskbar zones.
+ */
+function apply(light: boolean, palette: Palette | null) {
+  const root = document.documentElement;
+  root.dataset.palette = palette
+    ? palette.light
+      ? "bg-light"
+      : "bg-dark"
+    : light
+      ? "snow-light"
+      : "snow-dark";
+  root.dataset.style = "fluent";
+  root.dataset.material = "solid";
+  const set = (name: string, value: string | null) =>
+    value ? root.style.setProperty(name, value) : root.style.removeProperty(name);
+  set("--theme-accent", palette?.accent ?? null);
+  set("--theme-accent-text", palette ? textOn(palette.accent) : null);
+  set("--theme-base", palette?.base ?? null);
 }
 
 /** Black or white text, whichever reads better on `hex`. */
@@ -93,27 +42,9 @@ function textOn(hex: string): string {
   return luminance > 0.6 ? "#111111" : "#ffffff";
 }
 
-function apply(resolved: ResolvedTheme) {
-  const root = document.documentElement;
-  root.dataset.palette = resolved.palette;
-  root.dataset.style = resolved.style;
-  root.dataset.material = resolved.mica ? "mica" : "solid";
-  const setColor = (name: string, value: string | null) =>
-    value ? root.style.setProperty(name, value) : root.style.removeProperty(name);
-  setColor("--theme-accent", resolved.accent);
-  setColor("--theme-accent-text", resolved.accent ? textOn(resolved.accent) : null);
-  setColor("--theme-base", resolved.base);
-}
-
-/**
- * Keep the page's theme in sync with the setting, the Windows appearance (polled every few
- * seconds while a Windows theme is active) and the background photo. Runs in every window.
- */
+/** Keep the page's theme in sync with the setting, Windows' light/dark mode and the photo. */
 export function useTheme(settings: Settings | null) {
-  const theme: ThemeChoice = settings?.theme ?? "system";
-  const background = settings?.backgroundImage ?? null;
   const [prefersLight, setPrefersLight] = useState(() => matchMedia("(prefers-color-scheme: light)").matches);
-  const [windows, setWindows] = useState<WindowsAppearance | null>(null);
   const [palette, setPalette] = useState<Palette | null>(null);
 
   useEffect(() => {
@@ -123,45 +54,26 @@ export function useTheme(settings: Settings | null) {
     return () => query.removeEventListener("change", onChange);
   }, []);
 
-  useEffect(() => {
-    if (!isWindowsTheme(theme)) return;
-    let alive = true;
-    const take = (value: WindowsAppearance) => {
-      if (alive) setWindows((old) => (old && JSON.stringify(old) === JSON.stringify(value) ? old : value));
-    };
-    // Read once; after that Rust pushes "snow-windows-appearance" when Windows changes.
-    void api.windowsAppearance().then(take).catch(() => {});
-    const off = listen<WindowsAppearance>("snow-windows-appearance", (e) => take(e.payload));
-    return () => {
-      alive = false;
-      void off.then((u) => u());
-    };
-  }, [theme]);
-
+  const theme = settings?.theme ?? "snow";
+  const background = settings?.backgroundImage ?? null;
   useEffect(() => {
     if (theme !== "background" || !background) {
       setPalette(null);
       return;
     }
     let alive = true;
-    void api
+    api
       .backgroundPalette(background)
-      .then((value) => alive && setPalette(value))
+      .then((p) => alive && setPalette(p))
       .catch(() => alive && setPalette(null));
     return () => {
       alive = false;
     };
   }, [theme, background]);
 
-  const resolved = settings ? resolve(theme, prefersLight, windows, palette) : null;
-  const key = resolved ? JSON.stringify(resolved) : "";
+  const ready = !!settings;
   useEffect(() => {
-    if (!resolved) return;
-    apply(resolved);
-    // Only the Hub has a transparent window that can show Mica.
-    if (new URLSearchParams(location.search).get("view") === "hub" || !location.search.includes("view=")) {
-      void api.setWindowMaterial(resolved.mica ? "mica" : "none").catch(() => {});
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
+    if (!ready) return;
+    apply(prefersLight, theme === "background" ? palette : null);
+  }, [ready, prefersLight, theme, palette]);
 }

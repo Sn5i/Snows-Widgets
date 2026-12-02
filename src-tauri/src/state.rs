@@ -39,8 +39,15 @@ pub struct Settings {
     /// "top" (always on top) | "normal" | "bottom" (pinned behind other windows)
     pub layer: String,
     pub open_all_delay_ms: u64,
-    /// Dock widgets on the Windows taskbar.
+    /// v0.9: where the widgets live: "taskbar" (inside the Windows taskbar, default),
+    /// "snowbar" (the v0.8 bar above the taskbar), "floating" or "hidden".
+    pub bar_mode: String,
+    /// v0.9: "Don't ask again" on the "taskbar is full" offer.
+    pub crowded_never_ask: bool,
+    /// Mirror of `bar_mode` kept for widget components and older versions:
+    /// true when the widgets are drawn as bar tiles (taskbar or Snow bar).
     pub dock: bool,
+    /// Mirror of `bar_mode` for older versions: "hidden" or "floating".
     pub undocked_mode: String,
     pub floating_monitor: String,
     pub floating_edge: String,
@@ -132,7 +139,7 @@ impl Default for StreamerbotSettings {
 impl Default for Settings {
     fn default() -> Self {
         Self {
-            theme: "system".into(),
+            theme: "snow".into(),
             animations: true,
             animation_choice_made: false,
             sounds_enabled: true,
@@ -149,6 +156,8 @@ impl Default for Settings {
             locked: false,
             layer: "top".into(),
             open_all_delay_ms: 200,
+            bar_mode: "taskbar".into(),
+            crowded_never_ask: false,
             dock: true,
             undocked_mode: "floating".into(),
             floating_monitor: "".into(),
@@ -190,6 +199,59 @@ impl Default for Settings {
     }
 }
 
+/// Where the widgets live (v0.9 Settings → Bar).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BarMode {
+    Taskbar,
+    Snowbar,
+    Floating,
+    Hidden,
+}
+
+impl Settings {
+    pub fn bar(&self) -> BarMode {
+        match self.bar_mode.as_str() {
+            "snowbar" => BarMode::Snowbar,
+            "floating" => BarMode::Floating,
+            "hidden" => BarMode::Hidden,
+            _ => BarMode::Taskbar,
+        }
+    }
+}
+
+/// Unknown modes become "taskbar"; `dock` / `undocked_mode` follow the mode.
+pub(crate) fn normalise_bar_mode(s: &mut Settings) {
+    let mode = s.bar();
+    s.bar_mode = match mode {
+        BarMode::Taskbar => "taskbar",
+        BarMode::Snowbar => "snowbar",
+        BarMode::Floating => "floating",
+        BarMode::Hidden => "hidden",
+    }
+    .into();
+    s.dock = matches!(mode, BarMode::Taskbar | BarMode::Snowbar);
+    s.undocked_mode = if mode == BarMode::Hidden {
+        "hidden"
+    } else {
+        "floating"
+    }
+    .into();
+}
+
+/// The taskbar zones are shown only in taskbar mode with at least one enabled widget.
+pub fn zones_wanted(s: &Settings, enabled_widgets: usize) -> bool {
+    s.bar() == BarMode::Taskbar && enabled_widgets > 0
+}
+
+/// v0.9 side for a widget: Metrics and RAM on the left, everything else on the right.
+pub(crate) fn default_side(kind: &str) -> &'static str {
+    if matches!(kind, "metrics" | "ram") {
+        "left"
+    } else {
+        "right"
+    }
+}
+
 fn default_enabled() -> bool {
     true
 }
@@ -216,8 +278,7 @@ pub struct WidgetInstance {
     pub free_w: Option<f64>,
     #[serde(default)]
     pub free_h: Option<f64>,
-    /// Where the widget docks: "apps" (right after the taskbar apps, default) or "left"
-    /// (far-left corner of the taskbar).
+    /// v0.9: taskbar side, "left" or "right" (v0.8's "apps" is migrated on load).
     #[serde(default)]
     pub dock_zone: Option<String>,
     /// Docked width in logical px (None = square tile). Reported by the widget itself.
@@ -316,7 +377,19 @@ fn migrate(state: &mut AppState) {
         if widget.kind == "ram" && widget.name == "RAM Tune Up" {
             widget.name = "RAM Optimizer".into();
         }
+        // v0.9: taskbar sides are "left" / "right" (v0.8 used "apps" or nothing).
+        if !matches!(widget.dock_zone.as_deref(), Some("left" | "right")) {
+            widget.dock_zone = Some(default_side(&widget.kind).into());
+        }
     }
+    // v0.9: configs without `barMode` load as "taskbar" (serde default); keep the mirrors in step.
+    normalise_bar_mode(&mut state.settings);
+    // v0.9: two themes, "snow" and "background" (Match background). Every other old name
+    // (pixel, system, the Match Windows ones) becomes "snow".
+    if state.settings.theme != "background" {
+        state.settings.theme = "snow".into();
+    }
+    state.settings.appbar_theme = "snow".into();
     // v0.8: Companion = a list of widgets. Start from the old "one spot per widget type" setup.
     if state.settings.companion_widgets.is_none() {
         state.settings.companion_widgets = Some(companion_from_slots(
@@ -476,5 +549,111 @@ mod migration_tests {
             new.join("images").join("bg.jpg").to_string_lossy()
         );
         let _ = std::fs::remove_dir_all(root);
+    }
+}
+
+#[cfg(test)]
+mod bar_mode_tests {
+    use super::*;
+
+    #[test]
+    fn old_theme_values_become_snow() {
+        let s = load(r#"{"settings":{"theme":"background"},"widgets":[]}"#);
+        assert_eq!(s.settings.theme, "background");
+        for old in [
+            "system",
+            "windows",
+            "windows-dark",
+            "pixel",
+            "dark",
+            "light",
+        ] {
+            let s = load(&format!(
+                r#"{{"settings":{{"theme":"{old}","appbarTheme":"{old}"}},"widgets":[]}}"#
+            ));
+            assert_eq!(s.settings.theme, "snow");
+            assert_eq!(s.settings.appbar_theme, "snow");
+        }
+    }
+
+    fn load(json: &str) -> AppState {
+        let mut s: AppState = serde_json::from_str(json).unwrap();
+        migrate(&mut s);
+        s
+    }
+
+    fn widget(kind: &str, zone: Option<&str>) -> String {
+        let zone = zone.map_or("null".to_string(), |z| format!("\"{z}\""));
+        format!(
+            r#"{{"id":"{kind}-1","type":"{kind}","name":"{kind}","w":32,"h":32,"dockZone":{zone}}}"#
+        )
+    }
+
+    #[test]
+    fn old_config_without_bar_mode_loads_as_taskbar() {
+        let s = load(r#"{"settings":{"dock":false,"undockedMode":"hidden"}}"#);
+        assert_eq!(s.settings.bar_mode, "taskbar");
+        assert_eq!(s.settings.bar(), BarMode::Taskbar);
+    }
+
+    #[test]
+    fn explicit_bar_mode_is_kept() {
+        let s = load(r#"{"settings":{"barMode":"snowbar"}}"#);
+        assert_eq!(s.settings.bar(), BarMode::Snowbar);
+    }
+
+    #[test]
+    fn unknown_bar_mode_becomes_taskbar() {
+        let mut s = Settings {
+            bar_mode: "sideways".into(),
+            ..Settings::default()
+        };
+        normalise_bar_mode(&mut s);
+        assert_eq!(s.bar_mode, "taskbar");
+    }
+
+    #[test]
+    fn mirrors_follow_bar_mode() {
+        let mut s = Settings {
+            bar_mode: "snowbar".into(),
+            dock: false,
+            ..Settings::default()
+        };
+        normalise_bar_mode(&mut s);
+        assert!(s.dock);
+        s.bar_mode = "floating".into();
+        normalise_bar_mode(&mut s);
+        assert!(!s.dock);
+        assert_eq!(s.undocked_mode, "floating");
+        s.bar_mode = "hidden".into();
+        normalise_bar_mode(&mut s);
+        assert!(!s.dock);
+        assert_eq!(s.undocked_mode, "hidden");
+        s.bar_mode = "taskbar".into();
+        normalise_bar_mode(&mut s);
+        assert!(s.dock);
+    }
+
+    #[test]
+    fn dock_zone_apps_migrates_by_kind() {
+        let s = load(&format!(
+            r#"{{"widgets":[{},{},{}]}}"#,
+            widget("metrics", Some("apps")),
+            widget("twitch", None),
+            widget("folder", Some("left"))
+        ));
+        let zones: Vec<_> = s.widgets.iter().map(|w| w.dock_zone.as_deref()).collect();
+        assert_eq!(zones, [Some("left"), Some("right"), Some("left")]);
+    }
+
+    #[test]
+    fn zones_wanted_only_in_taskbar_mode() {
+        let mut s = Settings::default();
+        assert!(zones_wanted(&s, 1));
+        assert!(!zones_wanted(&s, 0));
+        for mode in ["snowbar", "floating", "hidden"] {
+            s.bar_mode = mode.into();
+            assert!(!zones_wanted(&s, 3), "{mode}");
+        }
     }
 }

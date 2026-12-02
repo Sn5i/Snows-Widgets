@@ -1,0 +1,92 @@
+/* v0.9 taskbar zones: widgets drawn like Windows 11 taskbar buttons.
+   Colours follow the taskbar's own light/dark mode; never the accent colour. */
+
+.tb-zone {
+  --tb-fg: #ffffff;
+  --tb-solid: #1c1c1c;
+  --tb-hover: rgba(255, 255, 255, 0.08);
+  --tb-press: rgba(255, 255, 255, 0.05);
+  --tb-open: rgba(255, 255, 255, 0.1);
+  --tb-on: #4fb3ff;
+  display: flex;
+  align-items: center;
+  height: 100%;
+  width: 100%;
+  box-sizing: border-box;
+  color: var(--tb-fg);
+  font:
+    12px "Segoe UI Variable Text",
+    "Segoe UI",
+    system-ui,
+    sans-serif;
+  background: transparent;
+}
+.tb-zone[data-light] {
+  --tb-fg: #1a1a1a;
+  --tb-solid: #f3f3f3;
+  --tb-hover: rgba(0, 0, 0, 0.06);
+  --tb-press: rgba(0, 0, 0, 0.04);
+  --tb-open: rgba(0, 0, 0, 0.08);
+}
+/* The zone stays see-through whether Windows' transparency is on or off, so the taskbar's own
+   colour and its light top edge always show through behind the chips. */
+
+.tb-chip {
+  position: relative;
+  flex: 0 0 auto;
+  height: var(--tb-chip-h, 40px);
+  border-radius: 4px;
+  border: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  overflow: hidden;
+  transition: background-color 120ms ease-out;
+}
+.tb-chip:hover {
+  background: var(--tb-hover);
+}
+.tb-chip:active {
+  background: var(--tb-press);
+}
+.tb-more {
+  font-weight: 600;
+  font-size: 12px;
+}
+.tb-logo svg,
+.tb-logo img {
+  opacity: 0.95;
+}
+
+/* The widgets' own tile look (glass, glow, borders) gives way to the taskbar's. */
+.tb-zone .snow-taskbar-tile {
+  background: transparent !important;
+  box-shadow: none !important;
+  border: 0 !important;
+  border-radius: 4px !important;
+  backdrop-filter: none !important;
+  color: var(--tb-fg);
+}
+.tb-zone .snow-taskbar-tile.snow-open {
+  background: var(--tb-open) !important;
+}
+/* "Open" marker like a running app's underline. */
+.tb-zone .snow-taskbar-tile.snow-open::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 2px;
+  width: 16px;
+  height: 3px;
+  margin-left: -8px;
+  border-radius: 2px;
+  background: var(--tb-on);
+}
+.tb-zone .snow-tile-dragging {
+  background: var(--tb-hover);
+  border-radius: 4px;
+}

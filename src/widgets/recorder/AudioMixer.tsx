@@ -54,7 +54,7 @@ export default function AudioMixer({
         return (
           <div key={d} className="flex items-center gap-2">
             <button
-              className={`w-12 shrink-0 rounded-md px-1.5 py-1 text-[11px] font-medium ${m ? "bg-rose-500/25 text-rose-200" : "bg-snow-ink/10 hover:bg-snow-ink/20"}`}
+              className={`snow-button snow-button-sm w-14 shrink-0 ${m ? "snow-button-danger" : ""}`}
               aria-pressed={m}
               title={m ? "Muted in clips. Click to unmute." : "Mute in clips"}
               onClick={() => void toggle(d)}

@@ -1,6 +1,17 @@
 /** "What's new" for each release, newest first. Edit the items when a release's features change. */
 export const WHATS_NEW: { version: string; items: string[] }[] = [
   {
+    version: "0.9.0",
+    items: [
+      "Widgets now live inside your Windows taskbar, in its free space.",
+      "Want the old bar? Settings → Bar → Snow bar.",
+      "One new Snow look, dark or light with Windows.",
+      "New buttons, switches and a snowflake loader.",
+      "Hover a widget to peek at its numbers.",
+      "Live widgets pause while you game in fullscreen.",
+    ],
+  },
+  {
     version: "0.8.0",
     items: [
       "A dashboard for every widget: open it from the sidebar or the new Easy access cards on the Home page.",

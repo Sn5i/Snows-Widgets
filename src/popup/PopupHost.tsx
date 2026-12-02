@@ -4,6 +4,7 @@ import { listen } from "@tauri-apps/api/event";
 import { api } from "../lib/api";
 import { useAppState } from "../lib/store";
 import { registry } from "../widgets/registry";
+import { CrowdedCard, MorePanel } from "./TaskbarPanels";
 
 interface Req {
   id: string;
@@ -23,10 +24,19 @@ function ClipSavedCard({ name, phase, up }: { name: string; phase: string; up: b
   return (
     <button
       className={`snow-popup-surface flex h-full w-full items-center gap-3 px-4 text-left ${phase === "in" ? "pop-in" : phase === "out" ? "pop-out" : ""}`}
-      style={{ opacity: phase === "hidden" ? 0 : undefined, transformOrigin: `${up ? "bottom" : "top"} right`, ["--ty" as string]: up ? "8px" : "-8px", cursor: "pointer" }}
+      style={{
+        opacity: phase === "hidden" ? 0 : undefined,
+        transformOrigin: `${up ? "bottom" : "top"} right`,
+        ["--ty" as string]: up ? "8px" : "-8px",
+        cursor: "pointer",
+      }}
       onClick={() => void api.openClipsPage()}
     >
-      <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-md" style={{ background: "var(--theme-accent, #8fb8ff)", color: "var(--theme-accent-text, #0b1220)" }}>
+      <span
+        aria-hidden
+        className="grid h-9 w-9 shrink-0 place-items-center rounded-md"
+        style={{ background: "var(--theme-accent, #8fb8ff)", color: "var(--theme-accent-text, #0b1220)" }}
+      >
         ✓
       </span>
       <span className="min-w-0">
@@ -60,7 +70,7 @@ export default function PopupHost() {
       document.documentElement.dataset.motion === "on" &&
       !window.matchMedia("(prefers-reduced-motion: reduce)").matches
     )
-      await sleep(100);
+      await sleep(120);
     await api.closePopup();
     closing.current = false;
   }, []);
@@ -83,15 +93,61 @@ export default function PopupHost() {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") void close();
     };
+    // Unsent text (Snow's Chat, a rename box...) keeps the popup open when the mouse moves away.
+    let held = false;
+    const onInput = () => {
+      const typed = Array.from(
+        document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
+          "input[type=text], input:not([type]), textarea",
+        ),
+      ).some((el) => el.value.trim().length > 0);
+      if (typed !== held) {
+        held = typed;
+        void api.popupHold(typed).catch(() => {});
+      }
+    };
+    const unhold = listen("popup-content", () => {
+      held = false;
+      void api.popupHold(false).catch(() => {});
+    });
     window.addEventListener("keydown", onKey);
+    document.addEventListener("input", onInput, true);
     return () => {
       subs.forEach((p) => p.then((u) => u()));
+      void unhold.then((u) => u());
       window.removeEventListener("keydown", onKey);
+      document.removeEventListener("input", onInput, true);
     };
   }, [close]);
 
   if (!state || !req) return null;
   if (req.id === TOAST_ID) return <ClipSavedCard name={req.title ?? ""} phase={phase} up={req.up} />;
+  const frame = phase === "in" ? "pop-in" : phase === "out" ? "pop-out" : "";
+  const frameStyle = {
+    opacity: phase === "hidden" ? 0 : undefined,
+    transformOrigin: `${req.up ? "bottom" : "top"} center`,
+    ["--ty" as string]: req.up ? "8px" : "-8px",
+  };
+  if (req.kind === "more")
+    return (
+      <MorePanel
+        key={req.nonce}
+        state={state}
+        className={frame}
+        style={frameStyle}
+        close={() => void close()}
+      />
+    );
+  if (req.kind === "crowded")
+    return (
+      <CrowdedCard
+        key={req.nonce}
+        settings={state.settings}
+        className={frame}
+        style={frameStyle}
+        close={() => void close()}
+      />
+    );
   const instance = state.widgets.find((w) => w.id === req.id && w.enabled !== false);
   const def = instance ? registry[instance.type] : undefined;
   if (!instance || !def?.Popup) return null;

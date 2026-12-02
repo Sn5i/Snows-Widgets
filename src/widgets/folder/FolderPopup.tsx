@@ -6,6 +6,7 @@ import type { FolderConfig } from "./types";
 import AppIcon, { FolderGlyph } from "./AppIcon";
 import { DRAWER_W, ROW_HEIGHT, drawerHeight, listHeight } from "./layout";
 import { folderStyle } from "./utils";
+import { pinAction } from "../common/bar";
 
 export default function FolderPopup({ instance, settings, kind, rename, close }: PopupProps<FolderConfig>) {
   const { id, config } = instance;
@@ -40,7 +41,7 @@ export default function FolderPopup({ instance, settings, kind, rename, close }:
         api.openPopup(id, "drawer", DRAWER_W, drawerHeight(config.apps.length), true);
         break;
       case "snap":
-        api.dockNow();
+        pinAction(settings, instance).run();
         close();
         break;
     }
@@ -74,16 +75,10 @@ export default function FolderPopup({ instance, settings, kind, rename, close }:
             </div>
           </div>
           <div className="flex gap-2">
-            <button
-              onClick={() => setConfirmDelete(false)}
-              className="h-9 flex-1 rounded-lg bg-snow-ink/10 text-sm text-zinc-100 hover:bg-snow-ink/15"
-            >
+            <button onClick={() => setConfirmDelete(false)} className="snow-button flex-1">
               Cancel
             </button>
-            <button
-              onClick={() => api.deleteWidget(id)}
-              className="h-9 flex-1 rounded-lg bg-red-600 text-sm font-medium text-white hover:bg-red-500"
-            >
+            <button onClick={() => api.deleteWidget(id)} className="snow-button snow-button-danger flex-1">
               Delete
             </button>
           </div>
@@ -106,11 +101,7 @@ export default function FolderPopup({ instance, settings, kind, rename, close }:
         <MenuItem icon="settings" label="Edit Folder / Colors" onClick={() => run("edit")} />
         <MenuItem icon="edit" label="Rename Folder" onClick={() => run("rename")} />
         <MenuItem icon="plus" label="Add App..." onClick={() => run("add")} />
-        <MenuItem
-          icon="pin"
-          label={settings.dock ? "Re-align on Taskbar" : "Pin to Taskbar"}
-          onClick={() => run("snap")}
-        />
+        <MenuItem icon="pin" label={pinAction(settings, instance).label} onClick={() => run("snap")} />
         <div className="my-1 h-px bg-snow-ink/10" />
         <MenuItem icon="trash" label="Delete Folder" danger onClick={() => setConfirmDelete(true)} />
       </div>

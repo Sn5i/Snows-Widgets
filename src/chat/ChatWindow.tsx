@@ -1,4 +1,5 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { SnowSpinner } from "../ui";
 import { listen } from "@tauri-apps/api/event";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../lib/api";
@@ -187,7 +188,9 @@ export default function ChatWindow() {
       {showViewers && (
         <div className="snow-chat-viewers">
           {!viewers ? (
-            <p>Loading…</p>
+            <p className="flex items-center gap-2">
+              <SnowSpinner /> Loading…
+            </p>
           ) : (
             <>
               <p>

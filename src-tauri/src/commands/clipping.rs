@@ -210,7 +210,14 @@ pub(crate) fn save_clip_with_sound(app: &AppHandle) -> Result<String, String> {
 
 /// The "Clip saved" card (Settings › Appearance › "When a clip is saved").
 fn announce_clip(app: &AppHandle, path: &str) {
-    let how = app.state::<crate::state::Store>().state.lock().unwrap().settings.clip_notify.clone();
+    let how = app
+        .state::<crate::state::Store>()
+        .state
+        .lock()
+        .unwrap()
+        .settings
+        .clip_notify
+        .clone();
     let name = std::path::Path::new(path)
         .file_stem()
         .map(|s| s.to_string_lossy().to_string())
@@ -222,7 +229,15 @@ fn announce_clip(app: &AppHandle, path: &str) {
             {
                 let a = app.clone();
                 let _ = app.run_on_main_thread(move || {
-                    let _ = crate::widget_extras::show_notice(&a, "clip-saved", "Clip saved", &name, false, Some(open_clips), true);
+                    let _ = crate::widget_extras::show_notice(
+                        &a,
+                        "clip-saved",
+                        "Clip saved",
+                        &name,
+                        false,
+                        Some(open_clips),
+                        true,
+                    );
                 });
             }
         }

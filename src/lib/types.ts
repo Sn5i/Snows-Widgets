@@ -1,7 +1,9 @@
 export type Layer = "top" | "normal" | "bottom";
+export type BarMode = "taskbar" | "snowbar" | "floating" | "hidden";
 
 export interface Settings {
-  theme: "light" | "dark" | "system" | "windows" | "windows-dark" | "windows-light" | "background";
+  /** v0.9: always "snow" (older values are migrated on load). */
+  theme: "snow" | "background";
   animations: boolean;
   animationChoiceMade: boolean;
   soundsEnabled?: boolean;
@@ -19,7 +21,11 @@ export interface Settings {
   locked: boolean;
   layer: Layer;
   openAllDelayMs: number;
-  /** dock widgets on the Windows taskbar, left of the Start button */
+  /** v0.9: where the widgets live (Settings → Bar). */
+  barMode: BarMode;
+  /** v0.9: never offer the Snow bar when the taskbar is full. */
+  crowdedNeverAsk?: boolean;
+  /** mirror of barMode: true when widgets are drawn as bar tiles (taskbar or Snow bar) */
   dock: boolean;
   undockedMode: "floating" | "hidden";
   floatingMonitor: string;
@@ -147,7 +153,7 @@ export interface WidgetInstance<C = any> {
   freeW?: number | null;
   freeH?: number | null;
   /** "apps" (right after the taskbar apps, default) or "left" (far-left of the taskbar) */
-  dockZone?: "apps" | "left" | null;
+  dockZone?: "left" | "right" | null;
   /** docked width in px, reported by the widget itself */
   dockW?: number | null;
   config: C;

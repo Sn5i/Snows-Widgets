@@ -8,6 +8,7 @@ import type { PopupProps } from "../types";
 import { valueText } from "./Strip";
 import type { MetricId, MetricsConfig } from "./types";
 import { METRIC_INFO } from "./types";
+import { pinAction } from "../common/bar";
 
 const GB = 1024 * 1024 * 1024;
 
@@ -38,7 +39,7 @@ function TopList({ apps, unit }: { apps: TopApp[]; unit: "pct" | "mem" }) {
   );
 }
 
-export default function MetricsPopup({ instance, kind, close }: PopupProps<MetricsConfig>) {
+export default function MetricsPopup({ instance, settings, kind, close }: PopupProps<MetricsConfig>) {
   const { id, config } = instance;
   const m = useMetrics();
   const [history, setHistory] = useState<MetricsSnapshot[]>([]);
@@ -78,16 +79,10 @@ export default function MetricsPopup({ instance, kind, close }: PopupProps<Metri
         >
           <div className="text-sm font-semibold text-zinc-100">Delete “{instance.name}”?</div>
           <div className="flex gap-2">
-            <button
-              onClick={() => setConfirmDelete(false)}
-              className="h-8 flex-1 rounded-lg bg-snow-ink/10 text-sm text-zinc-100 hover:bg-snow-ink/15"
-            >
+            <button onClick={() => setConfirmDelete(false)} className="snow-button flex-1">
               Cancel
             </button>
-            <button
-              onClick={() => api.deleteWidget(id)}
-              className="h-8 flex-1 rounded-lg bg-red-600 text-sm font-medium text-white hover:bg-red-500"
-            >
+            <button onClick={() => api.deleteWidget(id)} className="snow-button snow-button-danger flex-1">
               Delete
             </button>
           </div>
@@ -132,9 +127,9 @@ export default function MetricsPopup({ instance, kind, close }: PopupProps<Metri
         />
         <Item
           icon="pin"
-          label="Re-align on Taskbar"
+          label={pinAction(settings, instance).label}
           onClick={() => {
-            api.dockNow();
+            pinAction(settings, instance).run();
             close();
           }}
         />
@@ -147,7 +142,9 @@ export default function MetricsPopup({ instance, kind, close }: PopupProps<Metri
   // ───────── hover popup: which apps use the most? ─────────
   // Companion: every chosen metric as a chip; click one to see its graph and top apps.
   const companion = kind === "companion";
-  const metric = (companion ? (config.items.includes(pick) ? pick : config.items[0] ?? "cpu") : kind) as MetricId;
+  const metric = (
+    companion ? (config.items.includes(pick) ? pick : (config.items[0] ?? "cpu")) : kind
+  ) as MetricId;
   const isGpu = metric === "gpu" || metric === "gpuTemp" || metric === "gpu3d" || metric === "gpuCodec";
   const isRam = metric === "ram";
   const apps = !m ? [] : isRam ? m.topMem : isGpu ? m.topGpu : m.topCpu;
@@ -189,7 +186,10 @@ export default function MetricsPopup({ instance, kind, close }: PopupProps<Metri
               }`}
             >
               <span className="opacity-70">{METRIC_INFO[id]?.label ?? id}</span>
-              <span className="text-[13px] font-semibold tabular-nums" style={{ color: widgetAccent(config.accent) }}>
+              <span
+                className="text-[13px] font-semibold tabular-nums"
+                style={{ color: widgetAccent(config.accent) }}
+              >
                 {valueText(id, m, config)}
               </span>
             </button>

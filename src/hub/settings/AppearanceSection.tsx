@@ -1,9 +1,9 @@
 import { open, message } from "@tauri-apps/plugin-dialog";
 import { api } from "../../lib/api";
-import { THEME_OPTIONS } from "../../lib/theme";
 import type { Settings } from "../../lib/types";
 import { PageCard, Row, Toggle } from "../ui";
 import { ZOOM_STEPS } from "../useAppZoom";
+import { THEME_OPTIONS } from "../../lib/theme";
 
 /** Sounds that are on for a fresh install (matches sounds::default_events in Rust). */
 const DEFAULT_SOUND_EVENTS = ["start", "stop", "saved", "error", "live"];
@@ -25,17 +25,16 @@ export default function AppearanceSection({ settings }: { settings: Settings }) 
       <Row
         title="Theme"
         hint={
-          (THEME_OPTIONS.find((t) => t.value === (settings.theme ?? "system"))?.hint ?? "") +
-          (settings.theme === "background" && !settings.backgroundImage
-            ? " · Choose a background photo below to use this theme."
-            : "")
+          settings.theme === "background" && !settings.backgroundImage
+            ? "Match background needs a background photo (below). Until then it looks like Snow."
+            : (THEME_OPTIONS.find((t) => t.value === settings.theme)?.hint ?? "")
         }
       >
         <select
           aria-label="Theme"
-          value={settings.theme ?? "system"}
-          onChange={(e) => set({ theme: e.target.value as typeof settings.theme })}
           className="snow-select"
+          value={settings.theme}
+          onChange={(e) => set({ theme: e.target.value as Settings["theme"] })}
         >
           {THEME_OPTIONS.map((t) => (
             <option key={t.value} value={t.value}>

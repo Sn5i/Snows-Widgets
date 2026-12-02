@@ -149,6 +149,12 @@ impl From<RECT> for Rect {
     }
 }
 
+/// The line Companion panels must stay above: the Snow bar's top while it shows, otherwise the
+/// Windows taskbar's (Taskbar mode, where the widgets live inside the taskbar). None: no bar.
+fn bar_limit(snow_bar_top: Option<i32>, taskbar_top: Option<i32>) -> Option<i32> {
+    snow_bar_top.or(taskbar_top)
+}
+
 /// Start menu shapes a panel can snap to (Settings › Companion); none = automatic.
 pub const SHAPES: [&str; 7] = [
     "long-left",
@@ -262,7 +268,11 @@ impl Taken {
                 }
                 return Some(r);
             }
-            edge = if left_side { r.left - GAP } else { r.right + GAP };
+            edge = if left_side {
+                r.left - GAP
+            } else {
+                r.right + GAP
+            };
         }
         None
     }
@@ -382,7 +392,11 @@ fn remember_menu(app: &AppHandle, rect: Rect, parts: &[Rect]) {
         let list: Vec<String> = parts.iter().map(|r| rect_json(*r)).collect();
         let _ = std::fs::write(
             f,
-            format!("{{\"menu\":{},\"parts\":[{}]}}", rect_json(rect), list.join(",")),
+            format!(
+                "{{\"menu\":{},\"parts\":[{}]}}",
+                rect_json(rect),
+                list.join(",")
+            ),
         );
     }
 }
@@ -434,7 +448,11 @@ pub fn preview(app: &AppHandle) -> Preview {
         let measured = saved.is_some();
         let parts: Vec<[i32; 4]> = saved
             .as_ref()
-            .map(|(_, p)| p.iter().map(|r| [r.left, r.top, r.right, r.bottom]).collect())
+            .map(|(_, p)| {
+                p.iter()
+                    .map(|r| [r.left, r.top, r.right, r.bottom])
+                    .collect()
+            })
             .unwrap_or_default();
         let saved = saved.map(|(r, _)| r);
         // Windows 11's centered Start menu (measured: about 858 x 882 logical px, 8 px above the taskbar).
@@ -469,7 +487,13 @@ pub fn preview(app: &AppHandle) -> Preview {
             .companion_phone_link;
         let (menu, parts) = if phone_on {
             let (area, pieces) = with_phone(menu);
-            (area, pieces.iter().map(|r| [r.left, r.top, r.right, r.bottom]).collect())
+            (
+                area,
+                pieces
+                    .iter()
+                    .map(|r| [r.left, r.top, r.right, r.bottom])
+                    .collect(),
+            )
         } else {
             (menu, parts)
         };
@@ -592,7 +616,11 @@ fn pid_kind(pid: u32, hwnd: HWND) -> ShellWindow {
     thread_local! {
         static KINDS: RefCell<std::collections::HashMap<u32, ShellWindow>> = RefCell::new(Default::default());
     }
-    KINDS.with(|k| *k.borrow_mut().entry(pid).or_insert_with(|| unsafe { shell_window_kind(hwnd) }))
+    KINDS.with(|k| {
+        *k.borrow_mut()
+            .entry(pid)
+            .or_insert_with(|| unsafe { shell_window_kind(hwnd) })
+    })
 }
 
 /// Every visible Start window: the menu and the phone panel next to it (Phone Link). With the
@@ -624,12 +652,20 @@ unsafe fn start_windows(screen: Rect) -> (Vec<Rect>, Vec<String>) {
         let cloak = cloak_state(hwnd);
         seen.push(format!(
             "{}:{},{},{},{}{}",
-            if kind == ShellWindow::Start { "start" } else { "search" },
+            if kind == ShellWindow::Start {
+                "start"
+            } else {
+                "search"
+            },
             rect.left,
             rect.top,
             rect.right,
             rect.bottom,
-            if cloak == Some(NOT_CLOAKED) { "" } else { " cloaked" }
+            if cloak == Some(NOT_CLOAKED) {
+                ""
+            } else {
+                " cloaked"
+            }
         ));
         if kind == ShellWindow::Start && cloak == Some(NOT_CLOAKED) {
             if let Some(r) = menu_candidate(hwnd, screen) {
@@ -893,7 +929,22 @@ impl Companion {
             return;
         }
         let (ids, wanted) = self.entries();
-        if wanted == 0 || IsWindowVisible(self.bar) == 0 {
+        // The Snow bar while it shows; in Taskbar mode (v0.9) it is hidden and the widgets live in
+        // the Windows taskbar, so panels stay above that instead. `entries` already returns 0 when
+        // no bar is in use (Floating / hidden).
+        let snow_bar_top = (IsWindowVisible(self.bar) != 0)
+            .then(|| window_rect(self.bar).map(|r| r.top))
+            .flatten();
+        let class: Vec<u16> = "Shell_TrayWnd ".encode_utf16().collect();
+        let taskbar = FindWindowW(class.as_ptr(), std::ptr::null());
+        let taskbar_top = (!taskbar.is_null() && IsWindowVisible(taskbar) != 0)
+            .then(|| window_rect(taskbar).map(|r| r.top))
+            .flatten();
+        let Some(bar_top) = bar_limit(snow_bar_top, taskbar_top) else {
+            self.hide();
+            return;
+        };
+        if wanted == 0 {
             self.hide();
             return;
         }
@@ -925,11 +976,6 @@ impl Companion {
             right: GetSystemMetrics(SM_CXSCREEN),
             bottom: GetSystemMetrics(SM_CYSCREEN),
         };
-        let mut bar_rect: RECT = std::mem::zeroed();
-        if GetWindowRect(self.bar, &mut bar_rect) == 0 {
-            self.hide();
-            return;
-        }
 
         let candidate = menu_candidate(foreground, screen);
         let cloaked = cloak_state(foreground);
@@ -967,7 +1013,10 @@ impl Companion {
             let (starts, seen) = start_windows(screen);
             let (rect, parts) = whole_start(rect, &starts);
             if self.last_menu != Some(rect) {
-                self.note(&format!("start area={rect:?} parts={parts:?} windows=[{}]", seen.join(" ")));
+                self.note(&format!(
+                    "start area={rect:?} parts={parts:?} windows=[{}]",
+                    seen.join(" ")
+                ));
             }
             self.last_menu = Some(rect);
             remember_menu(&self.app, rect, &parts);
@@ -996,7 +1045,7 @@ impl Companion {
         self.ensure_panels(ids.len());
         let (shapes, custom, phone) = self.placement();
         let menu = if phone { with_phone(menu).0 } else { menu };
-        let mut rects = arrange(&ids, &shapes, &custom, menu, screen, bar_rect.top);
+        let mut rects = arrange(&ids, &shapes, &custom, menu, screen, bar_top);
         for (slot, rect) in rects.iter_mut().enumerate() {
             if wanted & (1 << slot) == 0 {
                 *rect = None;
@@ -1192,6 +1241,15 @@ mod tests {
     fn keys(k: &[&str]) -> Vec<String> {
         k.iter().map(|s| s.to_string()).collect()
     }
+
+    #[test]
+    fn panels_stay_above_the_windows_taskbar_in_taskbar_mode() {
+        // v0.9 Taskbar mode: the Snow bar is hidden, the Companion must still run.
+        assert_eq!(bar_limit(None, Some(1392)), Some(1392));
+        // Snow bar mode: the Snow bar sits above the taskbar and is the limit.
+        assert_eq!(bar_limit(Some(1352), Some(1392)), Some(1352));
+        assert_eq!(bar_limit(None, None), None);
+    }
     const SCREEN: Rect = Rect {
         left: 0,
         top: 0,
@@ -1241,7 +1299,12 @@ mod tests {
             SCREEN,
             1352,
         );
-        let (obs, chat, ram, folder) = (rects[0].unwrap(), rects[1].unwrap(), rects[2].unwrap(), rects[3].unwrap());
+        let (obs, chat, ram, folder) = (
+            rects[0].unwrap(),
+            rects[1].unwrap(),
+            rects[2].unwrap(),
+            rects[3].unwrap(),
+        );
         // long-left: full height next to Start; the second long-left goes one column further out
         assert_eq!((obs.right, obs.top, obs.bottom), (843, 462, 1344));
         assert_eq!(chat.right, obs.left - GAP);
@@ -1255,15 +1318,55 @@ mod tests {
     /// left. The Start area must cover both, and the right column starts after the phone panel.
     #[test]
     fn phone_panel_joins_the_start_area() {
-        let search = Rect { left: 531, top: 102, right: 1389, bottom: 992 };
-        let menu = Rect { left: 398, top: 112, right: 1230, bottom: 976 };
-        let phone = Rect { left: 1236, top: 112, right: 1512, bottom: 976 };
-        let far = Rect { left: 10, top: 10, right: 300, bottom: 300 }; // unrelated, not joined
+        let search = Rect {
+            left: 531,
+            top: 102,
+            right: 1389,
+            bottom: 992,
+        };
+        let menu = Rect {
+            left: 398,
+            top: 112,
+            right: 1230,
+            bottom: 976,
+        };
+        let phone = Rect {
+            left: 1236,
+            top: 112,
+            right: 1512,
+            bottom: 976,
+        };
+        let far = Rect {
+            left: 10,
+            top: 10,
+            right: 300,
+            bottom: 300,
+        }; // unrelated, not joined
         let (area, parts) = whole_start(search, &[phone, menu, far]);
-        assert_eq!(area, Rect { left: 398, top: 102, right: 1512, bottom: 992 });
+        assert_eq!(
+            area,
+            Rect {
+                left: 398,
+                top: 102,
+                right: 1512,
+                bottom: 992
+            }
+        );
         assert_eq!(parts, vec![menu, phone]);
-        let screen = Rect { left: 0, top: 0, right: 1920, bottom: 1080 };
-        let rects = arrange(&keys(&["a", "b", "c"]), &Default::default(), &Default::default(), area, screen, 1032);
+        let screen = Rect {
+            left: 0,
+            top: 0,
+            right: 1920,
+            bottom: 1080,
+        };
+        let rects = arrange(
+            &keys(&["a", "b", "c"]),
+            &Default::default(),
+            &Default::default(),
+            area,
+            screen,
+            1032,
+        );
         // nothing overlaps the phone panel
         for r in rects.iter().flatten() {
             assert!(r.right <= area.left || r.left >= area.right || r.bottom <= area.top);
@@ -1274,8 +1377,16 @@ mod tests {
     /// about 402..1242 and the phone panel at about 1248..1526.
     #[test]
     fn phone_link_shape() {
-        let (area, parts) = with_phone(Rect { left: 531, top: 102, right: 1389, bottom: 992 });
-        assert!((area.left - 402).abs() <= 6 && (area.right - 1526).abs() <= 6, "{area:?}");
+        let (area, parts) = with_phone(Rect {
+            left: 531,
+            top: 102,
+            right: 1389,
+            bottom: 992,
+        });
+        assert!(
+            (area.left - 402).abs() <= 6 && (area.right - 1526).abs() <= 6,
+            "{area:?}"
+        );
         assert!((parts[0].width() - 840).abs() <= 2);
         assert!((parts[1].left - 1248).abs() <= 6 && parts[1].right == area.right);
     }
@@ -1284,7 +1395,10 @@ mod tests {
     fn old_and_new_menu_files() {
         let (m, p) = parse_menu("[851,462,1709,1352]").unwrap();
         assert_eq!((m.left, p.len()), (851, 1));
-        let (m, p) = parse_menu(r#"{"menu":[398,102,1512,992],"parts":[[398,112,1230,976],[1236,112,1512,976]]}"#).unwrap();
+        let (m, p) = parse_menu(
+            r#"{"menu":[398,102,1512,992],"parts":[[398,112,1230,976],[1236,112,1512,976]]}"#,
+        )
+        .unwrap();
         assert_eq!((m.right, p.len(), p[1].left), (1512, 2, 1236));
     }
 
@@ -1302,10 +1416,30 @@ mod tests {
         assert_eq!(
             rects[..4],
             [
-                Some(Rect { left: 483, top: 462, right: 843, bottom: 899 }),
-                Some(Rect { left: 483, top: 907, right: 843, bottom: 1344 }),
-                Some(Rect { left: 1717, top: 462, right: 2077, bottom: 1344 }),
-                Some(Rect { left: 851, top: 294, right: 1709, bottom: 454 }),
+                Some(Rect {
+                    left: 483,
+                    top: 462,
+                    right: 843,
+                    bottom: 899
+                }),
+                Some(Rect {
+                    left: 483,
+                    top: 907,
+                    right: 843,
+                    bottom: 1344
+                }),
+                Some(Rect {
+                    left: 1717,
+                    top: 462,
+                    right: 2077,
+                    bottom: 1344
+                }),
+                Some(Rect {
+                    left: 851,
+                    top: 294,
+                    right: 1709,
+                    bottom: 454
+                }),
             ]
         );
     }

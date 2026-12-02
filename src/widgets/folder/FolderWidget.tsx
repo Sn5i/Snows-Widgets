@@ -8,6 +8,7 @@ import type { FolderConfig } from "./types";
 import { FolderGlyph } from "./AppIcon";
 import { DRAWER_W, MENU_SIZE, PAD_FREE, drawerHeight } from "./layout";
 import { appsFromPaths, folderStyle, mergeApps } from "./utils";
+import { hoverOpens, inBarWindow } from "../common/bar";
 
 /**
  * The folder tile itself. This window NEVER resizes: the hover drawer and the right-click menu
@@ -70,10 +71,7 @@ export default function FolderWidget({ instance, settings }: WidgetProps<FolderC
     getCurrentWebview()
       .onDragDropEvent(async (e) => {
         const p = e.payload;
-        if (
-          ["appbar", "floating"].includes(getCurrentWindow().label) &&
-          (p.type === "enter" || p.type === "over" || p.type === "drop")
-        ) {
+        if (inBarWindow() && (p.type === "enter" || p.type === "over" || p.type === "drop")) {
           const tile = Array.from(document.querySelectorAll<HTMLElement>("[data-snow-widget]")).find(
             (e) => e.dataset.snowWidget === id,
           );
@@ -105,7 +103,7 @@ export default function FolderWidget({ instance, settings }: WidgetProps<FolderC
   // ── hover / click / right-click ──
   const onEnter = () => {
     window.clearTimeout(leaveTimer.current);
-    if (isOpen.current || down.current) return;
+    if (!hoverOpens(latest.current.settings) || isOpen.current || down.current) return;
     window.clearTimeout(enterTimer.current);
     enterTimer.current = window.setTimeout(() => openDrawer(false), 120);
   };
@@ -113,6 +111,7 @@ export default function FolderWidget({ instance, settings }: WidgetProps<FolderC
   const onLeave = () => {
     window.clearTimeout(enterTimer.current);
     window.clearTimeout(leaveTimer.current);
+    if (!hoverOpens(latest.current.settings)) return; // the taskbar host closes taskbar popups
     // Rust checks whether the cursor really left both the tile and the drawer.
     leaveTimer.current = window.setTimeout(() => {
       api.popupCloseIfAway().catch(() => {});
@@ -126,8 +125,7 @@ export default function FolderWidget({ instance, settings }: WidgetProps<FolderC
       down.current = null;
       window.clearTimeout(enterTimer.current);
       api.popupRequestClose().catch(() => {});
-      if (!["appbar", "floating"].includes(getCurrentWindow().label))
-        await getCurrentWindow().startDragging();
+      if (!inBarWindow()) await getCurrentWindow().startDragging();
     }
   };
 
@@ -137,7 +135,7 @@ export default function FolderWidget({ instance, settings }: WidgetProps<FolderC
   return (
     <div className="h-full w-full" style={{ padding: pad }} onContextMenu={(e) => e.preventDefault()}>
       <div
-        title={instance.name}
+        title={hoverOpens(settings) ? instance.name : undefined}
         className={`snow-taskbar-tile relative flex h-full w-full cursor-default flex-col items-center justify-center ${docked ? "snow-docked" : ""} ${openId === id ? "snow-open" : ""}`}
         style={{
           borderRadius: radius,

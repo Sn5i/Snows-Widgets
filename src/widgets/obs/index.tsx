@@ -95,7 +95,7 @@ export function ObsControls({ compact = false }: { compact?: boolean }) {
   if (!s.connected) return <p className="text-xs opacity-75">{s.error ?? "Waiting for OBS…"}</p>;
   const btn = (action: string, label: string, active: boolean, activeLabel: string) => (
     <button
-      className={`snow-action flex-1 ${active ? "!bg-rose-500/30" : ""}`}
+      className={`flex-1 ${active ? "snow-button snow-button-danger" : "snow-action"}`}
       disabled={!!busy}
       onClick={() => void run(action)}
     >
@@ -123,7 +123,7 @@ export function ObsControls({ compact = false }: { compact?: boolean }) {
             {s.scenes.map((scene) => (
               <button
                 key={scene}
-                className={`rounded-md px-2 py-1 ${scene === s.scene ? "bg-indigo-500/40 font-semibold" : "bg-snow-ink/10 hover:bg-snow-ink/20"}`}
+                className="snow-button snow-button-sm"
                 aria-pressed={scene === s.scene}
                 onClick={() => void run(`obs.scene:${scene}`)}
               >

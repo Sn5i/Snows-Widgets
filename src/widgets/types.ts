@@ -54,8 +54,8 @@ export interface WidgetDefinition<C = any> {
   icon: string;
   /** Free-floating window size in logical px (include room for glow/shadow). */
   defaultSize: { w: number; h: number };
-  /** Where it docks on the taskbar: "apps" = right after your apps (default), "left" = far left. */
-  dock?: { zone: "apps" | "left" };
+  /** v0.9: default taskbar side (right if not set). */
+  dock?: { zone: "left" | "right" };
   defaultName: string;
   defaultConfig: () => C;
   Component: ComponentType<WidgetProps<C>>;

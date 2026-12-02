@@ -2,6 +2,8 @@ import PixelIcon from "./PixelIcon";
 import { useState } from "react";
 import { api } from "../../lib/api";
 import type { PopupProps } from "../types";
+import { useAppState } from "../../lib/store";
+import { pinAction } from "./bar";
 
 /** Right-click menu shared by the simple widgets: Edit / Re-align / Delete. */
 export default function StdMenu({
@@ -10,6 +12,8 @@ export default function StdMenu({
   editLabel = "Settings…",
 }: Pick<PopupProps<unknown>, "instance" | "close"> & { editLabel?: string }) {
   const [confirm, setConfirm] = useState(false);
+  const settings = useAppState()?.settings;
+  const pin = settings ? pinAction(settings, instance as PopupProps<unknown>["instance"]) : null;
   const box = "h-full w-full rounded-xl border border-snow-ink/10 shadow-2xl";
   const bg = { background: "var(--snow-panel)" };
 
@@ -69,14 +73,16 @@ export default function StdMenu({
           close();
         }}
       />
-      <Item
-        icon="pin"
-        label="Re-align on Taskbar"
-        onClick={() => {
-          api.dockNow();
-          close();
-        }}
-      />
+      {pin && (
+        <Item
+          icon="pin"
+          label={pin.label}
+          onClick={() => {
+            pin.run();
+            close();
+          }}
+        />
+      )}
       <div className="my-1 h-px bg-snow-ink/10" />
       <Item icon="trash" label="Delete" danger onClick={() => setConfirm(true)} />
     </div>

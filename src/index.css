@@ -70,53 +70,68 @@ textarea {
 /* ───────────────────────── Theme palettes ─────────────────────────
    src/lib/theme.ts resolves Settings > Theme into data-palette / data-style / data-material
    on <html>, plus --theme-accent (Windows or photo accent) and --theme-base (photo color). */
+/* v0.9 "Snow" theme: one clean, modern look; dark or light follows Windows app mode.
+   Snow blue (#4fb3ff) is the only accent; Windows' accent colour is never used. */
 :root {
-  /* Snow · Dark (also the default before the theme is known) */
   color-scheme: dark;
-  --snow-950: #222831;
-  --snow-900: #393e46;
-  --snow-800: #444b55;
-  --snow-700: #605e59;
-  --snow-600: #948979;
-  --snow-500: #b9b0a3;
-  --snow-400: #c5b8a6;
-  --snow-300: #dfd0b8;
-  --snow-200: #e9ddca;
-  --snow-100: #dfd0b8;
+  --snow-950: #17181b;
+  --snow-900: #1f2024;
+  --snow-800: #26282c;
+  --snow-700: #33363b;
+  --snow-600: #5a5f66;
+  --snow-500: #8b9099;
+  --snow-400: #a9aeb6;
+  --snow-300: #c9cdd3;
+  --snow-200: #e3e6ea;
+  --snow-100: #f3f4f6;
   --snow-ink: #ffffff;
-  --snow-panel: #393e46;
-  --snow-tile: rgba(57, 62, 70, 0.94);
-  --snow-outline: #605e59;
-  --snow-accent: #a8dcff;
-  --snow-primary: #a8dcff;
-  --snow-primary-text: #222831;
-  --snow-sidebar-bg: #1a2028;
-  --snow-sidebar-text: #dfd0b8;
-  --snow-titlebar-bg: #1a2028;
-  --snow-titlebar-text: #f5f0e6;
-  --snow-nav-active-bg: #a8dcff;
-  --snow-nav-active-text: #222831;
+  --snow-panel: #1f2024;
+  --snow-tile: rgba(38, 40, 44, 0.94);
+  --snow-outline: #33363b;
+  --snow-accent: #4fb3ff;
+  --snow-primary: #4fb3ff;
+  --snow-primary-text: #06121c;
+  --snow-sidebar-bg: #131417;
+  --snow-sidebar-text: #e3e6ea;
+  --snow-titlebar-bg: #131417;
+  --snow-titlebar-text: #f3f4f6;
+  --snow-nav-active-bg: rgba(79, 179, 255, 0.16);
+  --snow-nav-active-text: #ffffff;
+  --snow-card-bg: #26282c;
+  --snow-card-rim: rgba(255, 255, 255, 0.08);
+  --snow-card-glow: rgba(255, 255, 255, 0.1);
+  --snow-off: #5a5f66;
   color: var(--snow-100);
 }
 :root[data-palette="snow-light"] {
   color-scheme: light;
-  --snow-950: #f5f0e6;
-  --snow-900: #fffdf7;
-  --snow-800: #e5e8db;
-  --snow-700: #c8b48a;
-  --snow-600: #7f8c6a;
-  --snow-500: #536047;
-  --snow-400: #536047;
-  --snow-300: #344c3c;
-  --snow-200: #263e31;
-  --snow-100: #1e3b2f;
-  --snow-ink: #1e3b2f;
-  --snow-panel: #fffdf7;
-  --snow-tile: rgba(255, 253, 247, 0.96);
-  --snow-outline: #c8b48a;
-  --snow-accent: #246a92;
-  --snow-sidebar-bg: #1e3b2f;
-  --snow-titlebar-bg: #1e3b2f;
+  --snow-950: #f3f4f6;
+  --snow-900: #ffffff;
+  --snow-800: #eceef1;
+  --snow-700: #d5d9de;
+  --snow-600: #8b9099;
+  --snow-500: #5f646b;
+  --snow-400: #4b5057;
+  --snow-300: #33373c;
+  --snow-200: #24272b;
+  --snow-100: #17181b;
+  --snow-ink: #17181b;
+  --snow-panel: #ffffff;
+  --snow-tile: rgba(255, 255, 255, 0.96);
+  --snow-outline: #d5d9de;
+  --snow-accent: #1d8fe0;
+  --snow-primary: #1d8fe0;
+  --snow-primary-text: #ffffff;
+  --snow-sidebar-bg: #eceef1;
+  --snow-sidebar-text: #24272b;
+  --snow-titlebar-bg: #eceef1;
+  --snow-titlebar-text: #17181b;
+  --snow-nav-active-bg: rgba(29, 143, 224, 0.14);
+  --snow-nav-active-text: #17181b;
+  --snow-card-bg: #f4f5f7;
+  --snow-card-rim: rgba(0, 0, 0, 0.08);
+  --snow-card-glow: rgba(255, 255, 255, 0.9);
+  --snow-off: #c4c8ce;
 }
 /* Windows 11 dark/light, tinted with the Windows accent color. */
 :root[data-palette="win-dark"] {
@@ -316,7 +331,7 @@ input:focus-visible {
   font-weight: 600;
 }
 .snow-display {
-  font-family: "Pixelify Sans", "Segoe UI", system-ui, sans-serif;
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   font-weight: 700;
   letter-spacing: 0.04em;
 }
@@ -423,7 +438,7 @@ body,
   user-select: none;
 }
 .snow-title-brand {
-  font-family: "Pixelify Sans", monospace;
+  font-family: "Segoe UI Variable Text", monospace;
   font-weight: 700;
   font-size: 13px;
   letter-spacing: 1px;
@@ -506,7 +521,7 @@ body,
   inset: 38px 0 0 200px;
 }
 .snow-display {
-  font-family: "Pixelify Sans", "Segoe UI", system-ui, sans-serif;
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
 }
 .snow-taskbar-tile {
   position: relative;
@@ -1454,7 +1469,7 @@ button[role="switch"] > span {
   margin-top: 2px;
 }
 .snow-section-title {
-  font-family: "Pixelify Sans", "Segoe UI", system-ui, sans-serif;
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -1706,7 +1721,7 @@ button.snow-button,
   --c-muted: #8a86b8;
   --c-line: #3a3e63;
   --c-accent: #ffd166;
-  --c-font: "Pixelify Sans", ui-monospace, monospace;
+  --c-font: "Segoe UI Variable Text", ui-monospace, monospace;
 }
 .snow-chat[data-chat-theme="neon"] {
   --c-bg: #0b0716;
@@ -1856,7 +1871,9 @@ button.snow-button,
   background: var(--c-panel);
   border: 1px solid var(--c-line);
 }
-.snow-chat:not([data-chat-theme="match"]) :is(.snow-chat-head, .snow-chat-input, .snow-chat-picker) button:hover {
+.snow-chat:not([data-chat-theme="match"])
+  :is(.snow-chat-head, .snow-chat-input, .snow-chat-picker)
+  button:hover {
   border-color: var(--c-accent);
 }
 .snow-chat:not([data-chat-theme="match"]) input {

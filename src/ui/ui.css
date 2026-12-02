@@ -1,0 +1,309 @@
+/* v0.9 Snow UI kit: card, 3D button, snowflake switch and spinner, popup animation.
+   Selectors are doubled where the older fluent rules use !important on the same properties. */
+
+/* ── Card: dark grey, thin lighter rim, soft glow from the top-left ── */
+.snow-card.snow-card,
+:root[data-style] .snow-card.snow-card {
+  position: relative;
+  background:
+    radial-gradient(circle at 0 0, var(--snow-card-glow, rgba(255, 255, 255, 0.1)), transparent 60%),
+    var(--snow-card-bg, #26282c) !important;
+  border: 1px solid var(--snow-card-rim, rgba(255, 255, 255, 0.08)) !important;
+  border-radius: 10px !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22) !important;
+  color: var(--snow-ink);
+  transition:
+    border-radius 420ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    transform 420ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    box-shadow 420ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+/* Hover: top-left and bottom-right corners round out, and it grows about 5 %. */
+:root[data-style] .snow-card.snow-card-hover:hover {
+  border-radius: 22px 10px 22px 10px !important;
+  transform: scale(1.05);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.3) !important;
+  z-index: 1;
+}
+
+/* ── Button: chunky bevel (light top/left, dark bottom/right), sinks 4 px when pressed ── */
+:root[data-style] button.snow-btn.snow-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 8px !important;
+  font:
+    600 13px "Segoe UI Variable Text",
+    "Segoe UI",
+    system-ui,
+    sans-serif;
+  cursor: pointer;
+  background: var(--snow-700);
+  color: var(--snow-ink);
+  box-shadow:
+    inset 2px 2px 0 rgba(255, 255, 255, 0.14),
+    inset -2px -2px 0 rgba(0, 0, 0, 0.35),
+    0 4px 0 rgba(0, 0, 0, 0.35) !important;
+  transform: translateY(0);
+  transition:
+    transform 120ms ease-out,
+    box-shadow 120ms ease-out,
+    filter 120ms ease-out;
+}
+:root[data-style] button.snow-btn.snow-btn-primary {
+  background: var(--snow-primary);
+  color: var(--snow-primary-text);
+}
+:root[data-style] button.snow-btn.snow-btn-danger {
+  background: #c23a3a;
+  color: #fff;
+}
+:root[data-style] button.snow-btn.snow-btn:hover {
+  filter: brightness(1.08);
+}
+:root[data-style] button.snow-btn.snow-btn:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow:
+    inset 2px 2px 0 rgba(0, 0, 0, 0.25),
+    inset -2px -2px 0 rgba(255, 255, 255, 0.06),
+    0 0 0 rgba(0, 0, 0, 0.35) !important;
+}
+:root[data-style] button.snow-btn.snow-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+:root[data-style] button.snow-btn.snow-btn:focus-visible {
+  outline: 2px solid var(--snow-accent);
+  outline-offset: 2px;
+}
+
+/* ── Switch: a snowflake knob slides; blue track on, grey off ── */
+:root[data-style] button.snow-switch.snow-switch {
+  position: relative;
+  flex: 0 0 auto;
+  width: 40px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px !important;
+  background: var(--snow-off, #5a5f66);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.3) !important;
+  cursor: pointer;
+  transition: background-color 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+:root[data-style] button.snow-switch.snow-switch[data-on] {
+  background: #4fb3ff;
+}
+:root[data-style] button.snow-switch.snow-switch:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+:root[data-style] button.snow-switch.snow-switch:focus-visible {
+  outline: 2px solid var(--snow-accent);
+  outline-offset: 2px;
+}
+:root[data-style] .snow-switch.snow-switch > .snow-switch-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px !important;
+  background: #ffffff;
+  color: #8b9099;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35) !important;
+  transform: translateX(0) rotate(0deg);
+  transition:
+    transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    color 220ms ease-out;
+}
+:root[data-style] .snow-switch.snow-switch[data-on] > .snow-switch-knob {
+  transform: translateX(18px) rotate(180deg);
+  color: #4fb3ff;
+}
+
+/* ── Loading: a spinning snowflake ── */
+.snow-spinner {
+  display: inline-grid;
+  place-items: center;
+  color: var(--snow-accent);
+}
+.snow-spinner > svg {
+  animation: snow-spin 1.2s linear infinite;
+}
+@keyframes snow-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ── Popups: open 160 ms (scale 0.96 → 1 + fade), close 120 ms ── */
+@keyframes snow-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(var(--ty, 6px));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes snow-pop-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.96) translateY(var(--ty, 6px));
+  }
+}
+:root[data-motion="on"][data-style] .pop-in,
+:root[data-motion="on"][data-style] .snow-companion-in {
+  animation: snow-pop-in 160ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+:root[data-motion="on"][data-style] .pop-out {
+  animation: snow-pop-out 120ms ease-in both;
+}
+.snow-popup-frame {
+  background: radial-gradient(circle at 0 0, var(--snow-card-glow), transparent 55%), var(--snow-panel);
+  border: 1px solid var(--snow-card-rim);
+  border-radius: 12px;
+  color: var(--snow-ink);
+  box-sizing: border-box;
+}
+
+/* ── Background photo in popups and the Snow bar / floating bar ── */
+.snow-photo-on .snow-popup,
+.snow-photo-on .snow-popup-frame,
+.snow-appbar.snow-photo-on {
+  background-image:
+    linear-gradient(
+      color-mix(in srgb, var(--snow-950) var(--snow-photo-dim, 65%), transparent),
+      color-mix(in srgb, var(--snow-950) var(--snow-photo-dim, 65%), transparent)
+    ),
+    var(--snow-photo) !important;
+  background-size: cover !important;
+  background-position: center !important;
+}
+
+/* ── Animations off / reduced motion: no morph, no slide, no spin ── */
+:root[data-motion="off"] .snow-card,
+:root[data-motion="off"] .snow-btn,
+:root[data-motion="off"] .snow-switch,
+:root[data-motion="off"] .snow-switch-knob {
+  transition: none !important;
+}
+:root[data-motion="off"] .snow-card.snow-card-hover:hover {
+  transform: none;
+  border-radius: 10px !important;
+}
+:root[data-motion="off"] .snow-spinner > svg {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .snow-card,
+  .snow-btn,
+  .snow-switch,
+  .snow-switch-knob {
+    transition: none !important;
+  }
+  .snow-card.snow-card-hover:hover {
+    transform: none;
+  }
+  .snow-spinner > svg {
+    animation: none;
+  }
+}
+
+/* v0.8's button classes get the same bevel, so every button in the app matches. */
+:root[data-style] button.snow-button.snow-button,
+:root[data-style] button.snow-action.snow-action {
+  border: 0;
+  border-radius: 8px !important;
+  background: var(--snow-700);
+  color: var(--snow-ink);
+  box-shadow:
+    inset 2px 2px 0 rgba(255, 255, 255, 0.14),
+    inset -2px -2px 0 rgba(0, 0, 0, 0.35),
+    0 4px 0 rgba(0, 0, 0, 0.35) !important;
+  transform: translateY(0);
+  margin-bottom: 4px;
+  transition:
+    transform 120ms ease-out,
+    box-shadow 120ms ease-out,
+    filter 120ms ease-out;
+}
+:root[data-style] button.snow-action.snow-action {
+  background: var(--snow-primary);
+  color: var(--snow-primary-text);
+}
+:root[data-style] button.snow-button.snow-button-danger {
+  background: #c23a3a;
+  color: #fff;
+}
+:root[data-style] button.snow-button.snow-button:not(:disabled):hover,
+:root[data-style] button.snow-action.snow-action:not(:disabled):hover {
+  filter: brightness(1.08);
+}
+:root[data-style] button.snow-button.snow-button:active:not(:disabled),
+:root[data-style] button.snow-action.snow-action:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow:
+    inset 2px 2px 0 rgba(0, 0, 0, 0.25),
+    inset -2px -2px 0 rgba(255, 255, 255, 0.06),
+    0 0 0 rgba(0, 0, 0, 0.35) !important;
+}
+:root[data-style] button.snow-button.snow-button[aria-pressed="true"] {
+  background: var(--snow-nav-active-bg);
+  outline: 1px solid var(--snow-accent);
+}
+:root[data-motion="off"] .snow-button,
+:root[data-motion="off"] .snow-action {
+  transition: none !important;
+}
+
+/* v0.9: popup building blocks that match the RAM card. */
+.snow-box {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: color-mix(in srgb, currentColor 7%, transparent);
+  border: 1px solid var(--snow-outline);
+}
+.snow-status {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  border: 1px solid var(--snow-outline);
+}
+.snow-status.snow-status-on {
+  background: color-mix(in srgb, #4fb3ff 22%, transparent);
+  border-color: #4fb3ff;
+}
+:root[data-style] button.snow-button.snow-button-sm,
+:root[data-style] button.snow-action.snow-button-sm {
+  min-height: 24px;
+  padding: 2px 8px;
+  font-size: 11px;
+  border-radius: 6px !important;
+  margin-bottom: 3px;
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 255, 255, 0.14),
+    inset -1px -1px 0 rgba(0, 0, 0, 0.35),
+    0 3px 0 rgba(0, 0, 0, 0.35) !important;
+}
+:root[data-style] button.snow-button.snow-button-sm:active:not(:disabled) {
+  transform: translateY(3px);
+}
+:root[data-style] button.snow-button.snow-button:disabled,
+:root[data-style] button.snow-action.snow-action:disabled {
+  opacity: 0.45;
+  cursor: default;
+}

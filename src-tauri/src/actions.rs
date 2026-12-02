@@ -189,9 +189,16 @@ fn toggle_home(app: &AppHandle) {
 
 /// Open or close a widget's drawer on the bar.
 pub(crate) fn toggle_drawer(app: &AppHandle, id: &str) {
-    let docked = app.state::<Store>().state.lock().unwrap().settings.dock;
-    let target = if docked { "appbar" } else { "floating" };
-    let _ = app.emit_to(target, "hotkey", id.to_string());
+    let mode = app.state::<Store>().state.lock().unwrap().settings.bar();
+    let targets: &[&str] = match mode {
+        // The zone that shows this widget handles it; the other ignores unknown ids.
+        crate::state::BarMode::Taskbar => &["tb-left", "tb-right"],
+        crate::state::BarMode::Snowbar => &["appbar"],
+        _ => &["floating"],
+    };
+    for target in targets {
+        let _ = app.emit_to(*target, "hotkey", id.to_string());
+    }
 }
 
 /// Turn clipping on with this widget's settings, or off if it is already running.

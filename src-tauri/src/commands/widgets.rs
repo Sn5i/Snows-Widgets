@@ -219,3 +219,47 @@ pub(crate) fn edit_widget(app: AppHandle, id: String, intent: Option<String>) {
 pub(crate) fn show_hub_window(app: AppHandle) {
     show_hub(&app);
 }
+
+/// v0.9: only "left" and "right" are taskbar sides.
+pub(crate) fn valid_side(side: &str) -> bool {
+    matches!(side, "left" | "right")
+}
+
+/// v0.9 taskbar mode: move a widget to the other side of the taskbar (menu item and Bar page).
+#[tauri::command]
+pub(crate) fn set_widget_side(app: AppHandle, id: String, side: String) -> Result<(), String> {
+    if !valid_side(&side) {
+        return Err(format!("unknown side: {side}"));
+    }
+    {
+        let store = app.state::<Store>();
+        let mut state = store.state.lock().unwrap();
+        let w = state
+            .widgets
+            .iter_mut()
+            .find(|w| w.id == id)
+            .ok_or("no such widget")?;
+        w.dock_zone = Some(side);
+    }
+    hide_popup(&app);
+    dock_all(&app);
+    #[cfg(windows)]
+    crate::taskbar_host::refit(&app);
+    save_now(&app);
+    emit_changed(&app);
+    Ok(())
+}
+
+#[cfg(test)]
+mod side_tests {
+    use super::valid_side;
+
+    #[test]
+    fn set_side_rejects_unknown() {
+        assert!(valid_side("left"));
+        assert!(valid_side("right"));
+        assert!(!valid_side("apps"));
+        assert!(!valid_side(""));
+        assert!(!valid_side("Left"));
+    }
+}

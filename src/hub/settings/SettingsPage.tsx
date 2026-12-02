@@ -27,7 +27,7 @@ export default function SettingsPage({
 }) {
   const sections = [
     ["appearance", "Appearance"],
-    ["display", "Bar & display"],
+    ["display", "Bar"],
     ["companion", "Companion"],
     ["shortcuts", "Shortcuts"],
     ["channels", "Twitch"],

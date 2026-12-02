@@ -49,20 +49,18 @@ fn set_low(window: &WebviewWindow, low: bool) {
 
 /// Every 5 s, mark every hidden window as low-memory and visible ones as normal.
 pub fn start(app: AppHandle) {
-    std::thread::spawn(move || {
-        loop {
-            std::thread::sleep(Duration::from_secs(5));
-            for (label, window) in app.webview_windows() {
-                if label == ALWAYS_SHOWN {
-                    continue;
-                }
-                let low = !window.is_visible().unwrap_or(true);
-                let mut map = LOW.lock().unwrap();
-                let map = map.get_or_insert_with(HashMap::new);
-                if map.get(&label) != Some(&low) {
-                    set_low(&window, low);
-                    map.insert(label, low);
-                }
+    std::thread::spawn(move || loop {
+        std::thread::sleep(Duration::from_secs(5));
+        for (label, window) in app.webview_windows() {
+            if label == ALWAYS_SHOWN {
+                continue;
+            }
+            let low = !window.is_visible().unwrap_or(true);
+            let mut map = LOW.lock().unwrap();
+            let map = map.get_or_insert_with(HashMap::new);
+            if map.get(&label) != Some(&low) {
+                set_low(&window, low);
+                map.insert(label, low);
             }
         }
     });

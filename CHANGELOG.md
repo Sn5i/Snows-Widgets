@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.9.0
+
+### New
+- **Widgets live inside your Windows taskbar**, in its free space left and right of your apps. Open more apps and they step aside; when there's no room left they fold into a **"+N"** button that lists the rest.
+- **Hover a widget to peek** at its live numbers (for example CPU, GPU and RAM with temperatures) without opening a popup.
+- **Game mode**: in a fullscreen game the taskbar widgets hide and live numbers pause. Clipping keeps running.
+- **Drag to reorder** widgets on each side; right-click › Move to left / right side.
+- If the taskbar has had no room for a while, Snow's Widgets offers once to switch to the Snow bar ("Not now" / "Don't ask again").
+- **One new Snow look**, dark or light with Windows, or Match background. New buttons, switches, cards and a snowflake loader across the app, popups and the Start Companion.
+
+### Changed
+- **Taskbar is the new default** for every install. Want the old bar? Settings › Bar › **Snow bar** (or Floating bar).
+- The taskbar is followed with Windows events instead of a fast poll, so the widgets cost less CPU.
+- The Start Companion works with widgets in the taskbar too, not only with the Snow bar.
+- The old pixel style and the Windows / Match Windows themes are replaced by the Snow look.
+
 ## 0.8.0
 
 ### New

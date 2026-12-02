@@ -61,8 +61,14 @@ pub fn start(app: AppHandle) {
             }
             // Windows writes several values in a row; let them settle, then report once.
             std::thread::sleep(Duration::from_millis(200));
-            let _ = app.emit("snow-windows-palette", crate::appbar::windows_taskbar_theme());
-            let _ = app.emit("snow-windows-appearance", crate::appearance::windows_appearance());
+            let _ = app.emit(
+                "snow-windows-palette",
+                crate::appbar::windows_taskbar_theme(),
+            );
+            let _ = app.emit(
+                "snow-windows-appearance",
+                crate::appearance::windows_appearance(),
+            );
         }
         for (k, e) in keys.into_iter().zip(events) {
             RegCloseKey(k);
