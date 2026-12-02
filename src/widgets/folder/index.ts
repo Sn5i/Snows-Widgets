@@ -3,6 +3,7 @@ import { defaultFolderConfig, type FolderConfig } from "./types";
 import FolderWidget from "./FolderWidget";
 import FolderPopup from "./FolderPopup";
 import FolderEditor from "./FolderEditor";
+import { FolderCard } from "../common/Cards";
 
 export const folderWidget: WidgetDefinition<FolderConfig> = {
   type: "folder",
@@ -17,4 +18,5 @@ export const folderWidget: WidgetDefinition<FolderConfig> = {
   Component: FolderWidget,
   Popup: FolderPopup,
   Editor: FolderEditor,
+  Card: FolderCard,
 };

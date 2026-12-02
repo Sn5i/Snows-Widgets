@@ -5,6 +5,9 @@ import { runningWidget } from "./running";
 import { recorderWidget } from "./recorder";
 import { twitchWidget } from "./twitch";
 import { ramWidget } from "./ram";
+import { obsWidget } from "./obs";
+import { chatWidget } from "./chat";
+import { streamerbotWidget } from "./streamerbot";
 
 /**
  * Widget registry - the plugin point of the app.
@@ -19,6 +22,9 @@ export const registry: Record<string, WidgetDefinition> = {
   [runningWidget.type]: runningWidget,
   [recorderWidget.type]: recorderWidget,
   [twitchWidget.type]: twitchWidget,
+  [obsWidget.type]: obsWidget,
+  [chatWidget.type]: chatWidget,
+  [streamerbotWidget.type]: streamerbotWidget,
 };
 
 export const widgetTypes = Object.values(registry);

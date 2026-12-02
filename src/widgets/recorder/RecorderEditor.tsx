@@ -1,4 +1,3 @@
-import MicTest from "./MicTest";
 import HotkeyField from "../common/HotkeyField";
 import { useEffect, useState } from "react";
 import type { ReplayStatus } from "../../lib/types";
@@ -6,9 +5,10 @@ import { api } from "../../lib/api";
 import type { EditorProps } from "../types";
 import { LookFields, TextField } from "../common/Fields";
 import MonitorChips, { useMonitors } from "./MonitorChips";
+import VideoOutput from "./VideoOutput";
 import { CLIP_DURATIONS, audioLabel, isOutput, norm, type RecorderConfig } from "./types";
 
-type Tab = "capture" | "audio" | "clips" | "look" | "advanced";
+type Tab = "capture" | "audio" | "clips" | "look";
 const inputClass =
   "rounded-lg border border-snow-ink/10 bg-zinc-800 px-3 py-2 text-sm outline-none focus:border-indigo-400";
 const card = "rounded-xl border border-zinc-700/80 bg-zinc-800/40 p-4";
@@ -17,7 +17,6 @@ const tabs: { id: Tab; title: string }[] = [
   { id: "audio", title: "Audio" },
   { id: "clips", title: "Clips" },
   { id: "look", title: "Appearance" },
-  { id: "advanced", title: "Advanced" },
 ];
 export default function RecorderEditor({ name, config, onChange }: EditorProps<RecorderConfig>) {
   const cfg = norm(config);
@@ -84,6 +83,21 @@ export default function RecorderEditor({ name, config, onChange }: EditorProps<R
         : [...cfg.audioDevices, device],
     });
   };
+  const isMuted = (device: string) => (cfg.mutedDevices ?? []).includes(device);
+  const toggleMute = (device: string, index: number) => {
+    const on = !isMuted(device);
+    const list = cfg.mutedDevices ?? [];
+    set({ mutedDevices: on ? [...list, device] : list.filter((d) => d !== device) });
+    if (audioStatus?.running) void api.replaySetMuted(index, on).catch(() => undefined);
+  };
+  // Wave Link mutes and volumes happen inside its mixes, after the channels Snow records.
+  // Recording the Stream Mix (or Personal Mix) instead follows them automatically.
+  const waveMix =
+    devices.find((d) => /stream mix|wave link stream/i.test(audioLabel(d))) ??
+    devices.find((d) => /personal mix|monitor mix/i.test(audioLabel(d)));
+  const usesWaveChannels = cfg.audioDevices.some((d) =>
+    /elgato virtual audio|wave link/i.test(audioLabel(d)),
+  );
   const scan = async () => {
     setScanMessage("Scanning audio devices…");
     try {
@@ -159,40 +173,7 @@ export default function RecorderEditor({ name, config, onChange }: EditorProps<R
               reports.
             </p>
           </div>
-          <div className={card}>
-            <h3 className="mb-3 text-sm font-semibold">Video quality</h3>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className="space-y-1.5 text-xs text-zinc-400">
-                Resolution
-                <select
-                  className={`${inputClass} block w-full`}
-                  value={cfg.resolution}
-                  onChange={(event) => {
-                    const resolution = event.target.value === "1440" ? 1440 : 1080;
-                    set(resolution === 1440 ? { resolution, fps: 30 } : { resolution });
-                  }}
-                >
-                  <option value={1080}>1080p (1920 × 1080)</option>
-                  <option value={1440}>1440p / 2K (2560 × 1440)</option>
-                </select>
-              </label>
-              <label className="space-y-1.5 text-xs text-zinc-400">
-                Frame rate
-                <select
-                  className={`${inputClass} block w-full`}
-                  value={cfg.fps}
-                  onChange={(event) => set({ fps: Number(event.target.value) })}
-                >
-                  <option value={30}>30 FPS</option>
-                  <option value={60}>60 FPS</option>
-                </select>
-              </label>
-            </div>
-            <p className="mt-3 text-xs text-zinc-400">
-              1440p starts at 30 FPS. Restart clipping to apply changes. Non-widescreen monitors are fitted
-              into the output frame.
-            </p>
-          </div>
+          <VideoOutput cfg={cfg} set={set} monitors={monitors} />
         </div>
       )}
       {tab === "audio" && (
@@ -208,6 +189,23 @@ export default function RecorderEditor({ name, config, onChange }: EditorProps<R
               {scanMessage || "Select output and input sources independently."}
             </span>
           </div>
+          {waveMix && !selected(waveMix) && usesWaveChannels && (
+            <div className={`${card} flex flex-wrap items-center gap-3 border-indigo-400/40`}>
+              <div className="min-w-0 flex-1">
+                <h3 className="text-sm font-semibold">Using Wave Link?</h3>
+                <p className="mt-1 text-xs text-zinc-400">
+                  Add <b>{audioLabel(waveMix)}</b> so your Wave Link mutes and volumes are respected in clips.
+                  You can then unselect the single Wave Link channels.
+                </p>
+              </div>
+              <button
+                className="rounded-lg bg-indigo-500 px-4 py-2 text-sm font-medium hover:bg-indigo-400"
+                onClick={() => toggle(waveMix)}
+              >
+                Add
+              </button>
+            </div>
+          )}
           {deviceSection(
             "Output sources",
             outputs,
@@ -220,64 +218,67 @@ export default function RecorderEditor({ name, config, onChange }: EditorProps<R
           )}
           <div className={card}>
             <h3 className="mb-2 text-sm font-semibold">Selected sources &amp; live levels</h3>
-            <label className="flex gap-2 items-center text-sm">
-              <input
-                type="checkbox"
-                checked={cfg.experimentalMixer === true}
-                disabled={audioStatus?.running !== false}
-                onChange={(e) => set({ experimentalMixer: e.target.checked })}
-              />{" "}
-              Use clip-only audio mixer
-            </label>
             <p className="text-xs opacity-75">
-              Stop clipping before changing mixer settings, then Enable again. 100% preserves original volume;
-              0% mutes. Above 100% may clip. Windows and OBS volumes stay unchanged. Disable the mixer to use
-              the compatibility helper.
+              Volume in clips: 100% keeps it as it is, 0% is silent. Windows and Wave Link volumes don&apos;t
+              change. Stop clipping to change it.
             </p>
-            {cfg.experimentalMixer &&
-              cfg.audioDevices.map((n) => (
-                <div key={n} className="border border-snow-ink/15 rounded-md px-2 py-2">
-                  <div className="flex justify-between gap-2 text-xs">
-                    <span className="truncate">{audioLabel(n)}</span>
-                    <span>{cfg.audioGains?.[n] ?? 100}%</span>
-                  </div>
-                  <div className="flex gap-2 items-center">
-                    <input
-                      aria-label={audioLabel(n) + " clip gain"}
-                      className="flex-1"
-                      type="range"
-                      min={0}
-                      max={150}
-                      value={cfg.audioGains?.[n] ?? 100}
-                      disabled={audioStatus?.running !== false}
-                      onChange={(e) =>
-                        set({ audioGains: { ...cfg.audioGains, [n]: Number(e.target.value) } })
-                      }
-                    />
-                    <button
-                      className="snow-action"
-                      disabled={audioStatus?.running !== false}
-                      onClick={() => set({ audioGains: { ...cfg.audioGains, [n]: 0 } })}
-                    >
-                      Mute
-                    </button>
-                    <button
-                      className="snow-action"
-                      disabled={audioStatus?.running !== false}
-                      onClick={() => set({ audioGains: { ...cfg.audioGains, [n]: 100 } })}
-                    >
-                      Reset
-                    </button>
-                  </div>
+            {cfg.audioDevices.map((n) => (
+              <div key={n} className="border border-snow-ink/15 rounded-md px-2 py-2">
+                <div className="flex justify-between gap-2 text-xs">
+                  <span className="truncate">{audioLabel(n)}</span>
+                  <span>{cfg.audioGains?.[n] ?? 100}%</span>
                 </div>
-              ))}
-            <MicTest />
+                <div className="flex gap-2 items-center">
+                  <input
+                    aria-label={audioLabel(n) + " clip gain"}
+                    className="flex-1"
+                    type="range"
+                    min={0}
+                    max={150}
+                    value={cfg.audioGains?.[n] ?? 100}
+                    disabled={audioStatus?.running !== false}
+                    onChange={(e) => set({ audioGains: { ...cfg.audioGains, [n]: Number(e.target.value) } })}
+                  />
+                  <button
+                    className="snow-action"
+                    disabled={audioStatus?.running !== false}
+                    onClick={() => set({ audioGains: { ...cfg.audioGains, [n]: 100 } })}
+                  >
+                    Reset
+                  </button>
+                </div>
+              </div>
+            ))}
             {cfg.audioDevices.length === 0 && (
               <p className="text-xs opacity-60">No audio sources selected.</p>
             )}
+            {cfg.audioDevices.length > 0 && (
+              <p className="mt-2 text-xs text-zinc-400">
+                Mute keeps a source out of your clips right away, even while clipping. The shortcut mutes or
+                unmutes it from anywhere (e.g. your music while streaming).
+              </p>
+            )}
             {cfg.audioDevices.map((n, i) => (
-              <div key={n} className="flex items-center gap-2 py-1">
-                <span className="min-w-0 flex-1 truncate text-sm">{audioLabel(n)}</span>
+              <div key={n} className="flex flex-wrap items-center gap-2 py-1">
+                <span
+                  className={`min-w-0 flex-1 truncate text-sm ${isMuted(n) ? "line-through opacity-50" : ""}`}
+                >
+                  {audioLabel(n)}
+                </span>
+                <button
+                  className={`rounded-md px-2.5 py-1 text-xs font-medium ${isMuted(n) ? "bg-rose-500/20 text-rose-300 ring-1 ring-rose-400/40" : "bg-zinc-700 text-zinc-200 hover:bg-zinc-600"}`}
+                  aria-pressed={isMuted(n)}
+                  title={isMuted(n) ? "Muted in clips. Click to unmute." : "Leave this source out of clips"}
+                  onClick={() => toggleMute(n, i)}
+                >
+                  {isMuted(n) ? "Muted" : "Mute"}
+                </button>
+                <HotkeyField
+                  label={`${audioLabel(n)} mute shortcut`}
+                  value={cfg.muteHotkeys?.[n] ?? ""}
+                  placeholder="Mute shortcut"
+                  onChange={(v) => set({ muteHotkeys: { ...cfg.muteHotkeys, [n]: v } })}
+                />
                 <button
                   disabled={i === 0 || audioStatus?.running !== false}
                   title="Move track earlier"
@@ -360,12 +361,6 @@ export default function RecorderEditor({ name, config, onChange }: EditorProps<R
                 "Adds a combined first track for ordinary video players. When separate tracks are off, audio is mixed automatically.",
               )}
             </label>
-            {!cfg.experimentalMixer && (
-              <p className="text-xs opacity-70">
-                The original helper may enumerate sources in Windows device order. The mixer helper uses the
-                selected order.
-              </p>
-            )}
             <div className="mt-3 border-t border-snow-ink/10 pt-3">
               <h4 className="text-sm font-semibold">Output track preview</h4>
               {trackNames.map((name, i) => (
@@ -446,11 +441,27 @@ export default function RecorderEditor({ name, config, onChange }: EditorProps<R
               placeholder="empty = Videos\Snow's Widgets"
               wide
             />
+            <label className="mt-3 flex items-center gap-3 text-sm">
+              <input
+                type="checkbox"
+                className="h-4 w-4 accent-indigo-400"
+                checked={cfg.nameAfterGame !== false}
+                onChange={(e) => set({ nameAfterGame: e.target.checked })}
+              />
+              <span>
+                Name clips after the game
+                <span className="block text-xs opacity-60">
+                  e.g. &quot;VALORANT 2026-11-28 21-49-07.mp4&quot;. On the desktop clips keep the
+                  &quot;Snow-…&quot; name.
+                </span>
+              </span>
+            </label>
           </div>
         </div>
       )}
       {tab === "look" && (
         <>
+          <TextField label="Widget name" value={name} onChange={(v) => onChange({ name: v })} wide />
           <LookFields config={cfg} set={set} />
           <label className="flex items-center gap-3 text-sm">
             <input
@@ -461,21 +472,6 @@ export default function RecorderEditor({ name, config, onChange }: EditorProps<R
             Show compact audio meters on clipping tile
           </label>
         </>
-      )}
-      {tab === "advanced" && (
-        <div className="space-y-4">
-          <div className={card}>
-            <TextField label="Widget name" value={name} onChange={(v) => onChange({ name: v })} wide />
-          </div>
-          <div className={card}>
-            <p className="text-sm">Hardware H.264 capture</p>
-            <p className="mt-2 text-xs text-zinc-400">
-              Clipping uses your display GPU&apos;s encoder (AMD AMF, NVIDIA NVENC or Intel QuickSync). On
-              laptops it can use the other GPU&apos;s encoder, and without any hardware encoder it records
-              with x264 on the CPU (uses more CPU). The encoder in use is shown in the Clipping panel.
-            </p>
-          </div>
-        </div>
       )}
     </div>
   );

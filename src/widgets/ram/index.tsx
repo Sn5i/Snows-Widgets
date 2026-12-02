@@ -10,6 +10,7 @@ import PixelIcon from "../common/PixelIcon";
 import StdMenu from "../common/StdMenu";
 import Tile from "../common/Tile";
 import type { EditorProps, PopupProps, WidgetDefinition, WidgetProps } from "../types";
+import { RamCard } from "../common/Cards";
 
 interface RamConfig extends LookConfig {
   /** RAM use (%) at which memory pressure shows as "Elevated". */
@@ -269,4 +270,5 @@ export const ramWidget: WidgetDefinition<RamConfig> = {
   Component: RamTile,
   Popup: RamPopup,
   Editor: RamEditor,
+  Card: RamCard,
 };

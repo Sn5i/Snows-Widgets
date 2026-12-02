@@ -1,8 +1,11 @@
+mod actions;
 mod app;
 #[cfg(windows)]
 mod appbar;
 mod appearance;
+mod bug_report;
 mod capture;
+mod chat;
 mod commands;
 #[cfg(windows)]
 mod companion;
@@ -16,16 +19,21 @@ mod library;
 #[cfg(windows)]
 mod memory;
 mod metrics;
+mod obs;
 mod popup;
 #[cfg(windows)]
 mod running_windows;
 mod shell;
 mod sounds;
 mod state;
+mod streamerbot;
+mod trim;
 #[cfg(windows)]
 mod twitch;
+mod update_reminder;
 mod updates;
 #[cfg(windows)]
+mod theme_watch;
 mod webview_memory;
 #[cfg(windows)]
 mod widget_extras;
@@ -42,9 +50,16 @@ use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 
 pub(crate) const APP_NAME: &str = "Snow's Widgets";
 
+pub(crate) const TRAY_ICON: &[u8] = include_bytes!("../icons/tray.rgba");
+
 pub(crate) struct TrayHandles {
     lock: CheckMenuItem<Wry>,
     startup: CheckMenuItem<Wry>,
+    pub(crate) tray: tauri::tray::TrayIcon<Wry>,
+    pub(crate) menu: tauri::menu::Menu<Wry>,
+    /// Version offered by the update items at the top of the tray menu ("" = none).
+    pub(crate) update_version: std::sync::Mutex<String>,
+    pub(crate) install_item: std::sync::Mutex<Option<tauri::menu::MenuItem<Wry>>>,
 }
 use crate::app::{emit_changed, quit_app, show_hub, EXITING};
 use crate::commands::clipping::save_clip_with_sound;
@@ -131,7 +146,9 @@ pub fn run() {
             crate::commands::system::is_elevated,
             crate::commands::system::window_preview,
             crate::commands::system::notify_twitch_live,
+            crate::commands::clipping::open_clips_page,
             crate::commands::widgets::reorder_widget,
+            crate::commands::widgets::move_widget,
             crate::commands::widgets::set_widget_enabled,
             sounds::play_ui_sound,
             crate::commands::system::get_metrics,
@@ -170,11 +187,37 @@ pub fn run() {
             crate::commands::system::twitch_channel,
             crate::updates::check_update,
             crate::updates::install_update,
+            crate::update_reminder::snooze_update,
+            crate::bug_report::create_bug_report,
             crate::commands::clipping::open_folder,
             crate::commands::clipping::default_dir,
             crate::commands::clipping::list_monitors,
             crate::commands::clipping::list_audio,
             crate::commands::clipping::replay_start,
+            crate::commands::clipping::capture_caps,
+            crate::commands::clipping::replay_toggle_mute,
+            crate::commands::clipping::replay_set_muted,
+            crate::commands::clipping::replay_set_volume,
+            crate::library::trim_clip,
+            crate::commands::settings::list_actions,
+            crate::commands::settings::run_action,
+            crate::commands::settings::obs_status,
+            crate::commands::settings::obs_test,
+            crate::commands::settings::obs_set_volume,
+            crate::commands::settings::sb_status,
+            crate::commands::settings::sb_test,
+            crate::commands::settings::sb_new_key,
+            #[cfg(windows)]
+            crate::commands::settings::companion_preview,
+            crate::commands::settings::chat_open,
+            crate::commands::settings::chat_set_on_top,
+            crate::commands::settings::twitch_chat_auth,
+            crate::commands::settings::twitch_chat_badges,
+            crate::commands::settings::twitch_followed_live,
+            crate::commands::settings::twitch_mod_action,
+            crate::commands::settings::twitch_chat_command,
+            crate::commands::settings::twitch_user_emotes,
+            crate::commands::settings::twitch_viewers,
             crate::commands::clipping::replay_stop,
             crate::commands::clipping::replay_status,
             crate::commands::clipping::list_clips,
@@ -197,7 +240,7 @@ pub fn run() {
             };
             let autostart_on = crate::commands::settings::restore_autostart(&handle);
 
-            // ── System tray ──
+            // â”€â”€ System tray â”€â”€
             let lock_item = CheckMenuItemBuilder::with_id("lock", "Lock widget positions")
                 .checked(locked)
                 .build(app)?;
@@ -206,29 +249,21 @@ pub fn run() {
                     .checked(autostart_on)
                     .build(app)?;
             let menu = MenuBuilder::new(app)
-                .item(&MenuItemBuilder::with_id("hub", "Open Snow’s Widgets").build(app)?)
+                .item(&MenuItemBuilder::with_id("hub", "Open Home page").build(app)?)
                 .item(&MenuItemBuilder::with_id("settings", "Settings").build(app)?)
-                .item(&MenuItemBuilder::with_id("add", "Add New Widget…").build(app)?)
+                .item(&MenuItemBuilder::with_id("add", "Add New Widgetâ€¦").build(app)?)
                 .item(&MenuItemBuilder::with_id("clip-save", "Save clip").build(app)?)
                 .item(&MenuItemBuilder::with_id("clip-stop", "Disable clipping").build(app)?)
                 .item(&MenuItemBuilder::with_id("redock", "Restore taskbar widgets").build(app)?)
+                .item(&MenuItemBuilder::with_id("bug", "Report a bugâ€¦").build(app)?)
                 .separator()
                 .item(&lock_item)
                 .item(&startup_item)
                 .separator()
-                .item(&MenuItemBuilder::with_id("quit", "Exit Snow’s Widgets").build(app)?)
+                .item(&MenuItemBuilder::with_id("quit", "Exit Snowâ€™s Widgets").build(app)?)
                 .build()?;
-            app.manage(TrayHandles {
-                lock: lock_item,
-                startup: startup_item,
-            });
-
-            let _tray = TrayIconBuilder::new()
-                .icon(tauri::image::Image::new(
-                    include_bytes!("../icons/tray.rgba"),
-                    32,
-                    32,
-                ))
+            let tray = TrayIconBuilder::new()
+                .icon(tauri::image::Image::new(TRAY_ICON, 32, 32))
                 .tooltip(APP_NAME)
                 .menu(&menu)
                 .show_menu_on_left_click(false)
@@ -244,8 +279,9 @@ pub fn run() {
                     }
                     "redock" => request_dock(app),
                     "clip-save" => {
-                        std::thread::spawn(|| {
-                            if let Err(e) = save_clip_with_sound() {
+                        let app = app.clone();
+                        std::thread::spawn(move || {
+                            if let Err(e) = save_clip_with_sound(&app) {
                                 eprintln!("[tray] {e}");
                             }
                         });
@@ -278,6 +314,26 @@ pub fn run() {
                         emit_changed(app);
                     }
                     "quit" => quit_app(app),
+                    "bug" => {
+                        if bug_report::create_bug_report(app.clone()).is_ok() {
+                            let _ = std::process::Command::new("explorer.exe")
+                                .arg("https://github.com/Sn5i/Snows-Widgets/issues/new")
+                                .spawn();
+                        }
+                    }
+                    "update-install" => {
+                        update_reminder::open_update(app);
+                        let app = app.clone();
+                        tauri::async_runtime::spawn(async move {
+                            let _ = updates::install_update(app).await;
+                        });
+                    }
+                    "update-later" => {
+                        let version = update_reminder::offered_version(app);
+                        if !version.is_empty() {
+                            update_reminder::snooze(app, &version, update_reminder::now_unix());
+                        }
+                    }
                     _ => {}
                 })
                 .on_tray_icon_event(|tray, event| {
@@ -291,6 +347,14 @@ pub fn run() {
                     }
                 })
                 .build(app)?;
+            app.manage(TrayHandles {
+                lock: lock_item,
+                startup: startup_item,
+                tray,
+                menu,
+                update_version: std::sync::Mutex::new(String::new()),
+                install_item: std::sync::Mutex::new(None),
+            });
 
             // Shared AppBar HWND is the only registered shell window.
             create_popup(&handle)?;
@@ -309,27 +373,8 @@ pub fn run() {
             .visible(false)
             .inner_size(800.0, 32.0)
             .build()?;
-            WebviewWindowBuilder::new(
-                &handle,
-                "floating",
-                WebviewUrl::App("index.html?view=appbar&floating=1".into()),
-            )
-            .title("Snow Floating Widgets")
-            .decorations(false)
-            .transparent(false)
-            .shadow(false)
-            .resizable(false)
-            .skip_taskbar(true)
-            .focused(false)
-            .visible(false)
-            .inner_size(800.0, 32.0)
-            .build()?;
-            #[cfg(windows)]
-            if let Some(w) = handle.get_webview_window("floating") {
-                if let Ok(h) = w.hwnd() {
-                    floating::install(h.0 as windows_sys::Win32::Foundation::HWND);
-                }
-            }
+            // The Floating Bar window is created only when it is used (layout::sync_floating),
+            // so people with the docked bar don't keep a second hidden WebView around.
             #[cfg(windows)]
             appbar::install(&handle).map_err(std::io::Error::other)?;
             #[cfg(windows)]
@@ -369,9 +414,12 @@ pub fn run() {
             });
             register_hotkeys(&handle);
             metrics::start(handle.clone());
+            obs::start(&handle);
+            streamerbot::start(&handle);
             #[cfg(windows)]
             memory::start_auto(handle.clone());
             webview_memory::start(handle.clone());
+            theme_watch::start(handle.clone());
             #[cfg(not(debug_assertions))]
             updates::check_in_background(handle.clone());
             let show_on_start = {

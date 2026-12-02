@@ -1,5 +1,16 @@
-// Standalone replay test with explicit Windows Graphics Capture and audio endpoint selection.
-// ABI for OBS 33.0.1, checked against documented OBS 33 core interfaces.
+// Snow Engine: Snow's Widgets' clipping engine (replay buffer, capture, audio tracks, encoding).
+// Built on libobs from OBS Studio 33.0.1 (loaded at runtime; ABI checked against OBS 33 interfaces).
+// Both snow-obs-widget.exe and snow-obs-mixer.exe are built from this file.
+//
+// Arguments: root output --scan
+//        or: root output --serve|--serve-1440p fps seconds mixed separate display width height [tokens...]
+// Tokens: audio devices ("in:{id}", "out:{id}") and options:
+//   opt:size=WxH     output size (else 1920x1080, or 2560x1440 with --serve-1440p)
+//   opt:kbps=N       video bitrate (else 20000, or 30000 with --serve-1440p)
+//   opt:encoder=ID   video encoder id chosen by the app (falls back to the automatic H.264 choice)
+//   opt:ext=mp4|mkv  file format
+//   opt:muted=0,1,.. start muted, one value per audio device
+// Commands on stdin: "save", "stop", "mute <device index> <0|1>", "volume <device index> <0-150 %>".
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <dxgi1_2.h>
@@ -23,6 +34,7 @@
 #include <stdexcept>
 #include <chrono>
 #include <fstream>
+#include <cstdlib>
 namespace fs=std::filesystem;
 struct obs_module;
 struct VideoInfo {
@@ -81,19 +93,29 @@ int wmain(int argc,wchar_t** argv) {
   auto audio=sym<bool(*)(const AudioInfo*)>(r.dll,"obs_reset_audio");
   auto graphics=(bin/L"libobs-d3d11.dll").u8string();
   // NV12=2, Rec.709=2, partial range=1. Keep the established libobs scaling filter.
+  std::string opt_size, opt_kbps, opt_encoder, opt_ext="mp4", opt_muted;
+  if(serve) for(int i=11;i<argc;i++){
+    auto token=utf8(argv[i]); if(token.rfind("opt:",0)!=0) continue;
+    auto eq=token.find('='); if(eq==std::string::npos) continue;
+    auto key=token.substr(4,eq-4), value=token.substr(eq+1);
+    if(key=="size") opt_size=value; else if(key=="kbps") opt_kbps=value; else if(key=="encoder") opt_encoder=value;
+    else if(key=="ext" && (value=="mp4"||value=="mkv")) opt_ext=value; else if(key=="muted") opt_muted=value;
+  }
   unsigned fps=scan?30:std::stoul(argv[4]),duration=scan?30:std::stoul(argv[5]);
   bool mixed=scan || std::wstring(argv[6])==L"1", separate=scan || std::wstring(argv[7])==L"1";
   if(!separate) mixed=true;
-  if((fps!=30 && fps!=60)||!std::set<unsigned>{30,60,120,180,240,300,420,480,540}.count(duration)) throw std::runtime_error("Invalid FPS or duration");
+  if(!std::set<unsigned>{15,30,60,120}.count(fps)||!std::set<unsigned>{30,60,120,180,240,300,420,480,540}.count(duration)) throw std::runtime_error("Invalid FPS or duration");
   unsigned w=scan?1920:std::stoul(argv[9]),h=scan?1080:std::stoul(argv[10]);
   if(!w || !h) throw std::runtime_error("Invalid monitor dimensions");
   // Fit non-16:9 monitors into a 16:9 canvas via a scene below.
-  const unsigned out_width=qhd?2560:1920, out_height=qhd?1440:1080;
-  const int bitrate=qhd?30000:20000;
+  unsigned out_width=qhd?2560:1920, out_height=qhd?1440:1080;
+  int bitrate=qhd?30000:20000;
+  if(!opt_size.empty()){auto x=opt_size.find('x'); if(x!=std::string::npos){unsigned ow=std::stoul(opt_size.substr(0,x)),oh=std::stoul(opt_size.substr(x+1)); if(ow>=320 && oh>=240 && ow<=7680 && oh<=4320){out_width=ow&~1u;out_height=oh&~1u;}}}
+  if(!opt_kbps.empty()){int k=std::stoi(opt_kbps); if(k>=1000 && k<=100000) bitrate=k;}
   bool wide=uint64_t(w)*9==uint64_t(h)*16;
   unsigned bw=wide?w:out_width,bh=wide?h:out_height;
   VideoInfo vi{graphics.c_str(),fps,1,bw,bh,out_width,out_height,2,0,true,2,1,2};
-  std::cout<<"[VIDEO_PROFILE] "<<out_width<<"x"<<out_height<<" "<<fps<<" FPS "<<bitrate<<" kbps"<<std::endl;
+  std::cout<<"[VIDEO_PROFILE] "<<out_width<<"x"<<out_height<<" "<<fps<<" FPS "<<bitrate<<" kbps "<<opt_ext<<std::endl;
   int vr=video(&vi); std::cout<<"[VIDEO] reset="<<vr<<std::endl;
   if(vr!=0) throw std::runtime_error("Video initialization failed");
   AudioInfo ai{48000,2}; bool ar=audio(&ai); std::cout<<"[AUDIO] reset="<<ar<<std::endl;
@@ -130,7 +152,12 @@ int wmain(int argc,wchar_t** argv) {
   char forced_buf[64]{};
   const DWORD forced_len = GetEnvironmentVariableA("SNOW_VIDEO_ENCODER", forced_buf, sizeof(forced_buf));
   const std::string forced = forced_len > 0 && forced_len < sizeof(forced_buf) ? std::string(forced_buf, forced_len) : std::string();
-  const snow::EncoderChoice encoder_choice = snow::choose_video_encoder(adapter_vendor, encoders, forced);
+  snow::EncoderChoice encoder_choice = snow::choose_video_encoder(adapter_vendor, encoders, forced);
+  // The app picks the encoder (brand + codec) from the scan; use it when this PC still has it.
+  if(forced.empty() && !opt_encoder.empty()){
+    if(encoders.count(opt_encoder)){ static std::string chosen_id; chosen_id=opt_encoder; encoder_choice={chosen_id.c_str(),"chosen in Snow's Widgets",opt_encoder=="obs_x264"}; }
+    else std::cout<<"[VIDEO_ENCODER_FALLBACK] "<<opt_encoder<<" not available; using the automatic H.264 choice"<<std::endl;
+  }
   const char* video_encoder_id = encoder_choice.id;
   if(!video_encoder_id) throw std::runtime_error("No H.264 encoder available (no hardware encoder and x264 is missing)");
   std::cout<<"[VIDEO_ENCODER] "<<video_encoder_id<<std::endl;
@@ -151,6 +178,7 @@ int wmain(int argc,wchar_t** argv) {
   API(obs_property_list_item_name,const char*(*)(P,size_t));
   API(obs_property_list_item_string,const char*(*)(P,size_t));
   API(obs_set_output_source,void(*)(uint32_t,P));
+  API(obs_get_output_source,P(*)(uint32_t));
   API(obs_source_set_audio_mixers,void(*)(P,uint32_t));
   API(obs_video_encoder_create,P(*)(const char*,const char*,P,P));
   API(obs_audio_encoder_create,P(*)(const char*,const char*,P,size_t,P));
@@ -203,8 +231,8 @@ int wmain(int argc,wchar_t** argv) {
   API(obs_volmeter_remove_callback,void(*)(P,MeterCB,void*));
   std::vector<std::pair<std::string,std::string>> chosen; std::vector<std::string> names;
   auto meter_cb=+[](void* ctx,const float*,const float* peak,const float*){float v=peak[0]; if(std::isfinite(peak[1])) v=(std::max)(v,peak[1]); static_cast<Meter*>(ctx)->peak.store(std::isfinite(v)?v:-96.f);};
-  std::set<std::string> requested, found;
-  if(serve) for(int i=11;i<argc;i++) requested.insert(utf8(argv[i]));
+  std::set<std::string> requested, found; std::vector<std::string> ordered_tokens, chosen_tokens;
+  if(serve) for(int i=11;i<argc;i++){auto token=utf8(argv[i]);if(token.rfind("opt:",0)==0) continue;requested.insert(token);ordered_tokens.push_back(token);}
   for(unsigned group=0;group<2;group++) {
     const char* type=group==0?"wasapi_output_capture":"wasapi_input_capture";
     P props=require(obs_get_source_properties(type),"Audio properties unavailable"); P list=require(obs_properties_get(props,"device_id"),"Device list unavailable");
@@ -214,29 +242,43 @@ int wmain(int argc,wchar_t** argv) {
       if(!id || !label || std::string(id)=="default") continue;
       std::string token=std::string(group==0?"out:":"in:")+id;
       if(scan) std::cout<<"[SNOW_DEVICE] "<<token<<"\t"<<label<<std::endl;
-      else if(requested.count(token)){chosen.emplace_back(type,id); names.emplace_back(label); found.insert(token);}
+      else if(requested.count(token)){chosen.emplace_back(type,id); names.emplace_back(label); chosen_tokens.push_back(token); found.insert(token);}
     }
     obs_properties_destroy(props);
   }
   if(scan) return 0;
   if(found!=requested) throw std::runtime_error("Selected audio device missing; rescan in settings");
   if(chosen.size()>6 || (separate && chosen.size()+(mixed && !chosen.empty()?1:0)>6)) throw std::runtime_error("Maximum six devices and six tracks including mix");
+  // Mixer helper honors the explicit source order sent by the UI. No change to video pipeline.
+  std::vector<std::pair<std::string,std::string>> sorted_chosen;std::vector<std::string> sorted_names;
+  for(const auto& token:ordered_tokens){auto it=std::find(chosen_tokens.begin(),chosen_tokens.end(),token);if(it==chosen_tokens.end())throw std::runtime_error("Audio order mismatch");size_t idx=static_cast<size_t>(it-chosen_tokens.begin());sorted_chosen.push_back(chosen[idx]);sorted_names.push_back(names[idx]);}
+  chosen.swap(sorted_chosen);names.swap(sorted_names);
+  std::vector<unsigned> gains; char gain_env[128]{};DWORD gain_len=GetEnvironmentVariableA("SNOW_AUDIO_GAINS",gain_env,sizeof(gain_env));
+  if(gain_len>=sizeof(gain_env))throw std::runtime_error("Audio mixer values too long");
+  if(gain_len){std::istringstream input(gain_env);std::string field;while(std::getline(input,field,',')){size_t parsed=0;auto v=std::stoul(field,&parsed);if(parsed!=field.size()||v>150)throw std::runtime_error("Invalid audio gain");gains.push_back(static_cast<unsigned>(v));}}
+  if(gains.empty())gains.resize(chosen.size(),100);if(gains.size()!=chosen.size())throw std::runtime_error("Audio gain count mismatch");
+  API(obs_source_set_volume,void(*)(P,float));
+  API(obs_source_set_muted,void(*)(P,bool));
+  std::vector<bool> start_muted(chosen.size(),false);
+  if(!opt_muted.empty()){std::istringstream mi(opt_muted);std::string f;size_t k=0;while(std::getline(mi,f,',') && k<start_muted.size()) start_muted[k++]=(f=="1");}
   if(chosen.empty()) mixed=false;
   size_t tracks=separate?chosen.size()+(mixed?1:0):(chosen.empty()?0:1); const bool silent_fallback=chosen.empty(); if(silent_fallback) tracks=1;
   for(size_t i=0;i<chosen.size();i++) {
     P settings=obs_data_create(); obs_data_set_string(settings,"device_id",chosen[i].second.c_str());
     P source=require(obs_source_create(chosen[i].first.c_str(),names[i].c_str(),settings,nullptr),"Audio source failed"); obs_data_release(settings);
-    unsigned track=separate?static_cast<unsigned>(i)+(mixed?1:0):0; obs_source_set_audio_mixers(source,(1u<<track)|(mixed?1u:0u));
+    obs_source_set_volume(source,static_cast<float>(gains[i])/100.0f);obs_source_set_muted(source,gains[i]==0 || start_muted[i]);
+    unsigned track=separate?static_cast<unsigned>(i)+(mixed?1:0):0; obs_source_set_audio_mixers(source,gains[i]==0?0u:((1u<<track)|(mixed?1u:0u)));
+    std::cout<<"[MIXER] track="<<track+1<<" gain="<<gains[i]<<" muted="<<(gains[i]==0?1:0)<<" name="<<names[i]<<std::endl;
     auto meter=std::make_unique<Meter>(); meter->name=names[i]; meter->handle=require(obs_volmeter_create(0),"Meter failed"); meters.push_back(std::move(meter)); auto& m=meters.back(); obs_volmeter_add_callback(m->handle,meter_cb,m.get()); if(!obs_volmeter_attach_source(m->handle,source)) throw std::runtime_error("Meter attach failed");
     obs_set_output_source(static_cast<uint32_t>(i+1),source); obs_source_release(source); std::cout<<"[TRACK] "<<track+1<<" "<<names[i]<<std::endl;
   }
   
   if(mixed) std::cout<<"[TRACK] 1 Full mix"<<std::endl;
   P vs=obs_data_create(); obs_data_set_string(vs,"rate_control","CBR"); obs_data_set_int(vs,"bitrate",bitrate); obs_data_set_int(vs,"keyint_sec",2); if(encoder_choice.software){obs_data_set_string(vs,"preset","veryfast");obs_data_set_string(vs,"profile","high");} if(std::string(video_encoder_id).find("nvenc")!=std::string::npos){/* background replay: balanced preset, no multipass/lookahead (much lighter on the GPU, same look at this bitrate) */obs_data_set_string(vs,"preset","p4");obs_data_set_string(vs,"multipass","disabled");obs_data_set_bool(vs,"lookahead",false);}
-  P ve=obs_video_encoder_create(video_encoder_id,"Snow H264",vs,nullptr); obs_data_release(vs); require(ve,"Video encoder creation failed"); obs_encoder_set_video(ve,obs_get_video());
+  P ve=obs_video_encoder_create(video_encoder_id,"Snow video",vs,nullptr); obs_data_release(vs); require(ve,"Video encoder creation failed"); obs_encoder_set_video(ve,obs_get_video());
   std::vector<P> audio_encoders;
   for(size_t i=0;i<tracks;i++){P as=obs_data_create(); obs_data_set_int(as,"bitrate",192); auto name=silent_fallback?std::string("Silent Audio"):((mixed && i==0)?std::string("Full mix"):names[i-(mixed?1:0)]); P ae=require(obs_audio_encoder_create("ffmpeg_aac",name.c_str(),as,i,nullptr),"Audio encoder failed"); obs_data_release(as); obs_encoder_set_audio(ae,obs_get_audio()); audio_encoders.push_back(ae);}
-  P os=obs_data_create(); auto dir=out.u8string(); obs_data_set_string(os,"directory",dir.c_str()); obs_data_set_string(os,"format","Snow-%CCYY-%MM-%DD-%hh-%mm-%ss"); obs_data_set_string(os,"extension","mp4"); obs_data_set_int(os,"max_time_sec",duration); obs_data_set_int(os,"max_size_mb",static_cast<long long>(duration)*(qhd?5:4)+128); obs_data_set_bool(os,"allow_spaces",true);
+  P os=obs_data_create(); auto dir=out.u8string(); obs_data_set_string(os,"directory",dir.c_str()); obs_data_set_string(os,"format","Snow-%CCYY-%MM-%DD-%hh-%mm-%ss"); obs_data_set_string(os,"extension",opt_ext.c_str()); obs_data_set_int(os,"max_time_sec",duration); obs_data_set_int(os,"max_size_mb",static_cast<long long>(duration)*(bitrate+1500)/6400+128); /* bitrate + audio, with headroom */ obs_data_set_bool(os,"allow_spaces",true);
   P output=obs_output_create("replay_buffer","Snow replay",os,nullptr); obs_data_release(os); require(output,"Replay output creation failed");
   obs_output_set_video_encoder(output,ve); for(size_t i=0;i<audio_encoders.size();i++){obs_output_set_audio_encoder(output,audio_encoders[i],i);obs_encoder_release(audio_encoders[i]);} obs_encoder_release(ve);
   std::atomic<bool> saved{false}; auto callback=+[](void* ctx,P){static_cast<std::atomic<bool>*>(ctx)->store(true);}; P signals=obs_output_get_signal_handler(output); signal_handler_connect(signals,"saved",callback,&saved);
@@ -261,6 +303,16 @@ int wmain(int argc,wchar_t** argv) {
      while((nl=commands.find('\n'))!=std::string::npos){
        auto cmd=commands.substr(0,nl); commands.erase(0,nl+1); if(!cmd.empty() && cmd.back()=='\r') cmd.pop_back();
        if(cmd=="stop"){stop=true;break;}
+       if(cmd.rfind("volume ",0)==0){
+         std::istringstream vc(cmd.substr(7)); unsigned idx=0,pct=100;
+         if(vc>>idx>>pct && idx<chosen.size() && pct<=150){P src=obs_get_output_source(idx+1); if(src){obs_source_set_volume(src,static_cast<float>(pct)/100.0f); obs_source_release(src); std::cout<<"[SNOW_VOLUME] "<<idx<<" "<<pct<<std::endl;}}
+         continue;
+       }
+       if(cmd.rfind("mute ",0)==0){
+         std::istringstream mc(cmd.substr(5)); unsigned idx=0,on=0;
+         if(mc>>idx>>on && idx<chosen.size()){P src=obs_get_output_source(idx+1); if(src){obs_source_set_muted(src,on!=0); obs_source_release(src); std::cout<<"[SNOW_MUTED] "<<idx<<" "<<(on?1:0)<<std::endl;}}
+         continue;
+       }
        if(cmd=="save" && !pending){
          saved.store(false); Calldata cd{}; bool ok=proc_handler_call(obs_output_get_proc_handler(output),"save",&cd); if(cd.stack) bfree(cd.stack);
          if(ok){pending=true;saveStart=std::chrono::steady_clock::now();} else std::cout<<"[SNOW_SAVE_ERROR] Replay save request failed"<<std::endl;

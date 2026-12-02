@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import TrimBar from "./TrimBar";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { ask } from "@tauri-apps/plugin-dialog";
 import { api } from "../lib/api";
@@ -45,7 +46,16 @@ function sortClips(clips: Clip[], order: SortOrder): Clip[] {
 }
 
 /** A clip's thumbnail (first frames, muted) or, with `player`, the full video with controls. */
-function ClipMedia({ path, player = false }: { path: string; player?: boolean }) {
+function ClipMedia({
+  path,
+  player = false,
+  onVideo,
+}: {
+  path: string;
+  player?: boolean;
+  /** the player's video element, for the trim controls */
+  onVideo?: (video: HTMLVideoElement | null) => void;
+}) {
   const [src, setSrc] = useState("");
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -79,6 +89,7 @@ function ClipMedia({ path, player = false }: { path: string; player?: boolean })
   return (
     <video
       key={src}
+      ref={onVideo}
       className="snow-clip-preview"
       src={src}
       controls={player}
@@ -121,6 +132,7 @@ export default function Clips({ dirs }: { dirs: string[] }) {
   const [renaming, setRenaming] = useState<Clip | null>(null);
   const [newName, setNewName] = useState("");
   const [busy, setBusy] = useState(false);
+  const [playerVideo, setPlayerVideo] = useState<HTMLVideoElement | null>(null);
 
   const reload = () => setReloadCount((n) => n + 1);
 
@@ -271,8 +283,8 @@ export default function Clips({ dirs }: { dirs: string[] }) {
           </button>
         </div>
         <p className="snow-hint">
-          {visible.length} of {clips.length} clips · newest 200 MP4 files · playback uses the Windows video
-          codecs
+          {visible.length} of {clips.length} clips · newest 200 MP4 / MKV files · playback uses the Windows
+          video codecs
         </p>
       </section>
 
@@ -296,8 +308,9 @@ export default function Clips({ dirs }: { dirs: string[] }) {
             </div>
           </div>
           <div className="snow-clip-player-media">
-            <ClipMedia key={playing.path} path={playing.path} player />
+            <ClipMedia key={playing.path} path={playing.path} player onVideo={setPlayerVideo} />
           </div>
+          <TrimBar path={playing.path} video={playerVideo} onSaved={reload} />
           <p className="snow-hint">
             To pick between separate audio tracks, open the clip in an external player.
           </p>

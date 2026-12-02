@@ -3,7 +3,7 @@ use std::{
     cell::RefCell,
     mem::size_of,
     ptr::null,
-    sync::atomic::{AtomicU32, Ordering},
+    sync::atomic::{AtomicIsize, AtomicU32, Ordering},
 };
 use std::{
     fs::{self, OpenOptions},
@@ -14,11 +14,18 @@ use std::{
 use tauri::{AppHandle, Manager};
 use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, RECT, WPARAM};
 use windows_sys::Win32::UI::Shell::{
-    SHAppBarMessage, ABE_BOTTOM, ABM_ACTIVATE, ABM_NEW, ABM_QUERYPOS, ABM_REMOVE, ABM_SETPOS,
-    ABM_WINDOWPOSCHANGED, ABN_FULLSCREENAPP, ABN_POSCHANGED, ABN_WINDOWARRANGE, APPBARDATA,
+    SHAppBarMessage, ABE_BOTTOM, ABM_ACTIVATE, ABM_GETSTATE, ABM_NEW, ABM_QUERYPOS, ABM_REMOVE,
+    ABM_SETPOS, ABM_WINDOWPOSCHANGED, ABN_FULLSCREENAPP, ABN_POSCHANGED, ABN_WINDOWARRANGE,
+    ABS_AUTOHIDE, APPBARDATA,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
 const ID: usize = 0x534e4f57;
+/// Fast timer used only while the taskbar auto-hides and the cursor (or a popup) holds the bar up.
+const HOLD_ID: usize = 0x534e4f58;
+/// Taskbar auto-hide: the bar, the taskbar it slides with, and our refresh message (for the hook).
+static BAR_HWND: AtomicIsize = AtomicIsize::new(0);
+static TRAY_HWND: AtomicIsize = AtomicIsize::new(0);
+static REFRESH_MSG: AtomicU32 = AtomicU32::new(0);
 static CALLBACK_MSG: AtomicU32 = AtomicU32::new(0);
 static RESTART_MSG: AtomicU32 = AtomicU32::new(0);
 const LOG_LIMIT: u64 = 1024 * 1024;
@@ -71,6 +78,37 @@ extern "system" {
 #[link(name = "user32")]
 extern "system" {
     fn GetDpiForWindow(h: HWND) -> u32;
+    // The WinEvent callback is delivered on the installing thread (WINEVENT_OUTOFCONTEXT).
+    fn SetWinEventHook(
+        event_min: u32,
+        event_max: u32,
+        module: *mut core::ffi::c_void,
+        callback: Option<
+            unsafe extern "system" fn(*mut core::ffi::c_void, u32, HWND, i32, i32, u32, u32),
+        >,
+        process_id: u32,
+        thread_id: u32,
+        flags: u32,
+    ) -> *mut core::ffi::c_void;
+    fn UnhookWinEvent(hook: *mut core::ffi::c_void) -> i32;
+}
+
+/// The taskbar moved (its auto-hide slide): move the bar with it right away.
+unsafe extern "system" fn on_tray_moved(
+    _: *mut core::ffi::c_void,
+    _: u32,
+    hwnd: HWND,
+    object: i32,
+    _: i32,
+    _: u32,
+    _: u32,
+) {
+    if object == OBJID_WINDOW && hwnd as isize == TRAY_HWND.load(Ordering::Relaxed) {
+        let bar = BAR_HWND.load(Ordering::Relaxed) as HWND;
+        if !bar.is_null() {
+            PostMessageW(bar, REFRESH_MSG.load(Ordering::Relaxed), 0, 0);
+        }
+    }
 }
 struct Bar {
     h: HWND,
@@ -86,6 +124,13 @@ struct Bar {
     rect: Option<[i32; 4]>,
     tray: HWND,
     applied_layer: Option<bool>,
+    /// Windows "Automatically hide the taskbar" is on: the bar keeps its space but slides down
+    /// and up together with the taskbar.
+    autohide: bool,
+    /// Hook on the taskbar's movement (installed per taskbar window).
+    tray_hook: *mut core::ffi::c_void,
+    /// The fast hold timer is running.
+    holding: bool,
     log: std::path::PathBuf,
     last_trace: String,
     app: AppHandle,
@@ -130,6 +175,7 @@ impl Bar {
             self.tray = tray;
             self.full = false;
             self.arrange = false;
+            self.watch_tray(tray);
         }
         if tray.is_null() {
             ShowWindow(self.h, SW_HIDE);
@@ -160,6 +206,23 @@ impl Bar {
             bottom: GetSystemMetrics(SM_CYSCREEN),
         };
         SHAppBarMessage(ABM_QUERYPOS, &mut a);
+        // Windows "Automatically hide the taskbar": the taskbar reserves no space, so Windows
+        // would put the bar at the screen edge, where the taskbar slides in over it. Keep it in
+        // its usual spot instead (just above where the taskbar sits) and keep its space, so Start
+        // and every taskbar pop-up open above the bar exactly like with the normal taskbar.
+        let mut st = self.data();
+        let autohide = SHAppBarMessage(ABM_GETSTATE, &mut st) as u32 & ABS_AUTOHIDE != 0;
+        if autohide != self.autohide {
+            self.autohide = autohide;
+            self.applied_layer = None;
+            self.note(&format!("TASKBAR autohide={autohide}"));
+        }
+        if autohide {
+            let mut t: RECT = std::mem::zeroed();
+            if GetWindowRect(tray, &mut t) != 0 {
+                a.rc.bottom = GetSystemMetrics(SM_CYSCREEN) - (t.bottom - t.top).max(0);
+            }
+        }
         a.rc.top = a.rc.bottom - height;
         let proposed = [a.rc.left, a.rc.top, a.rc.right, a.rc.bottom];
         if self.rect != Some(proposed) {
@@ -174,6 +237,13 @@ impl Bar {
             self.note(&format!("ABM_SETPOS {:?}", r));
         }
         let low = self.full && self.hide;
+        if self.autohide {
+            if let Some(r) = self.rect {
+                self.slide_with_taskbar(r, low);
+            }
+            return;
+        }
+        self.hold(false);
         if let Some(r) = self.rect {
             let mut actual: RECT = std::mem::zeroed();
             let valid = GetWindowRect(self.h, &mut actual) != 0;
@@ -221,6 +291,114 @@ impl Bar {
         }
     }
 }
+impl Bar {
+    /// Hook the taskbar's movement so the bar slides together with it.
+    unsafe fn watch_tray(&mut self, tray: HWND) {
+        if !self.tray_hook.is_null() {
+            UnhookWinEvent(self.tray_hook);
+            self.tray_hook = std::ptr::null_mut();
+        }
+        TRAY_HWND.store(tray as isize, Ordering::Relaxed);
+        if tray.is_null() {
+            return;
+        }
+        let mut pid = 0u32;
+        GetWindowThreadProcessId(tray, &mut pid);
+        if pid != 0 {
+            self.tray_hook = SetWinEventHook(
+                EVENT_OBJECT_LOCATIONCHANGE,
+                EVENT_OBJECT_LOCATIONCHANGE,
+                std::ptr::null_mut(),
+                Some(on_tray_moved),
+                pid,
+                0,
+                WINEVENT_OUTOFCONTEXT,
+            );
+        }
+    }
+
+    /// Start or stop the fast hold timer (only while the cursor or a popup holds the bar up).
+    unsafe fn hold(&mut self, on: bool) {
+        if on != self.holding {
+            self.holding = on;
+            if on {
+                SetTimer(self.h, HOLD_ID, 120, None);
+            } else {
+                KillTimer(self.h, HOLD_ID);
+            }
+        }
+    }
+
+    /// Taskbar auto-hide: the bar keeps its reserved spot `r` (so Start and windows never move),
+    /// but slides down and up together with the taskbar. While the cursor is on the bar (or on the
+    /// taskbar's spot under it) or a popup is open, it stays up.
+    unsafe fn slide_with_taskbar(&mut self, r: [i32; 4], low: bool) {
+        let screen_h = GetSystemMetrics(SM_CYSCREEN);
+        let mut t: RECT = std::mem::zeroed();
+        let tray_ok = GetWindowRect(self.tray, &mut t) != 0;
+        let tray_h = if tray_ok { (t.bottom - t.top).max(1) } else { 1 };
+        // How far the taskbar has slid down (0 = fully up, tray_h = hidden).
+        let offset = if tray_ok { (t.top - (screen_h - tray_h)).clamp(0, tray_h) } else { 0 };
+        let height = r[3] - r[1];
+        // The bar travels its own height plus the taskbar's, so it leaves the screen together
+        // with the taskbar.
+        let travel = height + tray_h;
+        let mut slide = offset * travel / tray_h;
+        let visible_now = IsWindowVisible(self.h) != 0;
+        let mut cursor = windows_sys::Win32::Foundation::POINT { x: 0, y: 0 };
+        let over = GetCursorPos(&mut cursor) != 0
+            && cursor.x >= r[0]
+            && cursor.x < r[2]
+            && cursor.y >= r[1]
+            && cursor.y <= screen_h;
+        let popup_open = self
+            .app
+            .get_webview_window("popup")
+            .map(|w| w.is_visible().unwrap_or(false))
+            .unwrap_or(false);
+        let keep = visible_now && slide < travel && (over || popup_open);
+        if keep {
+            slide = 0;
+        }
+        self.hold(keep && offset > 0);
+        if self.arrange || slide >= travel - 1 {
+            if visible_now {
+                ShowWindow(self.h, SW_HIDE);
+            }
+            self.applied_layer = None;
+            return;
+        }
+        let want = [r[0], r[1] + slide, r[2], r[3] + slide];
+        if !visible_now || self.applied_layer != Some(low) {
+            // Appearing: set the layer once. Later moves keep the z-order, so taskbar flyouts
+            // (hidden icons, calendar) stay on top of the bar.
+            SetWindowPos(
+                self.h,
+                if low { HWND_BOTTOM } else { HWND_TOPMOST },
+                want[0],
+                want[1],
+                want[2] - want[0],
+                want[3] - want[1],
+                SWP_NOACTIVATE | SWP_SHOWWINDOW,
+            );
+            self.applied_layer = Some(low);
+        } else {
+            let mut me: RECT = std::mem::zeroed();
+            if GetWindowRect(self.h, &mut me) == 0 || [me.left, me.top, me.right, me.bottom] != want {
+                SetWindowPos(
+                    self.h,
+                    std::ptr::null_mut(),
+                    want[0],
+                    want[1],
+                    want[2] - want[0],
+                    want[3] - want[1],
+                    SWP_NOACTIVATE | SWP_NOZORDER,
+                );
+            }
+        }
+    }
+}
+
 unsafe extern "system" fn proc(
     h: HWND,
     m: u32,
@@ -278,13 +456,17 @@ unsafe extern "system" fn proc(
             b.full = false;
             PostMessageW(h, b.refresh, 0, 0);
             handled = true;
-        } else if m == b.refresh || (m == WM_TIMER && w == ID) {
+        } else if m == b.refresh || (m == WM_TIMER && (w == ID || w == HOLD_ID)) {
             b.sync();
             handled = true;
         } else if m == WM_MOUSEACTIVATE {
             handled = true;
         } else if m == WM_NCDESTROY {
             KillTimer(h, ID);
+            KillTimer(h, HOLD_ID);
+            if !b.tray_hook.is_null() {
+                UnhookWinEvent(b.tray_hook);
+            }
             b.remove();
             RemoveWindowSubclass(h, Some(proc), ID);
             *s = None;
@@ -333,6 +515,8 @@ pub fn install(app: &AppHandle) -> Result<(), String> {
         }
         CALLBACK_MSG.store(callback, Ordering::Relaxed);
         RESTART_MSG.store(restart, Ordering::Relaxed);
+        REFRESH_MSG.store(refresh, Ordering::Relaxed);
+        BAR_HWND.store(h as isize, Ordering::Relaxed);
         let ex = GetWindowLongW(h, GWL_EXSTYLE);
         SetWindowLongW(
             h,
@@ -354,6 +538,9 @@ pub fn install(app: &AppHandle) -> Result<(), String> {
                 rect: None,
                 tray: std::ptr::null_mut(),
                 applied_layer: None,
+                autohide: false,
+                tray_hook: std::ptr::null_mut(),
+                holding: false,
                 log,
                 last_trace: String::new(),
                 app: app.clone(),

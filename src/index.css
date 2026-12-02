@@ -272,6 +272,14 @@ input:focus-visible {
   color: var(--snow-status-warn, #fcd34d);
 }
 
+/* Shortcuts: two actions on the same keys (always orange, both themes). */
+.snow-clash {
+  color: light-dark(#c2410c, #fb923c);
+}
+.snow-clash-row .snow-hotkey {
+  outline: 2px solid light-dark(#ea580c, #fb923c);
+}
+
 /* Snow Pixel foundation: shared components, integer pixel icon grid. */
 .snow-shell {
   display: flex;
@@ -826,6 +834,94 @@ input[type="radio"] {
   display: none;
 }
 
+/* Sidebar page list: scrolls on its own when there are many widgets */
+.snow-sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  overflow-y: auto;
+  margin-inline: -4px;
+  padding-inline: 4px;
+}
+/* One entry per widget, indented under "Widgets" */
+.snow-nav-sub {
+  margin-left: 14px;
+  margin-top: -4px;
+  padding-block: 6px;
+  font-size: 12px;
+  gap: 8px;
+}
+.snow-nav-sub > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.snow-nav-off:not([aria-current="page"]) {
+  opacity: 0.5;
+}
+.snow-sidebar-collapsed .snow-nav-sub {
+  margin-left: 0;
+}
+
+/* Home page: Easy access grid, one card per widget */
+.snow-access-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+.snow-access-tile {
+  cursor: pointer;
+  transition:
+    border-color 120ms,
+    transform 120ms;
+}
+.snow-access-tile:hover,
+.snow-access-tile:focus-visible {
+  border-color: var(--snow-accent);
+}
+.snow-access-tile:active {
+  transform: translateY(1px);
+}
+.snow-access-off {
+  opacity: 0.6;
+}
+.snow-mini-stat {
+  padding: 10px 12px;
+}
+.snow-card-meter {
+  display: grid;
+  gap: 4px;
+}
+.snow-card-meter-track {
+  height: 6px;
+  background: color-mix(in srgb, var(--snow-ink) 12%, transparent);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.snow-card-meter-track > div {
+  height: 100%;
+  background: var(--snow-accent);
+  transition: width 400ms steps(4, end);
+}
+.snow-live-dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  background: var(--snow-500);
+}
+.snow-live-dot.on {
+  background: #ff4d4d;
+}
+/* The card at the top of a widget's dashboard sits in its own panel */
+.snow-dashboard-card {
+  background: var(--snow-panel);
+  border: 1px solid var(--snow-outline);
+  border-radius: 6px;
+  padding: 16px;
+  max-width: 420px;
+}
+
 /* Compact vertical floating bar */
 .snow-appbar[data-vertical="yes"] {
   border: 1px solid var(--snow-outline);
@@ -875,10 +971,21 @@ input[type="radio"] {
   gap: 6px;
 }
 
-/* Floating bar appearance and stepped pixel motion. */
+/* Floating bar appearance and stepped pixel motion.
+   Windows 11 rounds the bar's window (8 px, see floating.rs); the border follows the same curve. */
 .snow-appbar[data-floating="yes"] {
   border: 1px solid var(--snow-outline);
-  border-radius: 6px;
+  border-radius: 8px;
+}
+/* Even spacing: every tile gets the same breathing room from the bar's edges. */
+.snow-appbar[data-floating="yes"]:not([data-vertical="yes"]) .snow-bar-widgets {
+  padding-block: 3px;
+}
+.snow-appbar[data-floating="yes"]:not([data-vertical="yes"]) [data-snow-widget] {
+  height: 100% !important;
+}
+.snow-appbar[data-floating="yes"][data-vertical="yes"] .snow-bar-widgets {
+  padding-inline: 0;
 }
 .snow-appbar[data-floating="yes"] [data-snow-widget] {
   border-radius: 4px;
@@ -1507,4 +1614,796 @@ button.snow-button,
 }
 :root[data-material="mica"] :is(.snow-card, .snow-hub-layout section > .border, .snow-settings-jump) {
   background: color-mix(in srgb, var(--snow-panel) 72%, transparent) !important;
+}
+
+/* "What's new" list bullets: small accent squares */
+.snow-whats-new-dot {
+  width: 6px;
+  height: 6px;
+  margin-top: 7px;
+  flex: none;
+  background: var(--snow-accent);
+}
+
+/* v0.8 OBS widget tile */
+.snow-obs-readout {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+  padding-inline: 4px;
+  font-size: 11px;
+}
+.snow-obs-readout strong {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.snow-obs-dot {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  background: var(--snow-700);
+  box-shadow: 0 0 0 1px var(--snow-outline);
+}
+.snow-obs-dot.on {
+  background: #81c995;
+}
+.snow-obs-dot.rec {
+  background: #e8b86d;
+}
+.snow-obs-dot.live {
+  background: #e47d7d;
+  animation: snow-obs-pulse 1.2s steps(2) infinite;
+}
+@keyframes snow-obs-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* ───────────── v0.8 Snow's Chat ───────────── */
+.snow-chat {
+  --c-bg: var(--snow-950);
+  --c-panel: var(--snow-900);
+  --c-text: var(--snow-ink);
+  --c-muted: var(--snow-500);
+  --c-line: var(--snow-800);
+  --c-accent: var(--snow-accent);
+  --c-font: inherit;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background: var(--c-bg);
+  color: var(--c-text);
+  font-family: var(--c-font);
+  overflow: hidden;
+}
+.snow-chat.snow-chat-mini {
+  height: auto;
+  border: 1px solid var(--c-line);
+}
+.snow-chat[data-chat-theme="snow-dark"] {
+  --c-bg: #222831;
+  --c-panel: #393e46;
+  --c-text: #f5f0e6;
+  --c-muted: #948979;
+  --c-line: #444b55;
+  --c-accent: #a8dcff;
+}
+.snow-chat[data-chat-theme="snow-light"] {
+  --c-bg: #f5f0e6;
+  --c-panel: #fffdf7;
+  --c-text: #2b2f36;
+  --c-muted: #7f8c6a;
+  --c-line: #e5e8db;
+  --c-accent: #3b7fb6;
+}
+.snow-chat[data-chat-theme="pixel"] {
+  --c-bg: #1b1d2b;
+  --c-panel: #2a2d45;
+  --c-text: #e8e6ff;
+  --c-muted: #8a86b8;
+  --c-line: #3a3e63;
+  --c-accent: #ffd166;
+  --c-font: "Pixelify Sans", ui-monospace, monospace;
+}
+.snow-chat[data-chat-theme="neon"] {
+  --c-bg: #0b0716;
+  --c-panel: #160d2b;
+  --c-text: #f3eaff;
+  --c-muted: #9b84c9;
+  --c-line: #2a1650;
+  --c-accent: #39f3ff;
+}
+.snow-chat[data-chat-theme="neon"] .snow-chat-line strong {
+  text-shadow: 0 0 6px currentColor;
+}
+.snow-chat[data-chat-theme="clean"] {
+  --c-bg: #ffffff;
+  --c-panel: #f3f4f6;
+  --c-text: #111827;
+  --c-muted: #6b7280;
+  --c-line: #e5e7eb;
+  --c-accent: #7c3aed;
+  --c-font: system-ui, "Segoe UI", sans-serif;
+}
+.snow-chat[data-chat-theme="midnight"] {
+  --c-bg: #0d1117;
+  --c-panel: #161b22;
+  --c-text: #e6edf3;
+  --c-muted: #7d8590;
+  --c-line: #21262d;
+  --c-accent: #58a6ff;
+}
+.snow-chat-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  background: var(--c-panel);
+  border-bottom: 2px solid var(--c-line);
+  user-select: none;
+}
+.snow-chat-channel {
+  font-weight: 700;
+  max-width: 60%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.snow-chat-icon {
+  width: 26px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--c-muted);
+}
+.snow-chat-icon:hover,
+.snow-chat-icon.on {
+  color: var(--c-accent);
+  background: color-mix(in srgb, var(--c-accent) 14%, transparent);
+}
+.snow-chat-picker {
+  padding: 8px;
+  background: var(--c-panel);
+  border-bottom: 2px solid var(--c-line);
+}
+.snow-chat-picker form {
+  display: flex;
+  gap: 6px;
+}
+.snow-chat-picker input,
+.snow-chat-input input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+  background: var(--c-bg);
+  color: var(--c-text);
+  border: 1px solid var(--c-line);
+  outline: none;
+}
+.snow-chat-picker input:focus,
+.snow-chat-input input:focus {
+  border-color: var(--c-accent);
+}
+.snow-chat-picker button,
+.snow-chat-suggest button,
+.snow-chat-login,
+.snow-chat-more {
+  padding: 5px 10px;
+  background: color-mix(in srgb, var(--c-accent) 22%, transparent);
+  color: var(--c-text);
+}
+.snow-chat-suggest {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+.snow-chat-suggest button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: color-mix(in srgb, var(--c-text) 8%, transparent);
+}
+.snow-chat-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.snow-chat-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 6px 8px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.snow-chat-line {
+  padding: 2px 0;
+}
+/* Names and links are buttons: in the chat they are plain text, never boxes (any theme). */
+.snow-chat-list button,
+.snow-chat-name,
+.snow-chat-link,
+.snow-chat-emote-grid button,
+.snow-chat-emote-tabs button {
+  padding: 0;
+  font: inherit;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  border-radius: 0 !important;
+}
+/* Chat themes own every colour in the window, so the app's light / dark palette can't leak in
+   (light themes showed light-grey text and white links). "Match app theme" keeps the app look. */
+.snow-chat:not([data-chat-theme="match"]) {
+  color-scheme: dark;
+}
+.snow-chat:not([data-chat-theme="match"]):is([data-chat-theme="snow-light"], [data-chat-theme="clean"]) {
+  color-scheme: light;
+}
+.snow-chat:not([data-chat-theme="match"]) :is(button, input, select, textarea) {
+  color: var(--c-text);
+  box-shadow: none;
+  border-radius: 4px !important;
+}
+.snow-chat:not([data-chat-theme="match"]) :is(.snow-chat-head, .snow-chat-input, .snow-chat-picker) button {
+  background: var(--c-panel);
+  border: 1px solid var(--c-line);
+}
+.snow-chat:not([data-chat-theme="match"]) :is(.snow-chat-head, .snow-chat-input, .snow-chat-picker) button:hover {
+  border-color: var(--c-accent);
+}
+.snow-chat:not([data-chat-theme="match"]) input {
+  background: var(--c-bg);
+  border: 1px solid var(--c-line);
+}
+.snow-chat:not([data-chat-theme="match"]) input::placeholder {
+  color: var(--c-muted);
+}
+.snow-chat:not([data-chat-theme="match"]) .snow-chat-list {
+  color: var(--c-text);
+}
+.snow-chat .snow-chat-list .snow-chat-name {
+  font-weight: 700;
+}
+.snow-chat[data-chat-theme="neon"] .snow-chat-list .snow-chat-name {
+  text-shadow: 0 0 6px currentColor;
+}
+.snow-chat .snow-chat-list .snow-chat-link {
+  color: var(--c-accent);
+}
+/* Lines from Snow's Widgets itself (command results, /help). */
+.snow-chat-line.notice.snow {
+  border-left-color: var(--c-muted);
+  background: color-mix(in srgb, var(--c-muted) 10%, transparent);
+}
+.snow-chat-line.notice.snow .snow-chat-notice {
+  font-weight: 400;
+}
+.snow-chat-line.notice {
+  margin: 4px 0;
+  padding: 4px 6px;
+  border-left: 3px solid var(--c-accent);
+  background: color-mix(in srgb, var(--c-accent) 9%, transparent);
+}
+.snow-chat-line.deleted {
+  opacity: 0.45;
+}
+.snow-chat-notice {
+  font-weight: 700;
+  font-size: 0.92em;
+}
+.snow-chat-reply,
+.snow-chat-time,
+.snow-chat-hint {
+  color: var(--c-muted);
+  font-size: 0.88em;
+}
+.snow-chat-hint {
+  padding: 16px 4px;
+  text-align: center;
+}
+.snow-chat-reply {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.snow-chat-badge {
+  display: inline-block;
+  height: 1.1em;
+  margin-right: 3px;
+  vertical-align: -0.15em;
+}
+.snow-chat-badge.square {
+  width: 0.7em;
+  height: 0.7em;
+  vertical-align: 0.05em;
+}
+.snow-chat-emote {
+  display: inline-block;
+  height: 1.9em;
+  margin: -0.4em 1px;
+  vertical-align: middle;
+}
+.snow-chat-action {
+  font-style: italic;
+}
+.snow-chat-mention {
+  background: color-mix(in srgb, var(--c-accent) 30%, transparent);
+  color: var(--c-text);
+  padding: 0 2px;
+}
+.snow-chat-more {
+  position: absolute;
+  left: 50%;
+  bottom: 52px;
+  transform: translateX(-50%);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.3);
+}
+.snow-chat-mini .snow-chat-more {
+  bottom: 8px;
+}
+.snow-chat-noticebar {
+  padding: 4px 8px;
+  color: var(--c-muted);
+  font-size: 0.85em;
+  border-top: 1px solid var(--c-line);
+}
+.snow-chat-input {
+  display: flex;
+  padding: 8px;
+  background: var(--c-panel);
+  border-top: 2px solid var(--c-line);
+}
+.snow-chat-login {
+  flex: 1;
+  text-align: center;
+}
+
+/* v0.8 Settings › Companion: pixel sketch of the screen */
+.snow-companion-sketch {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  touch-action: none;
+  border: 2px solid var(--snow-outline);
+  background-color: var(--snow-950);
+  image-rendering: pixelated;
+}
+.snow-companion-grid {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  stroke: color-mix(in srgb, var(--snow-600) 45%, transparent);
+}
+.snow-companion-start {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 8%;
+  padding: 3%;
+  background: var(--snow-800);
+  border: 2px solid var(--snow-600);
+}
+/* Phone Link's panel beside Start: panels keep clear of it. */
+.snow-companion-phone {
+  align-items: center;
+  justify-content: flex-start;
+  padding-top: 6%;
+}
+.snow-companion-phone-icon {
+  width: 22%;
+  aspect-ratio: 1 / 1.8;
+  background: var(--snow-600);
+  border: 2px solid var(--snow-500);
+}
+.snow-companion-search {
+  height: 7%;
+  background: var(--snow-700);
+}
+.snow-companion-apps {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8% 10%;
+}
+.snow-companion-apps i {
+  aspect-ratio: 1;
+  background: var(--snow-600);
+}
+.snow-companion-taskbar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  min-height: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1%;
+  background: var(--snow-900);
+  border-top: 2px solid var(--snow-700);
+}
+.snow-companion-taskbar i {
+  width: 2%;
+  aspect-ratio: 1;
+  background: var(--snow-600);
+}
+.snow-companion-taskbar i.start {
+  background: var(--snow-accent);
+}
+.snow-companion-panel {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  cursor: grab;
+  user-select: none;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--snow-primary-text);
+  background: color-mix(in srgb, var(--snow-accent) 82%, transparent);
+  border: 2px solid var(--snow-accent);
+  box-shadow: 3px 3px 0 rgb(0 0 0 / 0.35);
+}
+.snow-companion-panel:active {
+  cursor: grabbing;
+}
+.snow-companion-panel.moved {
+  border-style: dashed;
+}
+.snow-companion-panel.off {
+  opacity: 0.45;
+}
+/* Start shapes shown while dragging a panel in the sketch; the one under the mouse lights up. */
+.snow-companion-zone {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--snow-ink);
+  border: 2px dashed color-mix(in srgb, var(--snow-accent) 55%, transparent);
+}
+.snow-companion-zone.hot {
+  background: color-mix(in srgb, var(--snow-accent) 25%, transparent);
+  border-style: solid;
+  border-color: var(--snow-accent);
+}
+
+/* v0.8 AppBar: the tile being dragged */
+.snow-tile-dragging {
+  cursor: grabbing;
+  filter: drop-shadow(0 2px 6px rgb(0 0 0 / 0.45));
+}
+
+/* ───────────── v0.8 Phase 4: full Twitch chat ───────────── */
+.snow-chat-icon.wide {
+  width: auto;
+  padding: 0 6px;
+  font-size: 0.85em;
+  font-variant-numeric: tabular-nums;
+}
+.snow-chat-modes {
+  padding: 3px 8px;
+  font-size: 0.8em;
+  color: var(--c-muted);
+  background: var(--c-panel);
+  border-bottom: 1px solid var(--c-line);
+}
+.snow-chat-line {
+  position: relative;
+}
+.snow-chat-line:hover {
+  background: color-mix(in srgb, var(--c-text) 5%, transparent);
+}
+.snow-chat-line.history {
+  opacity: 0.6;
+}
+.snow-chat-line.mentioned {
+  background: color-mix(in srgb, #e5484d 22%, transparent);
+  box-shadow: inset 3px 0 0 #e5484d;
+  padding-left: 6px;
+}
+.snow-chat-line.highlighted {
+  background: color-mix(in srgb, #e8b86d 18%, transparent);
+  box-shadow: inset 3px 0 0 #e8b86d;
+  padding-left: 6px;
+}
+.snow-chat-line.notice.sub {
+  border-left-color: #9b7bff;
+  background: color-mix(in srgb, #9b7bff 14%, transparent);
+}
+.snow-chat-line.notice.gift {
+  border-left-color: #e05fb5;
+  background: color-mix(in srgb, #e05fb5 14%, transparent);
+}
+.snow-chat-line.notice.raid {
+  border-left-color: #f2994a;
+  background: color-mix(in srgb, #f2994a 16%, transparent);
+}
+.snow-chat-line.notice.bits {
+  border-left-color: #e8b86d;
+}
+.snow-chat-line.pinned {
+  margin: 4px 0;
+  padding: 4px 6px;
+  border-left: 3px solid #4fc08d;
+  background: color-mix(in srgb, #4fc08d 14%, transparent);
+}
+.snow-chat-first {
+  font-size: 0.8em;
+  color: #4fc08d;
+  font-weight: 700;
+}
+.snow-chat-divider {
+  margin: 6px 0;
+  text-align: center;
+  font-size: 0.75em;
+  color: var(--c-muted);
+  border-top: 1px dashed var(--c-line);
+  line-height: 0;
+}
+.snow-chat-name {
+  font-weight: 700;
+  cursor: pointer;
+}
+.snow-chat-name:hover {
+  text-decoration: underline;
+}
+.snow-chat-bits {
+  color: #e8b86d;
+  font-weight: 700;
+}
+.snow-chat-link {
+  color: var(--c-accent);
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.snow-chat-tools {
+  position: absolute;
+  top: 0;
+  right: 2px;
+  display: none;
+  gap: 2px;
+  font-size: 0.8em;
+}
+.snow-chat-line:hover .snow-chat-tools {
+  display: flex;
+}
+.snow-chat-tools button {
+  padding: 0 5px;
+  background: var(--c-panel);
+  border: 1px solid var(--c-line);
+  color: var(--c-text);
+}
+.snow-chat-tools button:hover {
+  border-color: var(--c-accent);
+}
+.snow-chat-paused {
+  position: absolute;
+  left: 50%;
+  bottom: 52px;
+  transform: translateX(-50%);
+  padding: 2px 10px;
+  font-size: 0.75em;
+  color: var(--c-muted);
+  background: var(--c-panel);
+  border: 1px solid var(--c-line);
+  pointer-events: none;
+}
+.snow-chat-replying {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  font-size: 0.85em;
+  background: var(--c-panel);
+  border-top: 1px solid var(--c-line);
+}
+.snow-chat-emote-btn {
+  margin-left: 6px;
+  padding: 0 10px;
+  color: var(--c-text);
+  background: color-mix(in srgb, var(--c-text) 8%, transparent);
+}
+.snow-chat-emote-btn.on {
+  background: color-mix(in srgb, var(--c-accent) 30%, transparent);
+}
+.snow-chat-picker-emotes {
+  padding: 6px 8px;
+  background: var(--c-panel);
+  border-top: 1px solid var(--c-line);
+}
+.snow-chat-picker-emotes input {
+  width: 100%;
+  padding: 4px 8px;
+  background: var(--c-bg);
+  color: var(--c-text);
+  border: 1px solid var(--c-line);
+  outline: none;
+}
+.snow-chat-emote-tabs {
+  display: flex;
+  gap: 2px;
+  margin-top: 6px;
+  overflow-x: auto;
+}
+.snow-chat-emote-tabs button {
+  flex: none;
+  padding: 2px 10px;
+  font-size: 0.85em;
+  color: var(--c-muted, var(--c-text));
+  border-bottom: 2px solid transparent;
+}
+.snow-chat-emote-tabs button.on {
+  color: var(--c-text);
+  border-bottom-color: var(--c-accent);
+  font-weight: 700;
+}
+.snow-chat-emote-scroll {
+  max-height: 220px;
+  margin-top: 4px;
+  overflow-y: auto;
+}
+.snow-chat-emote-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 6px 0 2px;
+  padding: 2px 0;
+  font-size: 0.75em;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--c-muted, var(--c-text));
+  background: var(--c-panel);
+}
+.snow-chat-emote-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(34px, 1fr));
+  gap: 2px;
+}
+.snow-chat-emote-grid button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+}
+.snow-chat-emote-grid button:hover {
+  background: color-mix(in srgb, var(--c-accent) 22%, transparent);
+}
+.snow-chat-emote-grid img {
+  max-height: 28px;
+  max-width: 32px;
+}
+.snow-chat-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(0 0 0 / 0.45);
+}
+.snow-chat-card {
+  width: min(320px, 90%);
+  padding: 12px;
+  color: var(--c-text);
+  background: var(--c-panel);
+  border: 2px solid var(--c-line);
+  box-shadow: 4px 4px 0 rgb(0 0 0 / 0.35);
+}
+.snow-chat-card-detail {
+  margin: 6px 0;
+  font-size: 0.9em;
+  color: var(--c-muted);
+  overflow-wrap: anywhere;
+}
+.snow-chat-card-buttons,
+.snow-chat-card-mod {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.snow-chat-card-history {
+  max-height: 110px;
+  margin-top: 8px;
+  overflow-y: auto;
+  font-size: 0.85em;
+}
+.snow-chat-btn {
+  padding: 4px 10px;
+  color: var(--c-text);
+  background: color-mix(in srgb, var(--c-text) 10%, transparent);
+}
+.snow-chat-btn.primary {
+  background: color-mix(in srgb, var(--c-accent) 35%, transparent);
+}
+.snow-chat-btn.danger {
+  background: color-mix(in srgb, #e5484d 35%, transparent);
+}
+.snow-chat-viewers {
+  padding: 8px;
+  font-size: 0.9em;
+  background: var(--c-panel);
+  border-bottom: 2px solid var(--c-line);
+}
+.snow-chat-viewers input {
+  width: 100%;
+  margin: 6px 0;
+  padding: 4px 8px;
+  background: var(--c-bg);
+  color: var(--c-text);
+  border: 1px solid var(--c-line);
+  outline: none;
+}
+.snow-chat-viewer-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  max-height: 160px;
+  overflow-y: auto;
+}
+
+/* v0.8 chat: right-click menu on a name */
+.snow-chat-overlay.clear {
+  background: transparent;
+  align-items: flex-start;
+  justify-content: flex-start;
+}
+.snow-chat-menu {
+  position: absolute;
+  min-width: 170px;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  color: var(--c-text);
+  background: var(--c-panel);
+  border: 2px solid var(--c-line);
+  box-shadow: 4px 4px 0 rgb(0 0 0 / 0.35);
+  font-size: 0.92em;
+}
+.snow-chat-menu button {
+  padding: 5px 10px;
+  text-align: left;
+}
+.snow-chat-menu button:hover {
+  background: color-mix(in srgb, var(--c-accent) 22%, transparent);
+}
+.snow-chat-menu button.danger {
+  color: #ff8a8e;
+}
+.snow-chat-menu-title {
+  padding: 4px 10px 6px;
+  font-weight: 700;
+  border-bottom: 1px solid var(--c-line);
+  margin-bottom: 2px;
+}
+.snow-chat-menu-note {
+  padding: 4px 10px;
+  font-size: 0.85em;
+  color: var(--c-muted);
+}
+.snow-chat-live-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 5px;
+  background: var(--c-muted);
+}
+.snow-chat-live-dot[data-live] {
+  background: #e5484d;
 }

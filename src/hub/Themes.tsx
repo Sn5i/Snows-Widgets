@@ -172,12 +172,14 @@ export default function Themes({ widgets }: { widgets: WidgetInstance[] }) {
   );
 
   return (
-    <section id="settings-themes" className="space-y-3 scroll-mt-16">
-      <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">Themes</h2>
-      <div className="space-y-3 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5">
+    <section id="settings-themes" className="snow-card scroll-mt-16 space-y-3">
+      <div>
+        <h2 className="snow-display text-lg">Widget colors</h2>
         <p className="text-xs text-zinc-500">
           One click restyles every widget at once (colors, glass, glow and border).
         </p>
+      </div>
+      <div className="space-y-3">
         <div className="flex flex-wrap gap-2">
           {BUILTIN.map((t) => (
             <Chip key={t.name} t={t} />

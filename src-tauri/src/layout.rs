@@ -36,6 +36,34 @@ pub(crate) fn apply_settings(app: &AppHandle, mut new: Settings) {
         new.floating_alignment = "center".into();
     }
     new.floating_gap = new.floating_gap.min(40);
+    new.floating_length = new.floating_length.min(100);
+    new.app_zoom = new.app_zoom.clamp(80, 150);
+    if new.language != "ar" {
+        new.language = "en".into();
+    }
+    {
+        // Companion list: only existing widgets, no duplicates, at most COMPANION_MAX.
+        let ids: Vec<String> = app
+            .state::<Store>()
+            .state
+            .lock()
+            .unwrap()
+            .widgets
+            .iter()
+            .map(|w| w.id.clone())
+            .collect();
+        if let Some(list) = new.companion_widgets.as_mut() {
+            let mut seen = std::collections::HashSet::new();
+            list.retain(|id| ids.contains(id) && seen.insert(id.clone()));
+            list.truncate(crate::state::COMPANION_MAX_WIDGETS);
+        }
+    }
+    if new.streamerbot.listen && new.streamerbot.key.is_empty() {
+        new.streamerbot.key = crate::streamerbot::new_key();
+    }
+    new.shortcuts.retain(|_, keys| !keys.trim().is_empty());
+    new.companion_shapes
+        .retain(|_, shape| crate::companion::SHAPES.contains(&shape.as_str()));
     let defaults = Settings::default().companion_slots;
     let mut used = std::collections::HashSet::new();
     let mut slots = std::collections::BTreeMap::new();
@@ -70,11 +98,15 @@ pub(crate) fn apply_settings(app: &AppHandle, mut new: Settings) {
         || old.floating_edge != new.floating_edge
         || old.floating_alignment != new.floating_alignment
         || old.floating_gap != new.floating_gap
+        || old.floating_length != new.floating_length
         || old.appbar_height != new.appbar_height
         || old.appbar_alignment != new.appbar_alignment
         || old.twitch_side != new.twitch_side
     {
         hide_popup(app);
+    }
+    if old.shortcuts != new.shortcuts {
+        crate::hotkeys::register_hotkeys(app);
     }
     dock_all(app);
     emit_changed(app);
@@ -121,15 +153,68 @@ pub(crate) fn sync_layout(app: &AppHandle) {
     }
     sync_floating(app, &state);
 }
+/// The Floating Bar's length along its edge: `fit` (just the tiles) at 0 %, `max` (the whole
+/// usable edge) at 100 %, never longer than `max`.
+pub(crate) fn stretched_length(fit: i32, max: i32, percent: u32) -> i32 {
+    let p = percent.min(100) as i64;
+    let fit = fit.min(max) as i64;
+    (fit + (max as i64 - fit) * p / 100) as i32
+}
+
+/// Create the Floating Bar window the first time it is needed (always on the main thread).
+pub(crate) fn create_floating(app: &AppHandle) {
+    if app.get_webview_window("floating").is_some() {
+        return;
+    }
+    let built = tauri::WebviewWindowBuilder::new(
+        app,
+        "floating",
+        tauri::WebviewUrl::App("index.html?view=appbar&floating=1".into()),
+    )
+    .title("Snow Floating Widgets")
+    .decorations(false)
+    .transparent(false)
+    .shadow(true) // soft system shadow under the Floating Bar
+    .resizable(false)
+    .skip_taskbar(true)
+    .focused(false)
+    .visible(false)
+    .inner_size(800.0, 32.0)
+    .build();
+    match built {
+        #[cfg(windows)]
+        Ok(w) => {
+            if let Ok(h) = w.hwnd() {
+                floating::install(h.0 as windows_sys::Win32::Foundation::HWND);
+            }
+        }
+        #[cfg(not(windows))]
+        Ok(_) => {}
+        Err(e) => appbar::layout_note(app, &format!("FLOAT create failed: {e}")),
+    }
+}
+
 pub(crate) fn sync_floating(app: &AppHandle, state: &AppState) {
     let mut enabled_state = state.clone();
     enabled_state.widgets.retain(|w| w.enabled);
     let state = &enabled_state;
+    let settings = &state.settings;
+    let wanted = !(settings.dock || settings.undocked_mode == "hidden" || state.widgets.is_empty());
     let Some(w) = app.get_webview_window("floating") else {
+        if wanted {
+            // Build it on the main thread (never inside a command), then lay it out.
+            let a = app.clone();
+            let _ = app.run_on_main_thread(move || {
+                create_floating(&a);
+                let s = a.state::<Store>().state.lock().unwrap().clone();
+                if a.get_webview_window("floating").is_some() {
+                    sync_floating(&a, &s);
+                }
+            });
+        }
         return;
     };
-    let settings = &state.settings;
-    if settings.dock || settings.undocked_mode == "hidden" || state.widgets.is_empty() {
+    if !wanted {
         #[cfg(windows)]
         if let Ok(hwnd) = w.hwnd() {
             floating::hide(hwnd.0 as windows_sys::Win32::Foundation::HWND);
@@ -206,8 +291,15 @@ pub(crate) fn sync_floating(app: &AppHandle, state: &AppState) {
     } else {
         (width, h)
     };
-    let pw = ((logical_w * scale).ceil() as i32).min((size.width as i32 - 2 * gap).max(1));
-    let ph = ((logical_h * scale).ceil() as i32).min((size.height as i32 - 2 * gap).max(1));
+    let max_w = (size.width as i32 - 2 * gap).max(1);
+    let max_h = (size.height as i32 - 2 * gap).max(1);
+    let mut pw = ((logical_w * scale).ceil() as i32).min(max_w);
+    let mut ph = ((logical_h * scale).ceil() as i32).min(max_h);
+    if vertical {
+        ph = stretched_length(ph, max_h, settings.floating_length);
+    } else {
+        pw = stretched_length(pw, max_w, settings.floating_length);
+    }
     let aligned = |available: i32, length: i32| match settings.floating_alignment.as_str() {
         "left" => gap.min((available - length).max(0)),
         "right" => (available - length - gap).max(0),
@@ -268,5 +360,40 @@ pub(crate) fn sync_floating(app: &AppHandle, state: &AppState) {
         let _ = w.set_position(PhysicalPosition::new(x, y));
         let _ = w.show();
         let _ = app.emit_to("floating", "floating-visible", true);
+    }
+}
+
+#[cfg(test)]
+mod length_tests {
+    use super::stretched_length;
+
+    #[test]
+    fn stretched_length_zero_is_fit() {
+        assert_eq!(stretched_length(300, 1900, 0), 300);
+    }
+
+    #[test]
+    fn stretched_length_full_is_max() {
+        assert_eq!(stretched_length(300, 1900, 100), 1900);
+    }
+
+    #[test]
+    fn stretched_length_half() {
+        assert_eq!(stretched_length(300, 1900, 50), 1100);
+    }
+
+    #[test]
+    fn stretched_length_never_exceeds_max() {
+        assert_eq!(stretched_length(2500, 1900, 100), 1900);
+        assert_eq!(stretched_length(300, 1900, 250), 1900);
+        assert_eq!(stretched_length(2500, 1900, 0), 1900);
+    }
+
+    #[test]
+    fn settings_without_floating_length_load_as_zero() {
+        let old: crate::state::Settings =
+            serde_json::from_str(r#"{"dock":false,"floatingEdge":"left","floatingGap":8}"#)
+                .unwrap();
+        assert_eq!(old.floating_length, 0);
     }
 }

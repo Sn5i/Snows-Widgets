@@ -26,6 +26,10 @@ param(
 $ErrorActionPreference = "Stop"
 $repo = Split-Path -Parent $PSScriptRoot
 
+# Translations: add new UI texts to Snow's Excel word list and copy it into the app.
+& node (Join-Path $repo "tools\words.mjs")
+if ($LASTEXITCODE -ne 0) { throw "Word list update failed (tools\words.mjs)" }
+
 if (-not $env:TAURI_SIGNING_PRIVATE_KEY) {
     $key = Join-Path $env:USERPROFILE ".tauri\snows-widgets-updater.key"
     if (-not (Test-Path $key)) { throw "Updater key not found: set TAURI_SIGNING_PRIVATE_KEY or create $key" }

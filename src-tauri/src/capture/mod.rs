@@ -1,6 +1,7 @@
 //! Clipping: capture options, monitors, clip folders and the native libobs replay engine.
 
 mod native_replay;
+pub mod output;
 
 use serde::{Deserialize, Serialize};
 use std::{
@@ -9,7 +10,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-pub use native_replay::ReplayStatus;
+pub use native_replay::{Caps, ReplayStatus};
 
 #[derive(Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
@@ -29,10 +30,61 @@ pub struct RecOpts {
     #[serde(default)]
     pub mixed_track: bool,
     pub monitors: Vec<usize>,
+    /// low | medium | high | custom (Snow Engine output settings, v0.8)
+    #[serde(default = "default_quality")]
+    pub quality: String,
+    #[serde(default = "default_custom_mbps")]
+    pub custom_mbps: u32,
+    /// auto | amd | nvidia | intel | cpu
+    #[serde(default = "default_auto")]
+    pub encoder: String,
+    /// h264 | hevc | av1
+    #[serde(default = "default_h264")]
+    pub codec: String,
+    /// mp4 | mkv
+    #[serde(default = "default_mp4")]
+    pub container: String,
+    /// one flag per audio device: start muted
+    #[serde(default)]
+    pub muted: Vec<bool>,
+    /// rename saved clips after the game in front
+    #[serde(default = "default_true")]
+    pub name_after_game: bool,
 }
 
 fn default_replay_resolution() -> u32 {
     1080
+}
+fn default_quality() -> String {
+    "medium".into()
+}
+fn default_custom_mbps() -> u32 {
+    20
+}
+fn default_auto() -> String {
+    "auto".into()
+}
+fn default_h264() -> String {
+    "h264".into()
+}
+fn default_mp4() -> String {
+    "mp4".into()
+}
+fn default_true() -> bool {
+    true
+}
+
+/// Resolutions the Clipping settings offer (0 = the monitor's own size).
+pub const RESOLUTIONS: [u32; 4] = [720, 1080, 1440, 0];
+/// Frame rates the Clipping settings offer.
+pub const FRAME_RATES: [u32; 4] = [15, 30, 60, 120];
+
+/// Keep only a value from `allowed`, else `fallback`.
+fn one_of(value: Option<&str>, allowed: &[&str], fallback: &str) -> String {
+    value
+        .filter(|v| allowed.contains(v))
+        .unwrap_or(fallback)
+        .to_string()
 }
 
 /// Clip lengths offered in the UI (seconds). Anything else falls back to 30.
@@ -94,23 +146,51 @@ impl RecOpts {
             .filter(|n| CLIP_DURATIONS.contains(n))
             .unwrap_or(30);
 
+        let str_of = |key: &str| config.get(key).and_then(|v| v.as_str());
+        let muted_list: Vec<&str> = config
+            .get("mutedDevices")
+            .and_then(|v| v.as_array())
+            .map(|l| l.iter().filter_map(|v| v.as_str()).collect())
+            .unwrap_or_default();
+        let muted = audio_devices
+            .iter()
+            .map(|d| muted_list.contains(&d.as_str()))
+            .collect();
+
         let options = RecOpts {
-            resolution: if number("resolution") == Some(1440) {
-                1440
-            } else {
-                1080
-            },
+            resolution: number("resolution")
+                .map(|n| n as u32)
+                .filter(|n| RESOLUTIONS.contains(n))
+                .unwrap_or(1080),
             dir: text("videoDir"),
-            fps: match number("fps") {
-                Some(60) => 60,
-                _ => 30,
-            },
+            fps: number("fps")
+                .map(|n| n as u32)
+                .filter(|n| FRAME_RATES.contains(n))
+                .unwrap_or(30),
             audio_devices,
-            experimental_mixer: flag("experimentalMixer") == Some(true),
+            // v0.8: both helpers are the same Snow Engine; always use per-source volume.
+            experimental_mixer: true,
             audio_gains,
             separate_tracks: flag("separateTracks").unwrap_or(true),
             mixed_track: flag("mixedTrack").unwrap_or(true),
             monitors,
+            quality: one_of(
+                str_of("quality"),
+                &["low", "medium", "high", "custom"],
+                "medium",
+            ),
+            custom_mbps: number("customMbps")
+                .map(|n| n.clamp(2, 80) as u32)
+                .unwrap_or(20),
+            encoder: one_of(
+                str_of("encoder"),
+                &["auto", "amd", "nvidia", "intel", "cpu"],
+                "auto",
+            ),
+            codec: one_of(str_of("codec"), &["h264", "hevc", "av1"], "h264"),
+            container: one_of(str_of("container"), &["mp4", "mkv"], "mp4"),
+            muted,
+            name_after_game: flag("nameAfterGame").unwrap_or(true),
         };
         (options, seconds)
     }
@@ -269,6 +349,21 @@ pub fn audio_devices(data: &std::path::Path) -> Result<Vec<String>, String> {
     native_replay::scan(data)
 }
 
+/// Encoders, codecs and GPU this PC can record with (scanned once, then cached).
+pub fn capabilities(data: &std::path::Path) -> Result<Caps, String> {
+    native_replay::capabilities(data)
+}
+
+/// Set audio device `index`'s clip volume (0-150 %) while clipping.
+pub fn set_volume(index: usize, percent: u32) -> Result<(), String> {
+    native_replay::set_volume(index, percent)
+}
+
+/// Mute or unmute audio device `index` while clipping. Returns every device's mute flag.
+pub fn set_muted(index: usize, on: bool) -> Result<Vec<bool>, String> {
+    native_replay::set_muted(index, on)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -288,11 +383,48 @@ mod tests {
     #[test]
     fn invalid_values_fall_back_like_norm() {
         let (options, seconds) = RecOpts::from_widget_config(&json!({
-            "replaySeconds": 45, "resolution": 720, "fps": 144
+            "replaySeconds": 45, "resolution": 900, "fps": 144,
+            "quality": "ultra", "encoder": "matrox", "codec": "vp9", "container": "avi"
         }));
         assert_eq!(seconds, 30);
         assert_eq!(options.resolution, 1080);
         assert_eq!(options.fps, 30);
+        assert_eq!(
+            (
+                options.quality.as_str(),
+                options.encoder.as_str(),
+                options.codec.as_str(),
+                options.container.as_str()
+            ),
+            ("medium", "auto", "h264", "mp4")
+        );
+        assert!(options.name_after_game);
+    }
+
+    #[test]
+    fn new_output_settings_are_read() {
+        let (options, _) = RecOpts::from_widget_config(&json!({
+            "resolution": 720, "fps": 15, "quality": "custom", "customMbps": 12,
+            "encoder": "nvidia", "codec": "av1", "container": "mkv", "nameAfterGame": false,
+            "audioDevices": ["in:{a}\tMic", "out:{b}\tMusic"], "mutedDevices": ["out:{b}\tMusic"]
+        }));
+        assert_eq!((options.resolution, options.fps), (720, 15));
+        assert_eq!(
+            (options.quality.as_str(), options.custom_mbps),
+            ("custom", 12)
+        );
+        assert_eq!(
+            (
+                options.encoder.as_str(),
+                options.codec.as_str(),
+                options.container.as_str()
+            ),
+            ("nvidia", "av1", "mkv")
+        );
+        assert_eq!(options.muted, vec![false, true]);
+        assert!(!options.name_after_game);
+        let (native, _) = RecOpts::from_widget_config(&json!({"resolution": 0, "fps": 120}));
+        assert_eq!((native.resolution, native.fps), (0, 120));
     }
 
     #[test]
@@ -358,5 +490,52 @@ mod real_clip_tests {
         if std::env::var_os("SNOW_KEEP_TEST_CLIP").is_none() {
             let _ = std::fs::remove_file(&path);
         }
+    }
+
+    /// v0.8 output settings end to end: Performance-style size/FPS, a chosen codec, MKV, and a
+    /// live mute. `SNOW_TEST_CODEC=av1|hevc|h264` (default av1).
+    #[test]
+    #[ignore]
+    fn real_clip_custom_output() {
+        let out = std::env::temp_dir().join("snow-real-clip-test");
+        let _ = std::fs::create_dir_all(&out);
+        let codec = std::env::var("SNOW_TEST_CODEC").unwrap_or_else(|_| "av1".into());
+        let device = std::env::var("SNOW_TEST_DEVICE").ok();
+        let (opts, seconds) = super::RecOpts::from_widget_config(&serde_json::json!({
+            "replaySeconds": 30, "fps": 15, "resolution": 720, "quality": "low",
+            "codec": codec, "container": "mkv", "videoDir": out.to_string_lossy(),
+            "audioDevices": device.iter().collect::<Vec<_>>()
+        }));
+        super::replay_start(&out, opts, seconds).expect("start");
+        std::thread::sleep(std::time::Duration::from_secs(5));
+        if device.is_some() {
+            assert_eq!(super::set_muted(0, true).expect("mute"), vec![true]);
+            super::set_volume(0, 40).expect("volume");
+        }
+        std::thread::sleep(std::time::Duration::from_secs(5));
+        let status = super::replay_status();
+        println!(
+            "resolution={} fps={} encoder={:?} reason={:?} muted={:?}",
+            status.resolution, status.fps, status.encoder, status.encoder_reason, status.muted
+        );
+        let saved = super::save_clip();
+        super::replay_stop();
+        let path = saved.expect("save");
+        let size = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
+        println!("saved {path} ({size} bytes)");
+        assert!(path.ends_with(".mkv"));
+        if device.is_some() {
+            let events =
+                std::fs::read_to_string(out.join("native-replay-events.log")).unwrap_or_default();
+            assert!(
+                events.contains("[SNOW_MUTED] 0 1"),
+                "engine did not confirm mute"
+            );
+            assert!(
+                events.contains("[SNOW_VOLUME] 0 40"),
+                "engine did not confirm volume"
+            );
+        }
+        assert!(size > 50_000);
     }
 }

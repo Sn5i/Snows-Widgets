@@ -33,7 +33,13 @@ const ICONS = [
   "game",
 ];
 
-export default function FolderEditor({ name, config, onChange, intent }: EditorProps<FolderConfig>) {
+export default function FolderEditor({
+  name,
+  config,
+  onChange,
+  intent,
+  settings,
+}: EditorProps<FolderConfig>) {
   const [dragId, setDragId] = useState<string | null>(null);
   const [url, setUrl] = useState("");
   const [picker, setPicker] = useState(intent === "picker");
@@ -144,6 +150,34 @@ export default function FolderEditor({ name, config, onChange, intent }: EditorP
                 value={config.openAllHotkey ?? ""}
                 onChange={(v) => set({ openAllHotkey: v })}
               />
+            </label>
+          )}
+          {config.showOpenAll !== false && settings && (
+            <label className="flex items-center justify-between gap-3 text-sm text-zinc-300">
+              <span>
+                Pause between apps
+                <span className="block text-xs text-zinc-500">
+                  Open All waits this long between apps so your PC doesn&apos;t lag (all folders)
+                </span>
+              </span>
+              <span className="flex items-center gap-2">
+                <input
+                  aria-label="Pause between apps"
+                  type="number"
+                  min={0}
+                  max={5000}
+                  step={50}
+                  value={settings.openAllDelayMs}
+                  onChange={(e) =>
+                    void api.setSettings({
+                      ...settings,
+                      openAllDelayMs: Math.max(0, Number(e.target.value) || 0),
+                    })
+                  }
+                  className="snow-select w-24 text-right"
+                />
+                <span className="text-sm text-zinc-500">ms</span>
+              </span>
             </label>
           )}
           <label className="flex items-center justify-between gap-3 text-sm text-zinc-300">

@@ -37,6 +37,17 @@ unsafe extern "system" fn proc(
 }
 pub fn install(h: HWND) {
     unsafe {
+        // Windows 11: round the bar's corners like other windows (ignored on Windows 10).
+        use windows_sys::Win32::Graphics::Dwm::{
+            DwmSetWindowAttribute, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND,
+        };
+        let round = DWMWCP_ROUND;
+        DwmSetWindowAttribute(
+            h,
+            DWMWA_WINDOW_CORNER_PREFERENCE as u32,
+            &round as *const _ as *const core::ffi::c_void,
+            std::mem::size_of_val(&round) as u32,
+        );
         let ex = GetWindowLongW(h, GWL_EXSTYLE);
         SetWindowLongW(
             h,

@@ -1,6 +1,10 @@
 import { invoke } from "@tauri-apps/api/core";
 import type {
+  ActionInfo,
+  CompanionPreview,
   AppState,
+  ObsStatus,
+  SbStatus,
   AppWindow,
   Inspected,
   LaunchItem,
@@ -14,6 +18,7 @@ import type {
   WindowsAppearance,
   Monitor,
   RecOpts,
+  CaptureCaps,
   ReplayStatus,
   ScannedApp,
   Settings,
@@ -40,6 +45,7 @@ export const api = {
   notifyTwitch: (channel: string, viewers: number | null, test = false) =>
     invoke<void>("notify_twitch_live", { channel, viewers, test }),
   companionVisible: (slot: number) => invoke<boolean>("companion_visible", { slot }),
+  companionPreview: () => invoke<CompanionPreview>("companion_preview"),
   getState: () => invoke<AppState>("get_state"),
   createWidget: (widget: WidgetInstance) => invoke<void>("create_widget", { widget }),
   updateWidget: (id: string, name?: string, config?: unknown) =>
@@ -79,6 +85,8 @@ export const api = {
   },
   setWidgetEnabled: (id: string, enabled: boolean) => invoke<void>("set_widget_enabled", { id, enabled }),
   reorderWidget: (id: string, direction: number) => invoke<void>("reorder_widget", { id, direction }),
+  /** Drop a tile: move widget `id` to where widget `target` is (one save). */
+  moveWidget: (id: string, target: string) => invoke<void>("move_widget", { id, target }),
   closePopup: () => invoke<void>("close_popup"),
   popupRequestClose: () => invoke<void>("popup_request_close"),
   popupCloseIfAway: () => invoke<void>("popup_close_if_away"),
@@ -98,6 +106,10 @@ export const api = {
   checkUpdate: () => invoke<UpdateInfo | null>("check_update"),
   /** Downloads, installs and restarts the app. */
   installUpdate: () => invoke<void>("install_update"),
+  /** "Later" on the update banner: no new-version notification for a day. */
+  snoozeUpdate: () => invoke<void>("snooze_update"),
+  /** Zips the logs (user name removed) on the Desktop; returns the zip's path. */
+  createBugReport: () => invoke<string>("create_bug_report"),
   twitchAccount: () => invoke<TwitchAccount>("twitch_account"),
   /** Gets a code and opens twitch.tv/activate; then await twitchSignInWait(). */
   twitchSignIn: () => invoke<TwitchDeviceCode>("twitch_sign_in"),
@@ -114,6 +126,56 @@ export const api = {
   replayStart: (opts: RecOpts, seconds: number) => invoke<void>("replay_start", { opts, seconds }),
   replayStop: () => invoke<void>("replay_stop"),
   replayStatus: () => invoke<ReplayStatus>("replay_status"),
+  captureCaps: () => invoke<CaptureCaps>("capture_caps"),
+  /** Mute / unmute one audio source of a Clipping widget (saved, and live while clipping). */
+  replayToggleMute: (widgetId: string, device: string) =>
+    invoke<boolean>("replay_toggle_mute", { widgetId, device }),
+  /** Live only, while clipping: mute audio device number `index` (settings save it separately). */
+  replaySetMuted: (index: number, on: boolean) => invoke<boolean[]>("replay_set_muted", { index, on }),
+  /** Volume of one audio source in clips (0-150 %): saved, and live while clipping. */
+  replaySetVolume: (widgetId: string, device: string, percent: number) =>
+    invoke<void>("replay_set_volume", { widgetId, device, percent }),
+  /** Lossless trim to "<name> (trim).mp4". Returns [new path, real start in seconds]. */
+  trimClip: (path: string, start: number, end: number) =>
+    invoke<[string, number]>("trim_clip", { path, start, end }),
   saveClip: () => invoke<string>("save_clip"),
+  openClipsPage: () => invoke<void>("open_clips_page"),
+  /** Actions for the Shortcuts page and Streamer.bot. */
+  listActions: () => invoke<ActionInfo[]>("list_actions"),
+  runAction: (action: string) => invoke<string>("run_action", { action }),
+  obsStatus: () => invoke<ObsStatus>("obs_status"),
+  /** OBS mixer: volume of one OBS audio source in dB (-100 = silent, 0 = full). */
+  obsSetVolume: (name: string, db: number) => invoke<void>("obs_set_volume", { name, db }),
+  /** Settings › Connections › OBS › Test connection */
+  obsTest: (port: number, password: string) => invoke<string>("obs_test", { port, password }),
+  sbStatus: () => invoke<SbStatus>("sb_status"),
+  sbTest: (port: number, password: string) => invoke<string>("sb_test", { port, password }),
+  sbNewKey: () => invoke<string>("sb_new_key"),
+  /** Open Snow's Chat (on `channel`, or the last one). */
+  chatOpen: (channel?: string) => invoke<void>("chat_open", { channel: channel ?? null }),
+  chatSetOnTop: (on: boolean) => invoke<void>("chat_set_on_top", { on }),
+  /** Twitch login for chat; rejects "not-connected" when signed out. */
+  twitchChatAuth: () =>
+    invoke<{ login: string; token: string; canType: boolean; canMod: boolean; full: boolean }>("twitch_chat_auth"),
+  /** Snow's Chat mod tools (Twitch checks you are a mod of that channel). */
+  twitchChatCommand: (roomId: string, text: string) =>
+    invoke<string>("twitch_chat_command", { roomId, text }),
+  twitchUserEmotes: (roomId: string) =>
+    invoke<[string, string, string][]>("twitch_user_emotes", { roomId }),
+  twitchModAction: (
+    action: "delete" | "timeout" | "ban" | "unban",
+    roomId: string,
+    userId?: string,
+    messageId?: string,
+    seconds?: number,
+  ) => invoke<void>("twitch_mod_action", { action, roomId, userId, messageId, seconds }),
+  /** Viewer count, and the chatter list when you're the streamer or a mod. */
+  twitchViewers: (login: string, roomId: string) =>
+    invoke<{ live: boolean; viewers: number | null; chatters: string[] | null; chatterTotal: number | null }>(
+      "twitch_viewers",
+      { login, roomId },
+    ),
+  twitchChatBadges: (roomId: string) => invoke<Record<string, string>>("twitch_chat_badges", { roomId }),
+  twitchFollowedLive: () => invoke<string[]>("twitch_followed_live"),
   importImage: (src: string) => invoke<string>("import_image", { src }),
 };

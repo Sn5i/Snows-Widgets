@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "./api";
+import { listen } from "@tauri-apps/api/event";
 import type { Palette, Settings, WindowsAppearance } from "./types";
 
 /** Every app theme the user can pick in Settings > Theme. */
@@ -125,19 +126,15 @@ export function useTheme(settings: Settings | null) {
   useEffect(() => {
     if (!isWindowsTheme(theme)) return;
     let alive = true;
-    const read = () =>
-      void api
-        .windowsAppearance()
-        .then((value) => {
-          if (alive)
-            setWindows((old) => (old && JSON.stringify(old) === JSON.stringify(value) ? old : value));
-        })
-        .catch(() => {});
-    read();
-    const timer = window.setInterval(read, 4000);
+    const take = (value: WindowsAppearance) => {
+      if (alive) setWindows((old) => (old && JSON.stringify(old) === JSON.stringify(value) ? old : value));
+    };
+    // Read once; after that Rust pushes "snow-windows-appearance" when Windows changes.
+    void api.windowsAppearance().then(take).catch(() => {});
+    const off = listen<WindowsAppearance>("snow-windows-appearance", (e) => take(e.payload));
     return () => {
       alive = false;
-      window.clearInterval(timer);
+      void off.then((u) => u());
     };
   }, [theme]);
 

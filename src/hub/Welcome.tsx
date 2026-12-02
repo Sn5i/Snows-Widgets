@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import packageInfo from "../../package.json";
 import { api } from "../lib/api";
 import { THEME_OPTIONS, type ThemeChoice } from "../lib/theme";
 import type { Settings } from "../lib/types";
@@ -36,7 +37,15 @@ export default function Welcome({ settings }: { settings: Settings }) {
     setError("");
     try {
       await api.setAutostart(autostart).catch(() => {});
-      await api.setSettings({ ...settings, theme, animations, dock, animationChoiceMade: true });
+      // A fresh install doesn't need "What's new" for the version it just installed.
+      await api.setSettings({
+        ...settings,
+        theme,
+        animations,
+        dock,
+        animationChoiceMade: true,
+        lastSeenVersion: packageInfo.version,
+      });
     } catch {
       setError("Could not save. Try again.");
       setSaving(false);

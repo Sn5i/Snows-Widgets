@@ -7,6 +7,8 @@ export interface Settings {
   soundsEnabled?: boolean;
   soundVolume?: number;
   soundEvents?: string[];
+  /** What shows when a clip is saved: Snow card above the bar, Windows notification, or nothing. */
+  clipNotify?: "card" | "windows" | "off";
   startMinimized: boolean;
   backgroundImage: string | null;
   backgroundDim: number;
@@ -24,6 +26,8 @@ export interface Settings {
   floatingEdge: "top" | "bottom" | "left" | "right";
   floatingAlignment: "left" | "center" | "right";
   floatingGap: number;
+  /** Floating Bar length: 0 = fitted to the tiles, 100 = the whole screen edge. */
+  floatingLength?: number;
   appbarHeight: number;
   appbarTheme: "snow" | "windows";
   twitchSide?: "left" | "right";
@@ -34,6 +38,98 @@ export interface Settings {
   dockOffset: number;
   /** distance (px) from the taskbar's left edge for far-left widgets (Metrics) */
   dockLeftOffset: number;
+  /** "Later" on the update reminder (managed by the app). */
+  updateSnooze?: { version: string; untilUnix: number } | null;
+  /** App version whose "What's new" was seen ("" = none yet). */
+  lastSeenVersion?: string;
+  /** v0.8 Shortcuts page: app-wide action id -> keys (widget shortcuts live in widget configs) */
+  shortcuts?: Record<string, string>;
+  obs?: { enabled: boolean; port: number; password: string };
+  streamerbot?: {
+    listen: boolean;
+    listenPort: number;
+    key: string;
+    connect: boolean;
+    port: number;
+    password: string;
+  };
+  /** Home page zoom in percent (80..150) */
+  appZoom?: number;
+  /** Companion panel (widget id) -> [x, y] in thousandths of the screen */
+  companionPositions?: Record<string, [number, number]>;
+  /** widgets shown around Start, in order (one panel each, max 8) */
+  companionWidgets?: string[] | null;
+  /** Start shape per Companion panel (widget type -> shape); missing = automatic or dragged */
+  companionShapes?: Record<string, CompanionShape>;
+  /** Windows shows the Phone Link panel beside Start: the Companion keeps clear of it */
+  companionPhoneLink?: boolean;
+  /** app language (texts from the Translations word list) */
+  language?: "en" | "ar";
+}
+
+/** OBS link status (src-tauri/src/obs.rs). */
+export interface ObsStatus {
+  enabled: boolean;
+  connected: boolean;
+  error: string | null;
+  streaming: boolean;
+  streamSecs: number;
+  recording: boolean;
+  recordPaused: boolean;
+  recordSecs: number;
+  replayActive: boolean;
+  scene: string;
+  scenes: string[];
+  /** OBS's audio mixer */
+  audio: ObsAudio[];
+}
+
+export interface ObsAudio {
+  name: string;
+  muted: boolean;
+  /** dB: 0 = full, -100 = silent */
+  db: number;
+}
+
+/** Streamer.bot link status (src-tauri/src/streamerbot.rs). */
+export interface SbStatus {
+  listening: boolean;
+  listenError: string | null;
+  connected: boolean;
+  error: string | null;
+  actions: { id: string; name: string; group: string }[];
+}
+
+/** Settings › Companion sketch geometry, in physical pixels of the main display. */
+export interface CompanionPreview {
+  screen: [number, number];
+  barTop: number;
+  /** left, top, right, bottom */
+  menu: [number, number, number, number];
+  /** true once Start was opened and measured; false = estimated */
+  measured: boolean;
+  /** pieces of Start when measured: the menu and the phone panel beside it (Phone Link) */
+  parts?: [number, number, number, number][];
+  /** where panel i goes now: shape, automatic spot or dragged spot (null = no room) */
+  panels: ([number, number, number, number] | null)[];
+  /** Start shapes you can drop a panel on: [shape, rect] */
+  zones: [CompanionShape, [number, number, number, number]][];
+}
+
+export type CompanionShape =
+  | "long-left"
+  | "short-left-top"
+  | "short-left-bottom"
+  | "long-right"
+  | "short-right-top"
+  | "short-right-bottom"
+  | "above";
+
+/** One Snow action (Shortcuts page, Streamer.bot). */
+export interface ActionInfo {
+  id: string;
+  label: string;
+  group: string;
 }
 
 /** Generic widget instance. `config` is owned by the widget module (see src/widgets). */
@@ -132,18 +228,34 @@ export interface Monitor {
 export interface RecOpts {
   dir: string;
   fps: number;
-  resolution?: 1080 | 1440;
+  resolution?: 0 | 720 | 1080 | 1440;
   audioDevices: string[];
   experimentalMixer?: boolean;
   audioGains?: number[];
   separateTracks: boolean;
   mixedTrack: boolean;
   monitors: number[];
+  quality?: "low" | "medium" | "high" | "custom";
+  customMbps?: number;
+  encoder?: "auto" | "amd" | "nvidia" | "intel" | "cpu";
+  codec?: "h264" | "hevc" | "av1";
+  container?: "mp4" | "mkv";
+  muted?: boolean[];
+  nameAfterGame?: boolean;
+}
+
+/** What this PC's Snow Engine can record with (from the device scan). */
+export interface CaptureCaps {
+  vendor: number;
+  encoders: string[];
+  brands: ("amd" | "nvidia" | "intel" | "cpu")[];
+  codecs: ("h264" | "hevc" | "av1")[];
 }
 
 export interface ReplayStatus {
   running: boolean;
-  resolution: 1080 | 1440;
+  /** recorded height (720, 1080, 1440, or the monitor's own) */
+  resolution: number;
   fps: number;
   error: string | null;
   seconds: number;
@@ -158,6 +270,8 @@ export interface ReplayStatus {
   /** libobs H.264 encoder in use while clipping, and why it was chosen. */
   encoder?: string | null;
   encoderReason?: string | null;
+  /** one flag per audio device while clipping (true = muted) */
+  muted?: boolean[];
 }
 
 /** Result of one RAM Optimizer run (see src-tauri/src/memory.rs). */

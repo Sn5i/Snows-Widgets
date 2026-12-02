@@ -4,6 +4,7 @@ import type { ReplayStatus } from "../../lib/types";
 import type { PopupProps } from "../types";
 import Panel from "../common/Panel";
 import StdMenu from "../common/StdMenu";
+import AudioMixer from "./AudioMixer";
 import { clipQuality, norm, recOpts, type RecorderConfig } from "./types";
 
 const button = "w-full rounded-xl px-3 py-2.5 text-left text-sm font-medium transition disabled:opacity-40";
@@ -66,7 +67,7 @@ export default function RecorderPopup({ instance, kind, close }: PopupProps<Reco
   if (kind === "companion")
     return (
       <Panel config={instance.config} className="!p-2">
-        <div className="hub-scroll flex min-h-0 flex-1 flex-col justify-center gap-2 overflow-auto">
+        <div className="hub-scroll flex min-h-0 flex-1 flex-col gap-2 overflow-auto">
           <div className="flex items-center justify-between gap-2">
             <span className="snow-display text-sm">Clipping</span>
             <span className="text-xs tabular-nums opacity-80">
@@ -117,6 +118,7 @@ export default function RecorderPopup({ instance, kind, close }: PopupProps<Reco
               Clips folder
             </button>
           </div>
+          <AudioMixer widgetId={instance.id} config={cfg} compact />
           {(message || status?.error) && (
             <span className="truncate text-xs opacity-80" title={message || status?.error || ""}>
               {message || status?.error}
@@ -165,6 +167,10 @@ export default function RecorderPopup({ instance, kind, close }: PopupProps<Reco
             {cfg.separateTracks ? (cfg.mixedTrack ? "Mixed + separate" : "Separate tracks") : "Mixed track"}
           </div>
           <div className="mt-1 opacity-70">Settings changes apply when clipping is restarted.</div>
+        </div>
+        <div className="space-y-1.5 rounded-xl bg-snow-ink/5 p-3 text-xs">
+          <div className="opacity-70">Audio in clips · works right away</div>
+          <AudioMixer widgetId={instance.id} config={cfg} />
         </div>
         {running && (
           <div className="rounded-xl bg-snow-ink/5 p-3 text-xs space-y-2">

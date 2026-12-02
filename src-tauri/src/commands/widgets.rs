@@ -29,6 +29,50 @@ pub(crate) fn reorder_widget(app: AppHandle, id: String, direction: i32) {
     emit_changed(&app);
 }
 
+/// Put widget `id` where `target` is (after it when moving right/down, before it when moving
+/// left/up). One move, one save: used when a tile is dropped on the bar.
+pub(crate) fn move_in_list<T>(list: &mut Vec<T>, from: usize, to: usize) {
+    if from >= list.len() || to >= list.len() || from == to {
+        return;
+    }
+    let item = list.remove(from);
+    list.insert(to, item);
+}
+
+#[tauri::command]
+pub(crate) fn move_widget(app: AppHandle, id: String, target: String) {
+    {
+        let store = app.state::<Store>();
+        let mut state = store.state.lock().unwrap();
+        if state.settings.locked {
+            return;
+        }
+        let from = state.widgets.iter().position(|w| w.id == id);
+        let to = state.widgets.iter().position(|w| w.id == target);
+        if let (Some(from), Some(to)) = (from, to) {
+            move_in_list(&mut state.widgets, from, to);
+        }
+    }
+    hide_popup(&app);
+    dock_all(&app);
+    save_now(&app);
+    emit_changed(&app);
+}
+
+#[cfg(test)]
+mod move_tests {
+    #[test]
+    fn moves_over_hidden_neighbours() {
+        // a b(hidden) c d: dropping a on d puts it after d; dropping d on a puts it before a.
+        let mut v = vec!["a", "b", "c", "d"];
+        super::move_in_list(&mut v, 0, 3);
+        assert_eq!(v, ["b", "c", "d", "a"]);
+        let mut v = vec!["a", "b", "c", "d"];
+        super::move_in_list(&mut v, 3, 0);
+        assert_eq!(v, ["d", "a", "b", "c"]);
+    }
+}
+
 #[tauri::command]
 pub(crate) fn set_widget_enabled(app: AppHandle, id: String, enabled: bool) -> Result<(), String> {
     {

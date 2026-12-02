@@ -3,6 +3,7 @@ import { defaultMetricsConfig, type MetricsConfig } from "./types";
 import MetricsWidget from "./MetricsWidget";
 import MetricsPopup from "./MetricsPopup";
 import MetricsEditor from "./MetricsEditor";
+import { MetricsCard } from "../common/Cards";
 
 export const metricsWidget: WidgetDefinition<MetricsConfig> = {
   type: "metrics",
@@ -18,4 +19,5 @@ export const metricsWidget: WidgetDefinition<MetricsConfig> = {
   Component: MetricsWidget,
   Popup: MetricsPopup,
   Editor: MetricsEditor,
+  Card: MetricsCard,
 };

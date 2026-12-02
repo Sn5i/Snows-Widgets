@@ -23,15 +23,30 @@ use windows_sys::Win32::{
 
 /// Id used for our window subclass and timer ("SNCO").
 const COMPANION_ID: usize = 0x534e434f;
-/// Slot names as stored in settings, in panel-index order.
-const SLOTS: [&str; 4] = ["upper-left", "lower-left", "right", "above"];
+/// Most Companion panels (one per widget the user added).
+const PANELS: usize = crate::state::COMPANION_MAX;
+/// Most panels while the Phone Link panel sits beside Start (there's no room for more).
+pub const PHONE_LINK_PANELS: usize = 4;
+/// Panels shown: the first `limit` of the Companion list.
+fn panel_limit(phone_link: bool) -> usize {
+    if phone_link {
+        PHONE_LINK_PANELS
+    } else {
+        PANELS
+    }
+}
 /// Gap between the Start menu, the panels and the screen edges.
 const GAP: i32 = 8;
 /// Maximum panel width (left and right slots) and height (the slot above Start).
 const MAX_SIDE_WIDTH: i32 = 360;
 const MAX_ABOVE_HEIGHT: i32 = 160;
-/// How often the companion re-checks the Start menu.
+/// How often the companion re-checks the Start menu while Start is open or opening.
 const TICK_MS: u32 = 30;
+/// Re-check rate while nothing is happening. The foreground hook still reacts at once when
+/// Start opens, so this slow tick only catches the rare change the hook misses.
+const IDLE_TICK_MS: u32 = 250;
+/// Current timer interval (so the timer is only re-armed when the rate changes).
+static TIMER_MS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(TICK_MS);
 
 /// DWM attributes used here (see DWMWINDOWATTRIBUTE).
 const DWMWA_EXTENDED_FRAME_BOUNDS: u32 = 9;
@@ -53,7 +68,7 @@ pub fn active() -> bool {
 
 /// True while the panel in `slot` is showing.
 pub fn visible(slot: usize) -> bool {
-    slot < 4 && VISIBLE_PANELS.load(Ordering::Relaxed) & (1 << slot) != 0
+    slot < PANELS && VISIBLE_PANELS.load(Ordering::Relaxed) & (1 << slot) != 0
 }
 
 #[link(name = "comctl32")]
@@ -134,54 +149,367 @@ impl From<RECT> for Rect {
     }
 }
 
-/// Where each slot's panel goes around the Start `menu`: upper-left, lower-left, right, above.
-/// A slot is `None` when it would be too small, overlap the menu, or leave the screen.
-fn layout(menu: Rect, screen: Rect, bar_top: i32) -> [Option<Rect>; 4] {
-    let top = menu.top.max(screen.top + GAP);
-    let bottom = menu.bottom.min(bar_top - GAP);
-    let middle = top + (bottom - top - GAP) / 2;
-    let left_width = MAX_SIDE_WIDTH.min(menu.left - screen.left - 2 * GAP);
-    let right_width = MAX_SIDE_WIDTH.min(screen.right - menu.right - 2 * GAP);
-    let above_height = MAX_ABOVE_HEIGHT.min(menu.top - screen.top - 2 * GAP);
-    let slots = [
-        // upper-left
-        Rect {
-            left: menu.left - GAP - left_width,
-            top,
-            right: menu.left - GAP,
-            bottom: middle,
-        },
-        // lower-left
-        Rect {
-            left: menu.left - GAP - left_width,
-            top: middle + GAP,
-            right: menu.left - GAP,
-            bottom,
-        },
-        // right
-        Rect {
-            left: menu.right + GAP,
-            top,
-            right: menu.right + GAP + right_width,
-            bottom,
-        },
-        // above Start
-        Rect {
-            left: menu.left,
-            top: menu.top - GAP - above_height,
-            right: menu.right,
-            bottom: menu.top - GAP,
-        },
-    ];
-    slots.map(|slot| {
-        let overlap = slot.intersect(menu);
-        let overlaps_menu = overlap.width().min(overlap.height()) > 0;
-        if slot.usable() && !overlaps_menu && slot.intersect(screen) == slot {
-            Some(slot)
-        } else {
-            None
+/// Start menu shapes a panel can snap to (Settings › Companion); none = automatic.
+pub const SHAPES: [&str; 7] = [
+    "long-left",
+    "short-left-top",
+    "short-left-bottom",
+    "long-right",
+    "short-right-top",
+    "short-right-bottom",
+    "above",
+];
+/// Shape of the n-th automatic panel (the old fixed spots: two left halves, the right side,
+/// above Start, then further out).
+const AUTO: [&str; PANELS] = [
+    "short-left-top",
+    "short-left-bottom",
+    "long-right",
+    "above",
+    "short-left-top",
+    "short-left-bottom",
+    "short-right-top",
+    "short-right-bottom",
+];
+
+/// Which shape spots are taken: columns left / right of Start (top half, bottom half) and rows
+/// above it. A second panel with the same shape goes one column (or row) further out.
+#[derive(Default)]
+struct Taken {
+    left: Vec<[bool; 2]>,
+    right: Vec<[bool; 2]>,
+    above: usize,
+}
+
+impl Taken {
+    fn claim(&mut self, shape: &str, menu: Rect, screen: Rect, bar_top: i32) -> Option<Rect> {
+        let fits = |r: Rect| r.usable() && r.intersect(screen) == r;
+        let top = menu.top.max(screen.top + GAP);
+        let bottom = menu.bottom.min(bar_top - GAP);
+        let middle = top + (bottom - top - GAP) / 2;
+        if shape == "above" {
+            let mut low = menu.top - GAP;
+            for row in 0..PANELS {
+                let h = MAX_ABOVE_HEIGHT.min(low - screen.top - GAP);
+                let r = Rect {
+                    left: menu.left,
+                    top: low - h,
+                    right: menu.right,
+                    bottom: low,
+                };
+                if row >= self.above {
+                    if !fits(r) {
+                        return None;
+                    }
+                    self.above = row + 1;
+                    return Some(r);
+                }
+                low = r.top - GAP;
+            }
+            return None;
         }
-    })
+        let left_side = shape.contains("left");
+        let halves: &[usize] = if shape.starts_with("long") {
+            &[0, 1]
+        } else if shape.ends_with("top") {
+            &[0]
+        } else {
+            &[1]
+        };
+        let (ytop, ybottom) = match halves {
+            [0, 1] => (top, bottom),
+            [0] => (top, middle),
+            _ => (middle + GAP, bottom),
+        };
+        let cols = if left_side {
+            &mut self.left
+        } else {
+            &mut self.right
+        };
+        // Inner edge of the next column out.
+        let mut edge = if left_side {
+            menu.left - GAP
+        } else {
+            menu.right + GAP
+        };
+        for c in 0..PANELS {
+            if cols.len() <= c {
+                cols.push([false; 2]);
+            }
+            let r = if left_side {
+                let w = MAX_SIDE_WIDTH.min(edge - screen.left - GAP);
+                Rect {
+                    left: edge - w,
+                    top: ytop,
+                    right: edge,
+                    bottom: ybottom,
+                }
+            } else {
+                let w = MAX_SIDE_WIDTH.min(screen.right - GAP - edge);
+                Rect {
+                    left: edge,
+                    top: ytop,
+                    right: edge + w,
+                    bottom: ybottom,
+                }
+            };
+            if halves.iter().all(|&h| !cols[c][h]) {
+                if !fits(r) {
+                    return None;
+                }
+                for &h in halves {
+                    cols[c][h] = true;
+                }
+                return Some(r);
+            }
+            edge = if left_side { r.left - GAP } else { r.right + GAP };
+        }
+        None
+    }
+}
+
+/// Where every panel goes: panels with a chosen shape first, then the automatic ones around
+/// them, then panels dragged somewhere (`custom`, by widget type, thousandths of the screen).
+fn arrange(
+    keys: &[String],
+    shapes: &std::collections::BTreeMap<String, String>,
+    custom: &std::collections::BTreeMap<String, [i32; 2]>,
+    menu: Rect,
+    screen: Rect,
+    bar_top: i32,
+) -> [Option<Rect>; PANELS] {
+    let mut out = [None; PANELS];
+    let mut taken = Taken::default();
+    let shape_of = |k: &String| {
+        shapes
+            .get(k)
+            .map(|s| s.as_str())
+            .filter(|s| SHAPES.contains(s))
+    };
+    for (i, k) in keys.iter().enumerate().take(PANELS) {
+        if let Some(shape) = shape_of(k) {
+            out[i] = taken.claim(shape, menu, screen, bar_top);
+        }
+    }
+    let mut auto = 0;
+    for (i, k) in keys.iter().enumerate().take(PANELS) {
+        if shape_of(k).is_none() && !custom.contains_key(k) {
+            // Its usual spot, or the next one that still has room.
+            out[i] = (0..PANELS)
+                .find_map(|n| taken.claim(AUTO[(auto + n) % PANELS], menu, screen, bar_top));
+            auto += 1;
+        }
+    }
+    let top = menu.top.max(screen.top + GAP);
+    let half = ((menu.bottom.min(bar_top - GAP) - top - GAP) / 2).max(200);
+    for (i, k) in keys.iter().enumerate().take(PANELS) {
+        if shape_of(k).is_none() {
+            if let Some(pos) = custom.get(k) {
+                out[i] = Some(place_free(*pos, (MAX_SIDE_WIDTH, half), screen, bar_top));
+            }
+        }
+    }
+    out
+}
+
+/// A panel the user dragged: its top-left corner at `pos` (thousandths of the screen), kept on
+/// screen and above the taskbar.
+fn place_free(pos: [i32; 2], (w, h): (i32, i32), screen: Rect, bar_top: i32) -> Rect {
+    let [x, y] = pos;
+    let bottom_limit = bar_top.min(screen.bottom) - GAP;
+    let left = (screen.left + (x as i64 * screen.width() as i64 / 1000) as i32).clamp(
+        screen.left + GAP,
+        (screen.right - GAP - w).max(screen.left + GAP),
+    );
+    let top = (screen.top + (y as i64 * screen.height() as i64 / 1000) as i32)
+        .clamp(screen.top + GAP, (bottom_limit - h).max(screen.top + GAP));
+    Rect {
+        left,
+        top,
+        right: left + w,
+        bottom: top + h,
+    }
+}
+
+/// The last real Start menu rectangle (saved to companion-menu.json so the settings sketch
+/// matches this PC even before Start is opened again).
+/// The whole Start area and its pieces (the menu, the phone panel...).
+type MenuShape = (Rect, Vec<Rect>);
+
+fn menu_cell() -> &'static std::sync::Mutex<Option<MenuShape>> {
+    static M: std::sync::OnceLock<std::sync::Mutex<Option<MenuShape>>> = std::sync::OnceLock::new();
+    M.get_or_init(|| std::sync::Mutex::new(None))
+}
+
+fn rect_json(r: Rect) -> String {
+    format!("[{},{},{},{}]", r.left, r.top, r.right, r.bottom)
+}
+
+/// companion-menu.json: `{"menu":[l,t,r,b],"parts":[[...],...]}` (older builds: just `[l,t,r,b]`).
+fn parse_menu(text: &str) -> Option<MenuShape> {
+    let to_rect = |a: [i32; 4]| Rect {
+        left: a[0],
+        top: a[1],
+        right: a[2],
+        bottom: a[3],
+    };
+    if let Ok(a) = serde_json::from_str::<[i32; 4]>(text) {
+        let r = to_rect(a);
+        return Some((r, vec![r]));
+    }
+    let v: serde_json::Value = serde_json::from_str(text).ok()?;
+    let menu = to_rect(serde_json::from_value(v["menu"].clone()).ok()?);
+    let parts = serde_json::from_value::<Vec<[i32; 4]>>(v["parts"].clone())
+        .map(|p| p.into_iter().map(to_rect).collect())
+        .unwrap_or_else(|_| vec![menu]);
+    Some((menu, parts))
+}
+
+fn menu_file(app: &AppHandle) -> Option<std::path::PathBuf> {
+    app.path()
+        .app_data_dir()
+        .ok()
+        .map(|d| d.join("companion-menu.json"))
+}
+
+fn remember_menu(app: &AppHandle, rect: Rect, parts: &[Rect]) {
+    let mut cell = menu_cell().lock().unwrap();
+    if cell.as_ref().map(|(r, p)| (*r, p.as_slice())) == Some((rect, parts)) {
+        return;
+    }
+    *cell = Some((rect, parts.to_vec()));
+    if let Some(f) = menu_file(app) {
+        let list: Vec<String> = parts.iter().map(|r| rect_json(*r)).collect();
+        let _ = std::fs::write(
+            f,
+            format!("{{\"menu\":{},\"parts\":[{}]}}", rect_json(rect), list.join(",")),
+        );
+    }
+}
+
+/// Screen, taskbar and Start menu of the main display, plus each panel's default spot, for the
+/// Settings › Companion sketch. Uses the real Start menu once it has been opened.
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Preview {
+    pub screen: [i32; 2],
+    pub bar_top: i32,
+    pub menu: [i32; 4],
+    /// true when `menu` was measured (Start was opened), false when estimated
+    pub measured: bool,
+    /// The pieces of Start when measured: the menu and, beside it, the phone panel (Phone Link).
+    pub parts: Vec<[i32; 4]>,
+    /// Where each Companion panel goes right now (shapes, automatic spots, dragged spots).
+    pub panels: Vec<Option<[i32; 4]>>,
+    /// Drop zones: every Start shape when nothing else is there.
+    pub zones: Vec<(String, [i32; 4])>,
+}
+
+pub fn preview(app: &AppHandle) -> Preview {
+    unsafe {
+        let screen = Rect {
+            left: 0,
+            top: 0,
+            right: GetSystemMetrics(SM_CXSCREEN),
+            bottom: GetSystemMetrics(SM_CYSCREEN),
+        };
+        let mut work: RECT = std::mem::zeroed();
+        let bar_top =
+            if SystemParametersInfoW(SPI_GETWORKAREA, 0, (&mut work as *mut RECT).cast(), 0) != 0
+                && work.bottom < screen.bottom
+            {
+                work.bottom
+            } else {
+                screen.bottom - 48
+            };
+        let mut saved = menu_cell().lock().unwrap().clone();
+        if saved.is_none() {
+            saved = menu_file(app)
+                .and_then(|f| std::fs::read_to_string(f).ok())
+                .and_then(|t| parse_menu(&t))
+                .filter(|(r, _)| {
+                    r.width() > 0 && r.right <= screen.right && r.bottom <= screen.bottom
+                });
+        }
+        let measured = saved.is_some();
+        let parts: Vec<[i32; 4]> = saved
+            .as_ref()
+            .map(|(_, p)| p.iter().map(|r| [r.left, r.top, r.right, r.bottom]).collect())
+            .unwrap_or_default();
+        let saved = saved.map(|(r, _)| r);
+        // Windows 11's centered Start menu (measured: about 858 x 882 logical px, 8 px above the taskbar).
+        let menu = saved.unwrap_or_else(|| {
+            use windows_sys::Win32::Graphics::Gdi::{GetDC, GetDeviceCaps, ReleaseDC, LOGPIXELSX};
+            let dc = GetDC(null_mut());
+            let dpi = if dc.is_null() {
+                96
+            } else {
+                GetDeviceCaps(dc, LOGPIXELSX as i32)
+            };
+            if !dc.is_null() {
+                ReleaseDC(null_mut(), dc);
+            }
+            let scale = dpi.max(96) as f64 / 96.0;
+            let (w, h) = ((858.0 * scale) as i32, (882.0 * scale) as i32);
+            let bottom = bar_top - (8.0 * scale) as i32;
+            Rect {
+                left: (screen.right - w) / 2,
+                top: bottom - h,
+                right: (screen.right + w) / 2,
+                bottom,
+            }
+        });
+        // Phone Link on: the menu moves left and the phone panel sits beside it.
+        let phone_on = app
+            .state::<Store>()
+            .state
+            .lock()
+            .unwrap()
+            .settings
+            .companion_phone_link;
+        let (menu, parts) = if phone_on {
+            let (area, pieces) = with_phone(menu);
+            (area, pieces.iter().map(|r| [r.left, r.top, r.right, r.bottom]).collect())
+        } else {
+            (menu, parts)
+        };
+        Preview {
+            screen: [screen.right, screen.bottom],
+            bar_top,
+            menu: [menu.left, menu.top, menu.right, menu.bottom],
+            measured,
+            parts,
+            panels: {
+                let (keys, shapes, custom) = {
+                    let store = app.state::<Store>();
+                    let state = store.state.lock().unwrap();
+                    let ids = state.settings.companion_widgets.clone().unwrap_or_default();
+                    let keys: Vec<String> = crate::state::companion_panels(&ids, &state.widgets)
+                        .into_iter()
+                        .take(panel_limit(state.settings.companion_phone_link))
+                        .map(|(k, _)| k)
+                        .collect();
+                    (
+                        keys,
+                        state.settings.companion_shapes.clone(),
+                        state.settings.companion_positions.clone(),
+                    )
+                };
+                arrange(&keys, &shapes, &custom, menu, screen, bar_top)
+                    .iter()
+                    .map(|r| r.map(|r| [r.left, r.top, r.right, r.bottom]))
+                    .collect()
+            },
+            zones: SHAPES
+                .iter()
+                .filter_map(|s| {
+                    Taken::default()
+                        .claim(s, menu, screen, bar_top)
+                        .map(|r| (s.to_string(), [r.left, r.top, r.right, r.bottom]))
+                })
+                .collect(),
+        }
+    }
 }
 
 /// Which shell process owns a window.
@@ -259,6 +587,130 @@ unsafe fn menu_candidate(hwnd: HWND, screen: Rect) -> Option<Rect> {
     Some(rect)
 }
 
+/// Which shell program owns each process id (looked up once per process).
+fn pid_kind(pid: u32, hwnd: HWND) -> ShellWindow {
+    thread_local! {
+        static KINDS: RefCell<std::collections::HashMap<u32, ShellWindow>> = RefCell::new(Default::default());
+    }
+    KINDS.with(|k| *k.borrow_mut().entry(pid).or_insert_with(|| unsafe { shell_window_kind(hwnd) }))
+}
+
+/// Every visible Start window: the menu and the phone panel next to it (Phone Link). With the
+/// phone panel on, Start moves left while the search window that often has focus stays in the
+/// middle, so measuring only the focused window put panels on top of the phone panel.
+/// Walks with FindWindowEx: EnumWindows leaves out Start's modern (CoreWindow) windows.
+/// Also returns a line per Start / Search window seen, for the log.
+unsafe fn start_windows(screen: Rect) -> (Vec<Rect>, Vec<String>) {
+    let mut parts = Vec::new();
+    let mut seen = Vec::new();
+    let mut hwnd: HWND = null_mut();
+    for _ in 0..4096 {
+        hwnd = FindWindowExW(null_mut(), hwnd, std::ptr::null(), std::ptr::null());
+        if hwnd.is_null() {
+            break;
+        }
+        if IsWindowVisible(hwnd) == 0 {
+            continue;
+        }
+        let mut pid = 0;
+        GetWindowThreadProcessId(hwnd, &mut pid);
+        let kind = pid_kind(pid, hwnd);
+        if kind == ShellWindow::Other {
+            continue;
+        }
+        let Some(rect) = window_rect(hwnd) else {
+            continue;
+        };
+        let cloak = cloak_state(hwnd);
+        seen.push(format!(
+            "{}:{},{},{},{}{}",
+            if kind == ShellWindow::Start { "start" } else { "search" },
+            rect.left,
+            rect.top,
+            rect.right,
+            rect.bottom,
+            if cloak == Some(NOT_CLOAKED) { "" } else { " cloaked" }
+        ));
+        if kind == ShellWindow::Start && cloak == Some(NOT_CLOAKED) {
+            if let Some(r) = menu_candidate(hwnd, screen) {
+                parts.push(r);
+            }
+        }
+    }
+    parts.sort_by_key(|r| (r.left, r.top));
+    parts.dedup();
+    (parts, seen)
+}
+
+/// Start with the Phone Link panel on its right. Windows reports only the centred menu box, but
+/// draws the menu shifted left and the phone panel beside it, the pair centred where the menu
+/// was. Sizes measured on PC 2 (1920x1080): menu 858 px wide, phone panel 278 px, gap 6 px.
+fn with_phone(menu: Rect) -> (Rect, Vec<Rect>) {
+    // Windows' 858 px box has an invisible border: the visible menu is about 840 px, and the
+    // pair (menu + gap + phone) is about 1124 px. Scale by the measured width for other DPIs.
+    let w = menu.width();
+    let extra = w * 266 / 858;
+    let visible = w * 840 / 858;
+    let gap = (w * 6 / 858).max(4);
+    let area = Rect {
+        left: menu.left - extra / 2,
+        top: menu.top,
+        right: menu.right + (extra - extra / 2),
+        bottom: menu.bottom,
+    };
+    let start = Rect {
+        left: area.left,
+        top: menu.top,
+        right: area.left + visible,
+        bottom: menu.bottom,
+    };
+    let panel = Rect {
+        left: start.right + gap,
+        top: menu.top,
+        right: area.right,
+        bottom: menu.bottom,
+    };
+    (area, vec![start, panel])
+}
+
+fn union(a: Rect, b: Rect) -> Rect {
+    Rect {
+        left: a.left.min(b.left),
+        top: a.top.min(b.top),
+        right: a.right.max(b.right),
+        bottom: a.bottom.max(b.bottom),
+    }
+}
+
+/// The Start area: the window we accepted plus the Start windows that touch or overlap it.
+fn whole_start(accepted: Rect, starts: &[Rect]) -> (Rect, Vec<Rect>) {
+    const TOUCH: i32 = 48;
+    let mut area = accepted;
+    let mut parts: Vec<Rect> = Vec::new();
+    // Grow until nothing more joins (the phone panel touches the menu, not the search box).
+    loop {
+        let before = parts.len();
+        for r in starts {
+            let near = r.left <= area.right + TOUCH
+                && r.right >= area.left - TOUCH
+                && r.top <= area.bottom + TOUCH
+                && r.bottom >= area.top - TOUCH;
+            if near && !parts.contains(r) {
+                parts.push(*r);
+                area = union(area, *r);
+            }
+        }
+        if parts.len() == before {
+            break;
+        }
+    }
+    if parts.is_empty() {
+        parts.push(accepted);
+    }
+    parts.sort_by_key(|r| (r.left, r.top));
+    (area, parts)
+}
+
 /// When the foreground SearchHost is cloaked, the menu itself may be owned by Start.
 /// Check the window actually under the menu's centre, not the foreground class or title.
 unsafe fn start_menu_under(rect: Rect) -> bool {
@@ -275,7 +727,8 @@ struct Companion {
     /// The AppBar window; it also owns our timer.
     bar: HWND,
     /// One pre-created WebView per slot.
-    panels: [HWND; 4],
+    /// One WebView per panel, created when a widget is added (null = not created yet).
+    panels: [HWND; PANELS],
     foreground_hook: *mut core::ffi::c_void,
     last_foreground: HWND,
     foreground_kind: ShellWindow,
@@ -285,7 +738,9 @@ struct Companion {
     start_seen_at: Option<Instant>,
     /// When the current shell transition began (we keep the old layout briefly).
     transition_started: Option<Instant>,
-    last_rects: [Option<Rect>; 4],
+    /// When the foreground window last changed (keeps the fast tick for a moment).
+    foreground_changed_at: Option<Instant>,
+    last_rects: [Option<Rect>; PANELS],
     last_visible_mask: u8,
 }
 
@@ -303,7 +758,7 @@ impl Companion {
     }
 
     /// Show, move or hide each panel to match `rects`, and tell the panels when they change.
-    unsafe fn display(&mut self, rects: [Option<Rect>; 4]) {
+    unsafe fn display(&mut self, rects: [Option<Rect>; PANELS]) {
         let mut visible_mask = 0u8;
         for (slot, rect) in rects.into_iter().enumerate() {
             let panel = self.panels[slot];
@@ -346,7 +801,7 @@ impl Companion {
         if previous_mask == 0 && visible_mask != 0 {
             crate::popup::hide_popup(&self.app);
         }
-        for slot in 0..4 {
+        for slot in 0..PANELS {
             if (previous_mask ^ visible_mask) & (1 << slot) != 0 {
                 let _ = self.app.emit_to(
                     panel_label(slot),
@@ -357,7 +812,7 @@ impl Companion {
         }
         if changed {
             self.note(&format!("mask={visible_mask:04b} rects={rects:?}"));
-            for slot in 0..4 {
+            for slot in 0..PANELS {
                 if visible_mask & (1 << slot) != 0 {
                     self.note(&format!(
                         "slot={slot} {}",
@@ -372,33 +827,63 @@ impl Companion {
         self.last_menu = None;
         self.start_seen_at = None;
         self.transition_started = None;
-        self.display([None; 4]);
+        self.display([None; PANELS]);
     }
 
-    /// Which slots have at least one enabled widget assigned (bit per slot).
-    fn wanted_slots(&self) -> u8 {
+    /// Settings › Companion placement, by widget type: chosen Start shapes and dragged spots
+    /// ([x, y] in thousandths of the screen).
+    fn placement(
+        &self,
+    ) -> (
+        std::collections::BTreeMap<String, String>,
+        std::collections::BTreeMap<String, [i32; 2]>,
+        bool,
+    ) {
         let store = self.app.state::<Store>();
         let state = store.state.lock().unwrap();
+        (
+            state.settings.companion_shapes.clone(),
+            state.settings.companion_positions.clone(),
+            state.settings.companion_phone_link,
+        )
+    }
+
+    /// The Companion's panels (panel `i` shows the widgets of type `keys[i]`, as tabs) and which
+    /// panels to show (bit per panel: at least one of its widgets is on).
+    fn entries(&self) -> (Vec<String>, u8) {
+        let store = self.app.state::<Store>();
+        let state = store.state.lock().unwrap();
+        let ids = state.settings.companion_widgets.clone().unwrap_or_else(|| {
+            crate::state::companion_from_slots(&state.settings.companion_slots, &state.widgets)
+        });
+        let mut panels = crate::state::companion_panels(&ids, &state.widgets);
+        panels.truncate(panel_limit(state.settings.companion_phone_link));
+        let keys: Vec<String> = panels.iter().map(|(kind, _)| kind.clone()).collect();
         if !state.settings.dock || !state.settings.start_companion {
-            return 0;
+            return (keys, 0);
         }
         let mut mask = 0u8;
-        for widget in &state.widgets {
-            let hidden = widget
-                .config
-                .get("companionHidden")
-                .and_then(|v| v.as_bool())
-                == Some(true);
-            if !widget.enabled || hidden {
-                continue;
+        for (i, (_, members)) in panels.iter().take(PANELS).enumerate() {
+            if members
+                .iter()
+                .any(|id| state.widgets.iter().any(|w| &w.id == id && w.enabled))
+            {
+                mask |= 1 << i;
             }
-            if let Some(slot_name) = state.settings.companion_slots.get(&widget.kind) {
-                if let Some(slot) = SLOTS.iter().position(|name| *name == slot_name.as_str()) {
-                    mask |= 1 << slot;
+        }
+        (keys, mask)
+    }
+
+    /// Create the WebViews for panels that don't exist yet (a widget was added).
+    unsafe fn ensure_panels(&mut self, count: usize) {
+        for slot in 0..count.min(PANELS) {
+            if self.panels[slot].is_null() {
+                match create_panel(&self.app, slot) {
+                    Ok(hwnd) => self.panels[slot] = hwnd,
+                    Err(e) => self.note(&format!("panel {slot} failed: {e}")),
                 }
             }
         }
-        mask
     }
 
     /// One timer tick: find the Start menu (if open) and lay the panels out around it.
@@ -407,7 +892,7 @@ impl Companion {
             self.hide();
             return;
         }
-        let wanted = self.wanted_slots();
+        let (ids, wanted) = self.entries();
         if wanted == 0 || IsWindowVisible(self.bar) == 0 {
             self.hide();
             return;
@@ -416,6 +901,7 @@ impl Companion {
         let foreground = GetForegroundWindow();
         if foreground != self.last_foreground {
             self.last_foreground = foreground;
+            self.foreground_changed_at = Some(Instant::now());
             self.foreground_kind = shell_window_kind(foreground);
             self.note(&format!(
                 "foreground={:x} shell={}",
@@ -478,7 +964,13 @@ impl Companion {
 
         let menu = if let Some(rect) = accepted {
             self.transition_started = None;
+            let (starts, seen) = start_windows(screen);
+            let (rect, parts) = whole_start(rect, &starts);
+            if self.last_menu != Some(rect) {
+                self.note(&format!("start area={rect:?} parts={parts:?} windows=[{}]", seen.join(" ")));
+            }
             self.last_menu = Some(rect);
+            remember_menu(&self.app, rect, &parts);
             rect
         } else if self.last_menu.is_some()
             && (self.foreground_kind == ShellWindow::Start || search_proxy)
@@ -497,11 +989,14 @@ impl Companion {
         } else {
             self.last_menu = None;
             self.transition_started = None;
-            self.display([None; 4]);
+            self.display([None; PANELS]);
             return;
         };
 
-        let mut rects = layout(menu, screen, bar_rect.top);
+        self.ensure_panels(ids.len());
+        let (shapes, custom, phone) = self.placement();
+        let menu = if phone { with_phone(menu).0 } else { menu };
+        let mut rects = arrange(&ids, &shapes, &custom, menu, screen, bar_rect.top);
         for (slot, rect) in rects.iter_mut().enumerate() {
             if wanted & (1 << slot) == 0 {
                 *rect = None;
@@ -535,10 +1030,32 @@ fn tick() {
             if let Some(companion) = companion.as_mut() {
                 unsafe {
                     companion.tick();
+                    companion.pace_timer();
                 }
             }
         }
     });
+}
+
+impl Companion {
+    /// Tick fast (30 ms) only while Start is open, opening or just changed; otherwise 250 ms.
+    unsafe fn pace_timer(&mut self) {
+        let busy = self.last_menu.is_some()
+            || self.last_visible_mask != 0
+            || self.transition_started.is_some()
+            || self
+                .foreground_changed_at
+                .map(|t| t.elapsed() < Duration::from_millis(1500))
+                .unwrap_or(false)
+            || self
+                .start_seen_at
+                .map(|t| t.elapsed() < Duration::from_millis(1500))
+                .unwrap_or(false);
+        let want = if busy { TICK_MS } else { IDLE_TICK_MS };
+        if TIMER_MS.swap(want, Ordering::Relaxed) != want {
+            SetTimer(self.bar, COMPANION_ID, want, Some(on_timer));
+        }
+    }
 }
 
 unsafe extern "system" fn on_timer(_: HWND, _: u32, _: usize, _: u32) {
@@ -557,17 +1074,9 @@ unsafe extern "system" fn on_foreground_change(
     tick();
 }
 
-/// Create the four hidden panels and start watching for the Start menu.
-pub fn install(app: &AppHandle) -> Result<(), String> {
-    let bar = app
-        .get_webview_window("appbar")
-        .ok_or("no appbar")?
-        .hwnd()
-        .map_err(|e| e.to_string())?
-        .0 as HWND;
-
-    let mut panels = [null_mut(); 4];
-    for (slot, panel) in panels.iter_mut().enumerate() {
+/// Create one hidden panel WebView (it never takes focus from Start).
+fn create_panel(app: &AppHandle, slot: usize) -> Result<HWND, String> {
+    {
         let window = WebviewWindowBuilder::new(
             app,
             panel_label(slot),
@@ -586,7 +1095,6 @@ pub fn install(app: &AppHandle) -> Result<(), String> {
         .build()
         .map_err(|e| e.to_string())?;
         let hwnd = window.hwnd().map_err(|e| e.to_string())?.0 as HWND;
-        *panel = hwnd;
         unsafe {
             let ex_style = GetWindowLongW(hwnd, GWL_EXSTYLE);
             SetWindowLongW(
@@ -598,6 +1106,31 @@ pub fn install(app: &AppHandle) -> Result<(), String> {
                 return Err("companion subclass failed".into());
             }
         }
+        Ok(hwnd)
+    }
+}
+
+/// Start watching for the Start menu. Panels are created for the widgets in the Companion.
+pub fn install(app: &AppHandle) -> Result<(), String> {
+    let bar = app
+        .get_webview_window("appbar")
+        .ok_or("no appbar")?
+        .hwnd()
+        .map_err(|e| e.to_string())?
+        .0 as HWND;
+    let count = {
+        let store = app.state::<Store>();
+        let state = store.state.lock().unwrap();
+        state
+            .settings
+            .companion_widgets
+            .as_ref()
+            .map(|l| crate::state::companion_panels(l, &state.widgets).len())
+            .unwrap_or(4)
+    };
+    let mut panels = [null_mut(); PANELS];
+    for (slot, panel) in panels.iter_mut().enumerate().take(count.min(PANELS)) {
+        *panel = create_panel(app, slot)?;
     }
 
     unsafe {
@@ -621,7 +1154,8 @@ pub fn install(app: &AppHandle) -> Result<(), String> {
                 last_menu: None,
                 start_seen_at: None,
                 transition_started: None,
-                last_rects: [None; 4],
+                foreground_changed_at: None,
+                last_rects: [None; PANELS],
                 last_visible_mask: 0,
             })
         });
@@ -655,49 +1189,123 @@ pub fn shutdown() {
 mod tests {
     use super::*;
 
-    /// Geometry measured on a 2560x1440 display with Start open (lab session).
+    fn keys(k: &[&str]) -> Vec<String> {
+        k.iter().map(|s| s.to_string()).collect()
+    }
+    const SCREEN: Rect = Rect {
+        left: 0,
+        top: 0,
+        right: 2560,
+        bottom: 1440,
+    };
+    /// Start menu measured on a 2560x1440 display (lab session).
+    const MENU: Rect = Rect {
+        left: 851,
+        top: 462,
+        right: 1709,
+        bottom: 1352,
+    };
+
+    #[test]
+    fn custom_positions_stay_on_screen() {
+        let mut custom = std::collections::BTreeMap::new();
+        custom.insert("folder".to_string(), [500, 250]);
+        custom.insert("obs".to_string(), [990, 990]); // too far: clamped inside
+        let rects = arrange(
+            &keys(&["folder", "twitch", "obs"]),
+            &Default::default(),
+            &custom,
+            MENU,
+            SCREEN,
+            1352,
+        );
+        let r0 = rects[0].unwrap();
+        assert_eq!((r0.left, r0.top, r0.width()), (1280, 360, MAX_SIDE_WIDTH));
+        let r2 = rects[2].unwrap();
+        assert!(r2.right <= 2560 - GAP && r2.bottom <= 1352 - GAP);
+        // twitch was not moved: it gets the first automatic spot (upper-left)
+        assert_eq!(rects[1].unwrap().right, MENU.left - GAP);
+    }
+
+    #[test]
+    fn shapes_and_stacking() {
+        let mut shapes = std::collections::BTreeMap::new();
+        shapes.insert("obs".to_string(), "long-left".to_string());
+        shapes.insert("chat".to_string(), "long-left".to_string());
+        shapes.insert("ram".to_string(), "short-right-bottom".to_string());
+        let rects = arrange(
+            &keys(&["obs", "chat", "ram", "folder"]),
+            &shapes,
+            &Default::default(),
+            MENU,
+            SCREEN,
+            1352,
+        );
+        let (obs, chat, ram, folder) = (rects[0].unwrap(), rects[1].unwrap(), rects[2].unwrap(), rects[3].unwrap());
+        // long-left: full height next to Start; the second long-left goes one column further out
+        assert_eq!((obs.right, obs.top, obs.bottom), (843, 462, 1344));
+        assert_eq!(chat.right, obs.left - GAP);
+        // short-right-bottom: lower half on the right
+        assert_eq!((ram.left, ram.top, ram.bottom), (1717, 907, 1344));
+        // the automatic panel takes the first free spot (left top is taken, so further out)
+        assert!(folder.right <= chat.left - GAP || folder.left >= ram.left);
+    }
+
+    /// Phone Link: the search window (accepted) stays centred, Start and the phone panel moved
+    /// left. The Start area must cover both, and the right column starts after the phone panel.
+    #[test]
+    fn phone_panel_joins_the_start_area() {
+        let search = Rect { left: 531, top: 102, right: 1389, bottom: 992 };
+        let menu = Rect { left: 398, top: 112, right: 1230, bottom: 976 };
+        let phone = Rect { left: 1236, top: 112, right: 1512, bottom: 976 };
+        let far = Rect { left: 10, top: 10, right: 300, bottom: 300 }; // unrelated, not joined
+        let (area, parts) = whole_start(search, &[phone, menu, far]);
+        assert_eq!(area, Rect { left: 398, top: 102, right: 1512, bottom: 992 });
+        assert_eq!(parts, vec![menu, phone]);
+        let screen = Rect { left: 0, top: 0, right: 1920, bottom: 1080 };
+        let rects = arrange(&keys(&["a", "b", "c"]), &Default::default(), &Default::default(), area, screen, 1032);
+        // nothing overlaps the phone panel
+        for r in rects.iter().flatten() {
+            assert!(r.right <= area.left || r.left >= area.right || r.bottom <= area.top);
+        }
+    }
+
+    /// PC 2 with the phone panel: Windows reported 531..1389, the screen showed the menu at
+    /// about 402..1242 and the phone panel at about 1248..1526.
+    #[test]
+    fn phone_link_shape() {
+        let (area, parts) = with_phone(Rect { left: 531, top: 102, right: 1389, bottom: 992 });
+        assert!((area.left - 402).abs() <= 6 && (area.right - 1526).abs() <= 6, "{area:?}");
+        assert!((parts[0].width() - 840).abs() <= 2);
+        assert!((parts[1].left - 1248).abs() <= 6 && parts[1].right == area.right);
+    }
+
+    #[test]
+    fn old_and_new_menu_files() {
+        let (m, p) = parse_menu("[851,462,1709,1352]").unwrap();
+        assert_eq!((m.left, p.len()), (851, 1));
+        let (m, p) = parse_menu(r#"{"menu":[398,102,1512,992],"parts":[[398,112,1230,976],[1236,112,1512,976]]}"#).unwrap();
+        assert_eq!((m.right, p.len(), p[1].left), (1512, 2, 1236));
+    }
+
+    /// The automatic spots are the same as before shapes existed.
     #[test]
     fn lab_geometry() {
-        let screen = Rect {
-            left: 0,
-            top: 0,
-            right: 2560,
-            bottom: 1440,
-        };
-        let menu = Rect {
-            left: 851,
-            top: 462,
-            right: 1709,
-            bottom: 1352,
-        };
-        let slots = layout(menu, screen, 1352);
+        let rects = arrange(
+            &keys(&["a", "b", "c", "d"]),
+            &Default::default(),
+            &Default::default(),
+            MENU,
+            SCREEN,
+            1352,
+        );
         assert_eq!(
-            slots,
+            rects[..4],
             [
-                Some(Rect {
-                    left: 483,
-                    top: 462,
-                    right: 843,
-                    bottom: 899
-                }),
-                Some(Rect {
-                    left: 483,
-                    top: 907,
-                    right: 843,
-                    bottom: 1344
-                }),
-                Some(Rect {
-                    left: 1717,
-                    top: 462,
-                    right: 2077,
-                    bottom: 1344
-                }),
-                Some(Rect {
-                    left: 851,
-                    top: 294,
-                    right: 1709,
-                    bottom: 454
-                }),
+                Some(Rect { left: 483, top: 462, right: 843, bottom: 899 }),
+                Some(Rect { left: 483, top: 907, right: 843, bottom: 1344 }),
+                Some(Rect { left: 1717, top: 462, right: 2077, bottom: 1344 }),
+                Some(Rect { left: 851, top: 294, right: 1709, bottom: 454 }),
             ]
         );
     }

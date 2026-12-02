@@ -4,6 +4,7 @@ import type { RunningConfig } from "./types";
 import RunningWidget from "./RunningWidget";
 import RunningPopup from "./RunningPopup";
 import RunningEditor from "./RunningEditor";
+import { RunningCard } from "../common/Cards";
 
 export const runningWidget: WidgetDefinition<RunningConfig> = {
   type: "running",
@@ -19,4 +20,5 @@ export const runningWidget: WidgetDefinition<RunningConfig> = {
   Component: RunningWidget,
   Popup: RunningPopup,
   Editor: RunningEditor,
+  Card: RunningCard,
 };

@@ -21,13 +21,25 @@ export interface PopupProps<C> {
   close: () => void;
 }
 
-/** Props handed to a widget's settings editor (rendered inside the Hub's edit modal). */
+/** Props handed to a widget's settings editor (rendered on the widget's dashboard page). */
 export interface EditorProps<C> {
   name: string;
   config: C;
   onChange: (patch: { name?: string; config?: C }) => void;
   /** optional hint from the widget, e.g. "picker" to open the app picker straight away */
   intent?: string;
+  /** the widget being edited */
+  id?: string;
+  /** app-wide settings, for editors that depend on them */
+  settings?: Settings;
+  /** opens the app Settings page (for app-wide options such as the Twitch account) */
+  openSettings?: () => void;
+}
+
+/** Props handed to a widget's Easy access card on the Home page (and the top of its dashboard). */
+export interface CardProps<C> {
+  instance: WidgetInstance<C>;
+  settings: Settings;
 }
 
 /**
@@ -50,4 +62,6 @@ export interface WidgetDefinition<C = any> {
   /** Optional popup content (hover drawer / context menu). */
   Popup?: ComponentType<PopupProps<C>>;
   Editor: ComponentType<EditorProps<C>>;
+  /** Optional Easy access card: live status and one or two quick actions. */
+  Card?: ComponentType<CardProps<C>>;
 }

@@ -1,14 +1,16 @@
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import type { ReplayStatus, WidgetInstance } from "../lib/types";
-import { clipQuality, norm, recOpts } from "../widgets/recorder/types";
+import { audioLabel, clipQuality, norm, recOpts } from "../widgets/recorder/types";
 export default function CaptureControls({ widgets }: { widgets: WidgetInstance[] }) {
   const options = widgets.filter((w) => w.type === "recorder" && w.enabled !== false);
   const [id, setId] = useState("");
   const selected = options.find((w) => w.id === id) ?? options[0];
   const [status, setStatus] = useState<ReplayStatus | null>(null),
     [busy, setBusy] = useState(false),
-    [error, setError] = useState("");
+    [error, setError] = useState(""),
+    // mute shown right away after a click; the saved settings follow a moment later
+    [mutedNow, setMutedNow] = useState<string[] | null>(null);
   useEffect(() => {
     let alive = true,
       pending = false;
@@ -53,6 +55,17 @@ export default function CaptureControls({ widgets }: { widgets: WidgetInstance[]
     : c
       ? clipQuality(c.resolution, c.fps)
       : null;
+  const mutedList = mutedNow ?? c?.mutedDevices ?? [];
+  const toggleMute = async (device: string) => {
+    if (!selected) return;
+    try {
+      const on = await api.replayToggleMute(selected.id, device);
+      const rest = mutedList.filter((d) => d !== device);
+      setMutedNow(on ? [...rest, device] : rest);
+    } catch (e) {
+      setError(String(e));
+    }
+  };
   return (
     <section className="snow-card space-y-3">
       <h2 className="snow-display text-lg">Clipping controls</h2>
@@ -100,6 +113,29 @@ export default function CaptureControls({ widgets }: { widgets: WidgetInstance[]
           Save clip
         </button>
       </div>
+      {c && c.audioDevices.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5" aria-label="Audio in clips">
+          <span className="text-xs opacity-60">Audio:</span>
+          {c.audioDevices.map((n) => {
+            const muted = mutedList.includes(n);
+            return (
+              <button
+                key={n}
+                className={`max-w-[12rem] truncate rounded-full px-2.5 py-1 text-xs ${muted ? "bg-rose-500/20 text-rose-300 line-through" : "bg-snow-ink/10 hover:bg-snow-ink/20"}`}
+                aria-pressed={muted}
+                title={
+                  muted
+                    ? `${audioLabel(n)}: muted in clips. Click to unmute.`
+                    : `Mute ${audioLabel(n)} in clips`
+                }
+                onClick={() => void toggleMute(n)}
+              >
+                {audioLabel(n)}
+              </button>
+            );
+          })}
+        </div>
+      )}
       {(error || status?.error) && <p className="text-sm text-red-400">{error || status?.error}</p>}
     </section>
   );

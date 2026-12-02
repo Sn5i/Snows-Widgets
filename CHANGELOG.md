@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.8.0
+
+### New
+- **A dashboard for every widget**: open it from the sidebar or the Easy access cards on the Home page.
+- **Snow Engine clipping**: 720p to Native, 15 to 120 FPS, quality, encoder, H.264 / HEVC / AV1, MP4 or MKV, and a one-click Performance mode.
+- **Mute any audio source in your clips** from the popup, the Home page or its own shortcut; Wave Link users can add Stream Mix in one click.
+- **Clips are named after your game**, and you can trim a clip in the Clips library before sharing it.
+- **Clip saved card**: a small card above the bar (or a Windows notification, or nothing) with the clip's name; click it to open My Clips. Settings › Appearance › "When a clip is saved".
+- **Snow's Chat**: a full Twitch chat window for any streamer: badges, mod tools, replies, mentions, sub and raid cards, recent messages, viewers, BetterTTV / 7TV / FFZ emotes and themes.
+- **OBS and Streamer.bot** links (Settings › Connections), an OBS audio mixer in the OBS popup and Start Companion.
+- **Shortcuts page** for every Snow's Widgets action (works with Stream Deck).
+- **Start Companion**: drag panels anywhere; widgets of the same type share one tabbed panel.
+- **Update reminder** with a Later button, **Report a bug** in one click, and a **What's new** screen after updates.
+- **Arabic**: Settings › Appearance › Language.
+- Metrics: CPU and GPU temperatures turn green, yellow or red, with a tip that explains what is normal.
+- Ctrl + / Ctrl − / Ctrl 0 resize the app.
+
+### Changed
+- Settings has a cleaner look; your Twitch account lives there now.
+- Floating Bar: choose its length, smoother rounded edges, smoother widget dragging on the bar.
+- The "Clip saved" sound is on for new installs.
+
+### Under the hood (lighter, nothing removed)
+- Metrics only scans every running app while a Metrics popup, Home or the Start Companion is open (the bar only needs CPU / GPU / RAM totals).
+- The Start Companion checks for the Start menu 4 times a second when idle instead of 33, and goes fast only while Start is open.
+- Hidden windows (Home, popup, Floating Bar, chat, Start Companion panels) ask WebView2 to use less memory.
+- The Floating Bar window is only created when you use it.
+- Windows theme changes are pushed by one listener instead of timers in every window.
+- The Clipping tile checks its status every 3 s while clipping is off (instantly on any change).
+- Each window loads only its own part of the app; Home settings stop refreshing while Home is closed.
+- A Content-Security-Policy now limits what the app's pages may load.
+
 ## 0.7.0
 
 ### New

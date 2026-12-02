@@ -8,7 +8,7 @@ export function useMonitors(): Monitor[] {
     let dead = false;
     api
       .listMonitors()
-      .then((v) => !dead && setM(v))
+      .then((v) => !dead && setM(Array.isArray(v) ? v : []))
       .catch(() => {});
     return () => {
       dead = true;

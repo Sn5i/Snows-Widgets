@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Snow's Widgets · floating bar preview</title>
+    <style>
+      /* Fake desktop; the bar box is sized like the real Floating Bar window. */
+      body {
+        margin: 0;
+        height: 100vh;
+        background: linear-gradient(160deg, #13284f, #070e1f);
+      }
+      #frame {
+        position: absolute;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="frame"><div id="root" style="width: 100%; height: 100%"></div></div>
+    <script type="module">
+      // ?floating=1 (default) = the Floating Bar; ?floating=0 = the docked taskbar strip (AppBar
+      // mode), 48 px tall across the bottom, as on a 1440p screen.
+      import React from "react";
+      import ReactDOM from "react-dom/client";
+      import "@fontsource/pixelify-sans/400.css";
+      import "@fontsource/pixelify-sans/700.css";
+      import "/src/index.css";
+      import { registry } from "/src/widgets/registry";
+      import { fillDemoConfigs } from "/src/preview/tauri-mock";
+      fillDemoConfigs(Object.fromEntries(Object.values(registry).map((d) => [d.type, d.defaultConfig])));
+      import AppBar from "/src/widgets/AppBar";
+      const q = new URLSearchParams(location.search);
+      const docked = q.get("floating") === "0";
+      if (!q.has("floating")) {
+        q.set("floating", "1");
+        history.replaceState(null, "", `?${q}`);
+      }
+      const edge = q.get("edge") ?? "top";
+      const vertical = edge === "left" || edge === "right";
+      const pct = Math.min(100, Number(q.get("length") ?? 0)) / 100;
+      const fit = vertical ? 520 : 600;
+      const max = (vertical ? innerHeight : innerWidth) - 16;
+      const len = Math.round(fit + (max - fit) * pct);
+      const f = document.getElementById("frame").style;
+      if (docked) {
+        Object.assign(f, { left: "0", right: "0", bottom: "0", height: `${q.get("height") ?? 48}px` });
+      } else if (vertical) {
+        Object.assign(f, {
+          width: "52px",
+          height: `${len}px`,
+          top: `${(innerHeight - len) / 2}px`,
+          [edge]: "8px",
+        });
+      } else {
+        Object.assign(f, {
+          height: "32px",
+          width: `${len}px`,
+          left: `${(innerWidth - len) / 2}px`,
+          [edge]: "8px",
+        });
+      }
+      ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(AppBar));
+    </script>
+  </body>
+</html>

@@ -1,17 +1,17 @@
 import { widgetLook } from "../lib/glass";
 import { useAppState } from "../lib/store";
-import { emit, listen } from "@tauri-apps/api/event";
+import { listen } from "@tauri-apps/api/event";
 import { api } from "../lib/api";
 import { TwitchBackground } from "./twitch/TwitchBackground";
 import { registry } from "./registry";
 import PixelIcon from "./common/PixelIcon";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 
 // Native shell owns the window geometry; React only lays out the widgets within it.
 export default function AppBar() {
   const state = useAppState();
   const floating = new URLSearchParams(window.location.search).get("floating") === "1";
-  const drag = useRef<{ id: string; x: number } | null>(null);
+  const drag = useRef<BarDrag | null>(null);
   const [floatingVisible, setFloatingVisible] = useState(false);
   useEffect(() => {
     if (!floating) return;
@@ -45,35 +45,21 @@ export default function AppBar() {
       setSystem(null);
       return;
     }
-    let active = true,
-      pending = false;
-    let prior = "";
-    const refresh = async () => {
-      if (!active || pending) return;
-      pending = true;
-      try {
-        const v = await api.windowsTaskbarTheme();
-        if (active) {
-          setSystem((old) => (old?.light === v.light && old.accent === v.accent ? old : v));
-          const key = JSON.stringify(v);
-          if (key !== prior) {
-            prior = key;
-            void emit("snow-windows-palette", v).catch(() => {});
-          }
-        }
-      } catch {
-        /* preserve last valid color */
-      } finally {
-        pending = false;
-      }
+    // The first value now; after that Rust pushes "snow-windows-palette" when Windows changes.
+    let active = true;
+    const apply = (v: { light: boolean; accent: string | null }) => {
+      if (active) setSystem((old) => (old?.light === v.light && old.accent === v.accent ? old : v));
     };
-    void refresh();
-    const timer = window.setInterval(refresh, 2000);
+    void api.windowsTaskbarTheme().then(apply).catch(() => {});
+    const off = listen<{ light: boolean; accent: string | null }>("snow-windows-palette", (e) => apply(e.payload));
     return () => {
       active = false;
-      window.clearInterval(timer);
+      void off.then((u) => u());
     };
   }, [matchWindows]);
+  // After a drop, keep the slid tiles where they are until the new order arrives, then reset.
+  const order = state?.widgets.map((w) => w.id).join() ?? "";
+  useLayoutEffect(() => clearDragStyles(), [order]);
   if (!state) return null;
   const background = !floating ? <TwitchBackground widgets={state.widgets} /> : null;
   if (
@@ -187,21 +173,7 @@ export default function AppBar() {
                           !settings.locked &&
                           (floating || (w.type !== "metrics" && w.type !== "twitch"))
                         )
-                          drag.current = { id: w.id, x: vertical ? e.clientY : e.clientX };
-                      }}
-                      onPointerUpCapture={(e) => {
-                        const d = drag.current;
-                        drag.current = null;
-                        if (
-                          d &&
-                          (floating || (w.type !== "metrics" && w.type !== "twitch")) &&
-                          Math.abs((vertical ? e.clientY : e.clientX) - d.x) > 8
-                        ) {
-                          const from = widgets.findIndex((v) => v.id === d.id),
-                            to = widgets.findIndex((v) => v.id === w.id);
-                          if (from >= 0 && to >= 0 && from !== to)
-                            void api.reorderWidget(d.id, Math.sign(to - from));
-                        }
+                          startBarDrag(e.nativeEvent, e.currentTarget, w.id, vertical, gap, drag);
                       }}
                     >
                       <C
@@ -225,4 +197,139 @@ export default function AppBar() {
       </div>
     </>
   );
+}
+
+/** A tile being dragged along the bar (all positions in px along the bar's axis). */
+type BarDrag = {
+  id: string;
+  el: HTMLElement;
+  start: number;
+  vertical: boolean;
+  gap: number;
+  moved: boolean;
+  tiles: { id: string; el: HTMLElement; mid: number; size: number }[];
+  from: number;
+  target: number;
+  frame: number;
+  delta: number;
+};
+
+const DRAG_START_PX = 6;
+
+/** Remove every transform left from a drag (after the new order is on screen). */
+function clearDragStyles() {
+  document.querySelectorAll<HTMLElement>("[data-snow-widget]").forEach((el) => {
+    el.style.transform = "";
+    el.style.transition = "";
+    el.style.zIndex = "";
+    el.classList.remove("snow-tile-dragging");
+  });
+}
+
+/**
+ * Drag a tile along its group. The tile follows the mouse every frame (a transform, no React
+ * re-render), the others slide aside, and the drop saves once with move_widget.
+ * A press that doesn't move stays a normal click (opens the popup).
+ */
+function startBarDrag(
+  down: PointerEvent,
+  el: HTMLElement,
+  id: string,
+  vertical: boolean,
+  gap: number,
+  ref: { current: BarDrag | null },
+) {
+  const axis = (e: { clientX: number; clientY: number }) => (vertical ? e.clientY : e.clientX);
+  const d: BarDrag = {
+    id,
+    el,
+    start: axis(down),
+    vertical,
+    gap,
+    moved: false,
+    tiles: [],
+    from: 0,
+    target: 0,
+    frame: 0,
+    delta: 0,
+  };
+  ref.current = d;
+
+  const paint = () => {
+    d.frame = 0;
+    const me = d.tiles[d.from];
+    const center = me.mid + d.delta;
+    // Where it would land: after every other tile whose middle it has passed.
+    let target = 0;
+    d.tiles.forEach((t, i) => {
+      if (i !== d.from && t.mid < center) target++;
+    });
+    d.target = target;
+    const shift = me.size + d.gap;
+    const move = (px: number) => (vertical ? `translateY(${px}px)` : `translateX(${px}px)`);
+    d.tiles.forEach((t, i) => {
+      if (i === d.from) {
+        t.el.style.transform = `${move(d.delta)} scale(1.04)`;
+        return;
+      }
+      const offset =
+        d.from < target && i > d.from && i <= target
+          ? -shift
+          : target < d.from && i >= target && i < d.from
+            ? shift
+            : 0;
+      t.el.style.transform = offset ? move(offset) : "";
+    });
+  };
+
+  const onMove = (e: PointerEvent) => {
+    d.delta = axis(e) - d.start;
+    if (!d.moved) {
+      if (Math.abs(d.delta) < DRAG_START_PX) return;
+      d.moved = true;
+      const group = el.parentElement!;
+      d.tiles = Array.from(group.querySelectorAll<HTMLElement>(":scope > [data-snow-widget]")).map((t) => {
+        const r = t.getBoundingClientRect();
+        return {
+          id: t.dataset.snowWidget!,
+          el: t,
+          mid: vertical ? r.top + r.height / 2 : r.left + r.width / 2,
+          size: vertical ? r.height : r.width,
+        };
+      });
+      d.from = d.tiles.findIndex((t) => t.id === id);
+      d.target = d.from;
+      if (d.from < 0) return finish(false);
+      for (const t of d.tiles) t.el.style.transition = t.el === el ? "none" : "transform 120ms ease-out";
+      el.style.zIndex = "5";
+      el.classList.add("snow-tile-dragging");
+    }
+    if (!d.frame) d.frame = requestAnimationFrame(paint);
+  };
+
+  const finish = (drop: boolean) => {
+    window.removeEventListener("pointermove", onMove);
+    window.removeEventListener("pointerup", onUp);
+    window.removeEventListener("pointercancel", onCancel);
+    if (d.frame) cancelAnimationFrame(d.frame);
+    ref.current = null;
+    if (!d.moved) return;
+    // The drag ended: swallow the click that follows so the popup doesn't open.
+    window.addEventListener("click", (c) => c.stopPropagation(), { capture: true, once: true });
+    if (drop && d.target !== d.from) {
+      // Rest the tile in its new spot; the new order arrives right after and clears this.
+      const before = d.tiles.slice(Math.min(d.from, d.target), Math.max(d.from, d.target) + 1);
+      const span = before.filter((t) => t.id !== id).reduce((sum, t) => sum + t.size + d.gap, 0);
+      const px = d.target > d.from ? span : -span;
+      el.style.transition = "transform 120ms ease-out";
+      el.style.transform = vertical ? `translateY(${px}px)` : `translateX(${px}px)`;
+      void api.moveWidget(id, d.tiles[d.target].id).catch(clearDragStyles);
+      window.setTimeout(clearDragStyles, 1500);
+    } else clearDragStyles();
+  };
+  const onUp = () => finish(true);
+  const onCancel = () => finish(false);
+  window.addEventListener("pointermove", onMove);
+  window.addEventListener("pointerup", onUp);
+  window.addEventListener("pointercancel", onCancel);
 }

@@ -3,6 +3,7 @@ import { listen } from "@tauri-apps/api/event";
 import { api } from "./api";
 import type { AppState } from "./types";
 import { useTheme } from "./theme";
+import { setLanguage } from "../i18n/translate";
 
 /**
  * Subscribes a window to the single source of truth (Rust). Every mutation in Rust emits
@@ -43,6 +44,13 @@ export function useAppState(): AppState | null {
   }, []);
 
   useTheme(state?.settings ?? null);
+
+  // Language: every window translates; the taskbar bar keeps its left-to-right order.
+  const language = state?.settings.language === "ar" ? "ar" : "en";
+  useEffect(() => {
+    const view = new URLSearchParams(location.search).get("view");
+    setLanguage(language, view !== "appbar" && view !== "widget");
+  }, [language]);
 
   const desktop = new URLSearchParams(location.search).get("view");
   const windowsTheme =

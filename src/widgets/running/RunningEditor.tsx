@@ -5,7 +5,7 @@ import { Check, LookFields, Section, TextField } from "../common/Fields";
 export default function RunningEditor({ name, config, onChange }: EditorProps<RunningConfig>) {
   return (
     <div className="space-y-5">
-      <Section title="Identity">
+      <Section title="Name">
         <TextField label="Name" value={name} onChange={(v) => onChange({ name: v })} />
         <Check
           label="Enable live window previews"

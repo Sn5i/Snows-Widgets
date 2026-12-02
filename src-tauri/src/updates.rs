@@ -62,13 +62,18 @@ pub(crate) async fn install_update(app: AppHandle) -> Result<(), String> {
     app.restart();
 }
 
-/// Quiet check a little after start (release builds); tells the Hub when a new version exists.
+/// Quiet check 20 s after start, then every 6 hours: tells the Home page, the tray and (at most
+/// once a day per version) Windows when a new version exists.
 #[cfg_attr(debug_assertions, allow(dead_code))]
 pub fn check_in_background(app: AppHandle) {
     std::thread::spawn(move || {
         std::thread::sleep(std::time::Duration::from_secs(20));
-        if let Ok(Some(info)) = tauri::async_runtime::block_on(check_update(app.clone())) {
-            let _ = app.emit("update-available", info);
+        loop {
+            if let Ok(Some(info)) = tauri::async_runtime::block_on(check_update(app.clone())) {
+                crate::update_reminder::on_update_found(&app, &info.version);
+                let _ = app.emit("update-available", info);
+            }
+            std::thread::sleep(std::time::Duration::from_secs(6 * 60 * 60));
         }
     });
 }

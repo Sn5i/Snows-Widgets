@@ -11,6 +11,32 @@ interface Req {
   up: boolean;
   rename: boolean;
   nonce: number;
+  /** "Clip saved" card only: the clip's name. */
+  title?: string;
+}
+
+/** Matches popup::TOAST_ID in Rust. */
+const TOAST_ID = "__clip-saved";
+
+/** The "Clip saved" card: shown by Rust above the bar for ~3 s; click opens My Clips. */
+function ClipSavedCard({ name, phase, up }: { name: string; phase: string; up: boolean }) {
+  return (
+    <button
+      className={`snow-popup-surface flex h-full w-full items-center gap-3 px-4 text-left ${phase === "in" ? "pop-in" : phase === "out" ? "pop-out" : ""}`}
+      style={{ opacity: phase === "hidden" ? 0 : undefined, transformOrigin: `${up ? "bottom" : "top"} right`, ["--ty" as string]: up ? "8px" : "-8px", cursor: "pointer" }}
+      onClick={() => void api.openClipsPage()}
+    >
+      <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-md" style={{ background: "var(--theme-accent, #8fb8ff)", color: "var(--theme-accent-text, #0b1220)" }}>
+        ✓
+      </span>
+      <span className="min-w-0">
+        <span className="block text-sm font-semibold">Clip saved</span>
+        <span className="block truncate text-xs opacity-75" data-no-translate>
+          {name}
+        </span>
+      </span>
+    </button>
+  );
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -65,6 +91,7 @@ export default function PopupHost() {
   }, [close]);
 
   if (!state || !req) return null;
+  if (req.id === TOAST_ID) return <ClipSavedCard name={req.title ?? ""} phase={phase} up={req.up} />;
   const instance = state.widgets.find((w) => w.id === req.id && w.enabled !== false);
   const def = instance ? registry[instance.type] : undefined;
   if (!instance || !def?.Popup) return null;

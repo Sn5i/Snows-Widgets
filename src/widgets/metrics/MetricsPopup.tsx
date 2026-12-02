@@ -65,6 +65,7 @@ export default function MetricsPopup({ instance, kind, close }: PopupProps<Metri
     };
   }, [kind]);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [pick, setPick] = useState<MetricId>(config.items[0] ?? "cpu");
   const leaveTimer = useRef<number | undefined>(undefined);
 
   // ───────── right-click menu ─────────
@@ -144,7 +145,9 @@ export default function MetricsPopup({ instance, kind, close }: PopupProps<Metri
   }
 
   // ───────── hover popup: which apps use the most? ─────────
-  const metric = kind as MetricId;
+  // Companion: every chosen metric as a chip; click one to see its graph and top apps.
+  const companion = kind === "companion";
+  const metric = (companion ? (config.items.includes(pick) ? pick : config.items[0] ?? "cpu") : kind) as MetricId;
   const isGpu = metric === "gpu" || metric === "gpuTemp" || metric === "gpu3d" || metric === "gpuCodec";
   const isRam = metric === "ram";
   const apps = !m ? [] : isRam ? m.topMem : isGpu ? m.topGpu : m.topCpu;
@@ -162,6 +165,7 @@ export default function MetricsPopup({ instance, kind, close }: PopupProps<Metri
   const onEnter = () => window.clearTimeout(leaveTimer.current);
   const onLeave = () => {
     window.clearTimeout(leaveTimer.current);
+    if (companion) return;
     leaveTimer.current = window.setTimeout(() => api.popupCloseIfAway(), 300);
   };
 
@@ -172,6 +176,26 @@ export default function MetricsPopup({ instance, kind, close }: PopupProps<Metri
       onMouseEnter={onEnter}
       onMouseLeave={onLeave}
     >
+      {companion && config.items.length > 1 && (
+        <div className="mb-2 grid grid-cols-3 gap-1">
+          {config.items.map((id) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={id === metric}
+              onClick={() => setPick(id)}
+              className={`flex flex-col items-center rounded-md px-1 py-1 text-[10px] transition ${
+                id === metric ? "bg-snow-ink/15" : "bg-snow-ink/5 hover:bg-snow-ink/10"
+              }`}
+            >
+              <span className="opacity-70">{METRIC_INFO[id]?.label ?? id}</span>
+              <span className="text-[13px] font-semibold tabular-nums" style={{ color: widgetAccent(config.accent) }}>
+                {valueText(id, m, config)}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
       <div className="mb-2 flex items-baseline justify-between">
         <span className="text-[13px] font-semibold">{info ? info.name : "Metrics"}</span>
         <span className="text-lg font-semibold tabular-nums" style={{ color: widgetAccent(config.accent) }}>

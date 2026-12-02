@@ -76,6 +76,10 @@ pub fn start(app: AppHandle) {
         let mut tick: u32 = 0;
         let mut last_port: u16 = 0;
         let mut temps: (Option<f64>, Option<f64>, bool) = (None, None, false);
+        // "Top apps" lists need a scan of every process. Keep the last lists and only rescan
+        // while something that shows them is open (a popup, Home, a Start Companion panel),
+        // plus every ~5 s so they are fresh when one opens.
+        let mut tops: (Vec<TopApp>, Vec<TopApp>, Vec<TopApp>) = Default::default();
 
         loop {
             let (has_metrics, has_ram, display, port) = {
@@ -121,25 +125,36 @@ pub fn start(app: AppHandle) {
 
             sys.refresh_cpu_usage();
             sys.refresh_memory();
-            sys.refresh_processes(ProcessesToUpdate::All, true);
-            let ncpu = sys.cpus().len().max(1) as f64;
-
-            let mut cpu_by: HashMap<String, f64> = HashMap::new();
-            let mut mem_by: HashMap<String, f64> = HashMap::new();
-            for p in sys.processes().values() {
-                let name = display_name(&p.name().to_string_lossy());
-                if name.is_empty() || name.eq_ignore_ascii_case("System Idle Process") {
-                    continue;
-                }
-                *cpu_by.entry(name.clone()).or_default() += p.cpu_usage() as f64 / ncpu;
-                *mem_by.entry(name).or_default() += p.memory() as f64;
+            let details_open = surface_visible("popup")
+                || surface_visible("hub")
+                || app
+                    .webview_windows()
+                    .iter()
+                    .any(|(label, w)| label.starts_with("companion") && w.is_visible().unwrap_or(false));
+            let scan = details_open || tick.is_multiple_of(8);
+            if scan {
+                sys.refresh_processes(ProcessesToUpdate::All, true);
             }
+            let ncpu = sys.cpus().len().max(1) as f64;
 
             let (gpu_total, gpu_3d, gpu_codec, gpu_by, gpu_engine_types) = if has_metrics {
                 gpu_usage(&sys)
             } else {
                 (None, None, None, HashMap::new(), Vec::new())
             };
+            if scan {
+                let mut cpu_by: HashMap<String, f64> = HashMap::new();
+                let mut mem_by: HashMap<String, f64> = HashMap::new();
+                for p in sys.processes().values() {
+                    let name = display_name(&p.name().to_string_lossy());
+                    if name.is_empty() || name.eq_ignore_ascii_case("System Idle Process") {
+                        continue;
+                    }
+                    *cpu_by.entry(name.clone()).or_default() += p.cpu_usage() as f64 / ncpu;
+                    *mem_by.entry(name).or_default() += p.memory() as f64;
+                }
+                tops = (top(cpu_by, 0.1), top(gpu_by, 0.5), top(mem_by, 1.0));
+            }
 
             if has_metrics
                 && (last_port != port || tick.is_multiple_of(if temps.2 { 2 } else { 10 }))
@@ -174,9 +189,9 @@ pub fn start(app: AppHandle) {
                 cpu_temp: has_metrics.then_some(temps.0).flatten(),
                 gpu_temp: has_metrics.then_some(temps.1).flatten(),
                 lhm: has_metrics && temps.2,
-                top_cpu: top(cpu_by, 0.1),
-                top_gpu: top(gpu_by, 0.5),
-                top_mem: top(mem_by, 1.0),
+                top_cpu: tops.0.clone(),
+                top_gpu: tops.1.clone(),
+                top_mem: tops.2.clone(),
             };
             *LAST.lock().unwrap() = Some(snap.clone());
             if has_metrics {

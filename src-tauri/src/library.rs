@@ -45,10 +45,10 @@ fn clip_path(app: &AppHandle, path: &str) -> Result<PathBuf, String> {
         || !p
             .extension()
             .and_then(|x| x.to_str())
-            .map(|x| x.eq_ignore_ascii_case("mp4"))
+            .map(|x| x.eq_ignore_ascii_case("mp4") || x.eq_ignore_ascii_case("mkv"))
             .unwrap_or(false)
     {
-        return Err("Select an existing MP4 clip.".into());
+        return Err("Select an existing MP4 or MKV clip.".into());
     }
     let state = app.state::<Store>().state.lock().unwrap().clone();
     let mut dirs: Vec<String> = state
@@ -104,10 +104,18 @@ pub fn clip_manage(
         "rename" => {
             let name = name.unwrap_or_default();
             let name = name.trim();
-            let stem = name
-                .strip_suffix(".mp4")
-                .or_else(|| name.strip_suffix(".MP4"))
-                .unwrap_or(name);
+            // Keep the clip's own format (.mp4 or .mkv); a typed extension is ignored.
+            let ext = p
+                .extension()
+                .and_then(|x| x.to_str())
+                .unwrap_or("mp4")
+                .to_ascii_lowercase();
+            let lower = name.to_ascii_lowercase();
+            let stem = if lower.ends_with(".mp4") || lower.ends_with(".mkv") {
+                &name[..name.len() - 4]
+            } else {
+                name
+            };
             if stem.is_empty()
                 || stem.len() > 180
                 || stem.ends_with('.')
@@ -146,7 +154,7 @@ pub fn clip_manage(
             ) {
                 return Err("Reserved Windows filename.".into());
             }
-            let target = p.with_file_name(format!("{stem}.mp4"));
+            let target = p.with_file_name(format!("{stem}.{ext}"));
             if target == p {
                 return Ok(Some(path));
             }
@@ -163,6 +171,23 @@ pub fn clip_manage(
         _ => Err("Unknown clip action.".into()),
     }
 }
+/// Save the part between `start` and `end` seconds as "<name> (trim).mp4" (lossless, keyframe
+/// start). The original clip is never changed. Returns the new clip's path and the real start.
+#[tauri::command]
+pub async fn trim_clip(
+    app: AppHandle,
+    path: String,
+    start: f64,
+    end: f64,
+) -> Result<(String, f64), String> {
+    let p = clip_path(&app, &path)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        crate::trim::trim(&p, start, end).map(|(out, s)| (display_path(&out), s))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 #[tauri::command]
 pub fn export_config(app: AppHandle, path: String) -> Result<(), String> {
     let target = Path::new(&path);
@@ -174,7 +199,11 @@ pub fn export_config(app: AppHandle, path: String) -> Result<(), String> {
     {
         return Err("Choose a JSON backup file.".into());
     }
-    let state = app.state::<Store>().state.lock().unwrap().clone();
+    let mut state = app.state::<Store>().state.lock().unwrap().clone();
+    // Backups get shared: never put passwords or keys in them (re-enter them after importing).
+    state.settings.obs.password.clear();
+    state.settings.streamerbot.password.clear();
+    state.settings.streamerbot.key.clear();
     let data = serde_json::to_vec_pretty(&state).map_err(|e| e.to_string())?;
     fs::write(target, data).map_err(|e| e.to_string())
 }

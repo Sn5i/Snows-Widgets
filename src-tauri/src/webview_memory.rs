@@ -1,9 +1,13 @@
 //! Lower the memory of hidden windows.
 //!
-//! The Hub and the popup spend most of their time hidden (closed to the tray). WebView2 can be
+//! The Hub, the popup, the Floating Bar, the chat window and the Start Companion panels spend
+//! most of their time hidden (the panels are pre-created so they appear instantly with Start).
+//! WebView2 can be
 //! told a window is inactive (memory usage target "low"): it then trims caches and swaps out
 //! what it can, and goes back to normal as soon as the window is shown again.
 
+use std::collections::HashMap;
+use std::sync::Mutex;
 use std::time::Duration;
 use tauri::{AppHandle, Manager, WebviewWindow};
 use webview2_com::Microsoft::Web::WebView2::Win32::{
@@ -12,7 +16,21 @@ use webview2_com::Microsoft::Web::WebView2::Win32::{
 };
 use windows::core::Interface;
 
-const MOSTLY_HIDDEN: [&str; 2] = ["hub", "popup"];
+/// Which windows are currently set to low memory (label -> low).
+static LOW: Mutex<Option<HashMap<String, bool>>> = Mutex::new(None);
+
+/// Back to normal right before a window is shown (the popup), so it never paints empty.
+pub fn wake(window: &WebviewWindow) {
+    let mut map = LOW.lock().unwrap();
+    let map = map.get_or_insert_with(HashMap::new);
+    if map.get(window.label()) != Some(&false) {
+        set_low(window, false);
+        map.insert(window.label().to_string(), false);
+    }
+}
+
+/// The docked bar is always on screen, so it keeps the normal level.
+const ALWAYS_SHOWN: &str = "appbar";
 
 fn set_low(window: &WebviewWindow, low: bool) {
     let _ = window.with_webview(move |webview| unsafe {
@@ -29,19 +47,21 @@ fn set_low(window: &WebviewWindow, low: bool) {
     });
 }
 
-/// Every 15 s, mark hidden Hub/popup windows as low-memory and visible ones as normal.
+/// Every 5 s, mark every hidden window as low-memory and visible ones as normal.
 pub fn start(app: AppHandle) {
     std::thread::spawn(move || {
-        let mut was_low = [false; MOSTLY_HIDDEN.len()];
         loop {
-            std::thread::sleep(Duration::from_secs(15));
-            for (i, label) in MOSTLY_HIDDEN.iter().enumerate() {
-                if let Some(window) = app.get_webview_window(label) {
-                    let low = !window.is_visible().unwrap_or(true);
-                    if low != was_low[i] {
-                        set_low(&window, low);
-                        was_low[i] = low;
-                    }
+            std::thread::sleep(Duration::from_secs(5));
+            for (label, window) in app.webview_windows() {
+                if label == ALWAYS_SHOWN {
+                    continue;
+                }
+                let low = !window.is_visible().unwrap_or(true);
+                let mut map = LOW.lock().unwrap();
+                let map = map.get_or_insert_with(HashMap::new);
+                if map.get(&label) != Some(&low) {
+                    set_low(&window, low);
+                    map.insert(label, low);
                 }
             }
         }

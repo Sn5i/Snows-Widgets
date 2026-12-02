@@ -1,5 +1,6 @@
 import PixelIcon from "../common/PixelIcon";
 import { useEffect, useState } from "react";
+import { listen } from "@tauri-apps/api/event";
 import { api } from "../../lib/api";
 import type { ReplayStatus } from "../../lib/types";
 import type { WidgetProps } from "../types";
@@ -12,27 +13,38 @@ export default function RecorderWidget(props: WidgetProps<RecorderConfig>) {
   const cfg = norm(props.instance.config);
   const [status, setStatus] = useState<ReplayStatus | null>(null);
   useEffect(() => {
-    let active = true,
-      pending = false;
+    // Fast only when it shows something that moves: audio meters while clipping (0.5 s).
+    // Clipping on without meters: 1 s (the buffered seconds in the tooltip). Off: 3 s.
+    let active = true;
+    let timer = 0;
     const poll = async () => {
-      if (!active || pending) return;
-      pending = true;
+      let next = 3000;
       try {
         const s = await api.replayStatus();
-        if (active) setStatus(s);
+        if (!active) return;
+        setStatus(s);
+        if (s?.saving) next = 500;
+        else if (s?.running) next = cfg.showMeters ? 500 : 1000;
       } catch {
         /* preserve last known state */
-      } finally {
-        pending = false;
+      }
+      if (active) {
+        window.clearTimeout(timer);
+        timer = window.setTimeout(poll, next);
       }
     };
-    poll();
-    const id = window.setInterval(poll, 500);
+    void poll();
+    // Clipping on/off and saves (any window, shortcut or Stream Deck) refresh the tile at once.
+    const off = listen("replay-changed", () => {
+      window.clearTimeout(timer);
+      void poll();
+    });
     return () => {
       active = false;
-      window.clearInterval(id);
+      window.clearTimeout(timer);
+      void off.then((u) => u());
     };
-  }, []);
+  }, [cfg.showMeters]);
   // Deliberately no replayStart() on component mount or Windows startup.
   return (
     <Tile

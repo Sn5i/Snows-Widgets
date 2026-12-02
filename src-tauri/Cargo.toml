@@ -1,6 +1,6 @@
 [package]
 name = "snows-widgets"
-version = "0.7.0"
+version = "0.8.0"
 description = "Snow's Widgets: a widget bar for Windows"
 edition = "2021"
 license = "GPL-3.0-or-later"
@@ -27,6 +27,11 @@ ureq = { version = "2", default-features = false, features = ["native-tls", "jso
 native-tls = "0.2"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
 sysinfo = { version = "0.33", default-features = false, features = ["system"] }
+zip = { version = "2", default-features = false, features = ["deflate"] }
+mp4 = "0.14"
+tungstenite = { version = "0.24", default-features = false, features = ["handshake"] }
+sha2 = "0.10"
+base64 = "0.22"
 
 [target.'cfg(windows)'.dependencies]
 webview2-com = "0.39"

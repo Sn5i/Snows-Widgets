@@ -1,11 +1,36 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "../../lib/api";
 import type { EditorProps } from "../types";
 import { Check, LookFields, Section, TextField } from "../common/Fields";
 import type { TwitchConfig } from "./types";
-import TwitchAccountField from "./TwitchAccountField";
+import type { TwitchAccount } from "../../lib/types";
 
-export default function TwitchEditor({ name, config, onChange }: EditorProps<TwitchConfig>) {
+/** Account status only; the account itself is managed in Settings (one place for it). */
+function AccountStatus({ openSettings }: { openSettings?: () => void }) {
+  const [account, setAccount] = useState<TwitchAccount | null>(null);
+  useEffect(() => {
+    void api
+      .twitchAccount()
+      .then(setAccount)
+      .catch(() => {});
+  }, []);
+  if (!account?.available) return null;
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+      <span>
+        Twitch account:{" "}
+        <b>{account.connected ? (account.login ?? "connected") : "not connected (using decapi.me)"}</b>
+      </span>
+      {openSettings && (
+        <button type="button" className="snow-button" onClick={openSettings}>
+          Manage in Settings
+        </button>
+      )}
+    </div>
+  );
+}
+
+export default function TwitchEditor({ name, config, onChange, openSettings }: EditorProps<TwitchConfig>) {
   const [notice, setNotice] = useState("");
   const set = (patch: Partial<TwitchConfig>) => onChange({ config: { ...config, ...patch } });
   return (
@@ -56,7 +81,7 @@ export default function TwitchEditor({ name, config, onChange }: EditorProps<Twi
           checked={config.showFollowers}
           onChange={(v) => set({ showFollowers: v })}
         />
-        <TwitchAccountField />
+        <AccountStatus openSettings={openSettings} />
         <p className="snow-hint">
           Checked every minute. With a connected Twitch account the official Twitch API is used; otherwise the
           free decapi.me service, whose caching may delay updates. Titles and categories appear in the popup.

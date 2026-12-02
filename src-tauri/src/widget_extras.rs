@@ -12,8 +12,8 @@ use windows_sys::Win32::{
     Foundation::{HWND, RECT},
     UI::{
         Shell::{
-            Shell_NotifyIconW, NIF_ICON, NIF_INFO, NIF_TIP, NIIF_INFO, NIM_ADD, NIM_DELETE,
-            NIM_MODIFY, NOTIFYICONDATAW,
+            Shell_NotifyIconW, NIF_ICON, NIF_INFO, NIF_MESSAGE, NIF_TIP, NIIF_INFO, NIM_ADD,
+            NIM_DELETE, NIM_MODIFY, NOTIFYICONDATAW,
         },
         WindowsAndMessaging::*,
     },
@@ -21,6 +21,48 @@ use windows_sys::Win32::{
 const PREVIEW_TIMER: usize = 0x534e5056;
 const NOTIFY_TIMER: usize = 0x534e4e46;
 const NOTIFY_ID: u32 = 0x534e4e46;
+/// Message the notification icon sends to its host window (balloon clicks arrive here).
+const NOTIFY_CALLBACK: u32 = WM_APP + 0x51;
+const NIN_BALLOONUSERCLICK: u32 = 0x0405;
+const NOTICE_SUBCLASS: usize = 0x534e4e43;
+static NOTICE_APP: std::sync::OnceLock<AppHandle> = std::sync::OnceLock::new();
+thread_local! {
+    /// What clicking the current notification does (None = nothing).
+    static ON_CLICK: std::cell::Cell<Option<fn(&AppHandle)>> = const { std::cell::Cell::new(None) };
+}
+#[link(name = "comctl32")]
+extern "system" {
+    fn SetWindowSubclass(
+        h: HWND,
+        cb: Option<unsafe extern "system" fn(HWND, u32, usize, isize, usize, usize) -> isize>,
+        id: usize,
+        data: usize,
+    ) -> i32;
+    fn RemoveWindowSubclass(
+        h: HWND,
+        cb: Option<unsafe extern "system" fn(HWND, u32, usize, isize, usize, usize) -> isize>,
+        id: usize,
+    ) -> i32;
+    fn DefSubclassProc(h: HWND, m: u32, w: usize, l: isize) -> isize;
+}
+unsafe extern "system" fn notice_proc(
+    h: HWND,
+    m: u32,
+    w: usize,
+    l: isize,
+    _: usize,
+    _: usize,
+) -> isize {
+    if m == NOTIFY_CALLBACK && (l as u32 & 0xffff) == NIN_BALLOONUSERCLICK {
+        if let (Some(f), Some(app)) = (ON_CLICK.with(|c| c.take()), NOTICE_APP.get()) {
+            f(app);
+        }
+    }
+    if m == WM_NCDESTROY {
+        RemoveWindowSubclass(h, Some(notice_proc), NOTICE_SUBCLASS);
+    }
+    DefSubclassProc(h, m, w, l)
+}
 #[repr(C)]
 struct ThumbProps {
     flags: u32,
@@ -338,57 +380,74 @@ pub fn notify(
             return Ok(false);
         }
     }
+    let title = if test {
+        "Snow's Widgets — test"
+    } else {
+        "Twitch — Live now"
+    };
+    let body = if test {
+        format!("Twitch notifications are enabled for {channel}.")
+    } else {
+        format!(
+            "{channel} is live{}.",
+            viewers
+                .map(|v| format!(" · {v} viewers"))
+                .unwrap_or_default()
+        )
+    };
+    show_notice(
+        app,
+        &channel,
+        title,
+        &body,
+        crate::sounds::enabled("live"),
+        None,
+        test,
+    )
+}
+
+/// A Windows notification from Snow's Widgets. `key` limits repeats (one per key per 10 minutes,
+/// unless `force`); `on_click` runs when the user clicks it. Must run on the main thread.
+pub fn show_notice(
+    app: &AppHandle,
+    key: &str,
+    title: &str,
+    body: &str,
+    sound: bool,
+    on_click: Option<fn(&AppHandle)>,
+    force: bool,
+) -> Result<bool, String> {
     let h = app
         .get_webview_window("appbar")
         .ok_or("No notification host")?
         .hwnd()
         .map_err(|e| e.to_string())?
         .0 as HWND;
+    let _ = NOTICE_APP.set(app.clone());
     NOTIFY.with(|s| {
         let mut s = s.borrow_mut();
         s.last.retain(|_, t| t.elapsed() < Duration::from_secs(600));
-        if !test && s.last.contains_key(&channel) {
+        if !force && s.last.contains_key(key) {
             return Ok(false);
         }
         unsafe {
             let mut d = notice_data(h);
             if s.owner != h {
                 remove_notice(&mut s);
-                d.uFlags = NIF_ICON | NIF_TIP;
+                d.uFlags = NIF_ICON | NIF_TIP | NIF_MESSAGE;
+                d.uCallbackMessage = NOTIFY_CALLBACK;
                 d.hIcon = LoadIconW(null_mut(), IDI_APPLICATION);
-                wide(&mut d.szTip, "Snow's Widgets — Twitch");
+                wide(&mut d.szTip, "Snow's Widgets");
                 if Shell_NotifyIconW(NIM_ADD, &d) == 0 {
                     return Err("Windows rejected the notification icon".into());
                 }
+                SetWindowSubclass(h, Some(notice_proc), NOTICE_SUBCLASS, 0);
                 s.owner = h;
             }
             d.uFlags = NIF_INFO;
-            d.dwInfoFlags = NIIF_INFO
-                | 0x80
-                | if crate::sounds::enabled("live") {
-                    0x10
-                } else {
-                    0
-                }; // NIIF_RESPECT_QUIET_TIME
-            wide(
-                &mut d.szInfoTitle,
-                if test {
-                    "Snow's Widgets — test"
-                } else {
-                    "Twitch — Live now"
-                },
-            );
-            let body = if test {
-                format!("Twitch notifications are enabled for {channel}.")
-            } else {
-                format!(
-                    "{channel} is live{}.",
-                    viewers
-                        .map(|v| format!(" · {v} viewers"))
-                        .unwrap_or_default()
-                )
-            };
-            wide(&mut d.szInfo, &body);
+            d.dwInfoFlags = NIIF_INFO | 0x80 | if sound { 0x10 } else { 0 }; // NIIF_RESPECT_QUIET_TIME
+            wide(&mut d.szInfoTitle, title);
+            wide(&mut d.szInfo, body);
             if Shell_NotifyIconW(NIM_MODIFY, &d) == 0 {
                 remove_notice(&mut s);
                 return Err("Windows rejected the notification".into());
@@ -397,8 +456,9 @@ pub fn notify(
                 remove_notice(&mut s);
                 return Err("Notification cleanup timer failed".into());
             }
-            if !test {
-                s.last.insert(channel, Instant::now());
+            ON_CLICK.with(|c| c.set(on_click));
+            if !force {
+                s.last.insert(key.to_string(), Instant::now());
             }
         }
         Ok(true)

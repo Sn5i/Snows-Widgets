@@ -13,10 +13,10 @@ static VOLUME: AtomicU32 = AtomicU32::new(25);
 /// Only one tone plays at a time; extra requests are dropped.
 static PLAYING: AtomicBool = AtomicBool::new(false);
 
-/// Events that are on for a fresh install: clipping on/off, clip errors and Twitch going live.
-/// Popup, button and clip-saved tones stay off until the user enables them.
+/// Events that are on for a fresh install: clipping on/off, clip saved, clip errors and Twitch
+/// going live. Popup and button tones stay off until the user enables them.
 pub fn default_events() -> Vec<String> {
-    ["start", "stop", "error", "live"]
+    ["start", "stop", "saved", "error", "live"]
         .into_iter()
         .map(String::from)
         .collect()

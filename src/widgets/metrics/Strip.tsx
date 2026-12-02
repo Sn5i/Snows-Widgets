@@ -57,8 +57,29 @@ export function level(id: MetricId, m: MetricsSnapshot | null): number | null {
   }
 }
 
+/** Temperature colours (°C): green = normal, yellow = warm, red = hot. */
+const TEMP_LIMITS: Record<"cpuTemp" | "gpuTemp", [number, number]> = {
+  cpuTemp: [80, 90],
+  gpuTemp: [75, 85],
+};
+
+/** Tooltip for the temperature cells. */
+export const TEMP_HINT: Record<"cpuTemp" | "gpuTemp", string> = {
+  cpuTemp: "CPU temperature. Under 80 °C is normal while gaming, 80–89 °C is warm, 90 °C or more is hot.",
+  gpuTemp:
+    "GPU temperature. Under 75 °C is normal while gaming, 75–84 °C is warm, 85 °C or more is hot. NVIDIA and AMD cards are both fine below 85 °C; AMD's hot spot can read higher.",
+};
+
 function colorFor(id: MetricId, m: MetricsSnapshot | null, cfg: MetricsConfig): string {
   if (!cfg.colorize) return widgetAccent(cfg.accent);
+  if (id === "cpuTemp" || id === "gpuTemp") {
+    const t = id === "cpuTemp" ? m?.cpuTemp : m?.gpuTemp;
+    if (t == null) return widgetAccent(cfg.accent);
+    const [warm, hot] = TEMP_LIMITS[id];
+    if (t >= hot) return "var(--snow-status-bad, #f87171)";
+    if (t >= warm) return "var(--snow-status-warn, #fbbf24)";
+    return "var(--snow-status-good, #4ade80)";
+  }
   const v = level(id, m);
   if (v == null) return widgetAccent(cfg.accent);
   if (v >= 90) return "var(--snow-status-bad, #f87171)";
@@ -106,6 +127,7 @@ export default function Strip({
           key={id}
           className="snow-metric-cell relative flex flex-col items-center justify-center leading-none"
           style={{ width: CELL_W }}
+          title={id === "cpuTemp" || id === "gpuTemp" ? TEMP_HINT[id] : undefined}
           onMouseEnter={() => onCellEnter?.(id)}
           onMouseLeave={() => onCellLeave?.()}
         >

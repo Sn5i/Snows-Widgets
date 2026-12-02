@@ -158,7 +158,9 @@ pub(crate) async fn open_popup(
         "popup-content",
         json!({ "id": id, "kind": kind, "up": up, "rename": rename.unwrap_or(false) }),
     );
-    // Give the (hidden) webview a moment to render the new content before showing it.
+    // Back to normal memory first (hidden popups are set to low), then give the webview a
+    // moment to render the new content before showing it.
+    crate::webview_memory::wake(&popup);
     std::thread::sleep(Duration::from_millis(40));
 
     #[cfg(windows)]
@@ -255,4 +257,86 @@ pub(crate) fn popup_close_if_away(app: AppHandle) {
     if cx < left || cx > right || cy < top || cy > bottom {
         let _ = app.emit_to("popup", "popup-request-close", ());
     }
+}
+
+/// Id the popup uses while it shows the "Clip saved" card (not a widget).
+pub(crate) const TOAST_ID: &str = "__clip-saved";
+
+/// Show the "Clip saved" card above the right end of the bar for about 3 seconds, in the shared
+/// popup window (no extra WebView). Skipped while another popup or the Start Companion is open,
+/// or when the bar is hidden.
+pub(crate) fn show_clip_toast(app: &AppHandle, name: &str, path: &str) {
+    #[cfg(windows)]
+    if companion::active() {
+        return;
+    }
+    let settings = {
+        let store = app.state::<Store>();
+        if store.popup.lock().unwrap().is_some() {
+            return;
+        }
+        let s = store.state.lock().unwrap();
+        s.settings.clone()
+    };
+    if !settings.dock && settings.undocked_mode == "hidden" {
+        return;
+    }
+    let label = if settings.dock { "appbar" } else { "floating" };
+    let (Some(bar), Some(popup)) = (app.get_webview_window(label), app.get_webview_window("popup")) else {
+        return;
+    };
+    if !bar.is_visible().unwrap_or(false) {
+        return;
+    }
+    let (Ok(scale), Ok(bp), Ok(bs), Ok(Some(mon))) = (
+        bar.scale_factor(),
+        bar.outer_position(),
+        bar.outer_size(),
+        bar.current_monitor(),
+    ) else {
+        return;
+    };
+    let (mp, ms) = (*mon.position(), *mon.size());
+    let pw = (320.0 * scale).round() as i32;
+    let ph = (84.0 * scale).round() as i32;
+    let gap = (10.0 * scale).round() as i32;
+    let up = bp.y - gap - ph >= mp.y;
+    let y = if up { bp.y - gap - ph } else { bp.y + bs.height as i32 + gap }
+        .clamp(mp.y, mp.y + ms.height as i32 - ph);
+    let x = (bp.x + bs.width as i32 - pw - gap).clamp(mp.x, mp.x + ms.width as i32 - pw);
+    let _ = popup.set_size(PhysicalSize::new(pw as u32, ph as u32));
+    let _ = popup.set_position(PhysicalPosition::new(x, y));
+    {
+        let store = app.state::<Store>();
+        *store.popup.lock().unwrap() = Some((TOAST_ID.into(), "toast".into()));
+        *store.popup_anchor.lock().unwrap() = None;
+        *store.popup_shown.lock().unwrap() = Some(Instant::now());
+    }
+    let _ = app.emit_to(
+        "popup",
+        "popup-content",
+        json!({ "id": TOAST_ID, "kind": "toast", "up": up, "rename": false, "title": name, "path": path }),
+    );
+    crate::webview_memory::wake(&popup);
+    std::thread::sleep(Duration::from_millis(40));
+    let _ = popup.show();
+    #[cfg(windows)]
+    {
+        let p = popup.clone();
+        let _ = app.run_on_main_thread(move || {
+            if let Ok(h) = p.hwnd() {
+                win::raise_topmost(h.0 as isize);
+            }
+        });
+    }
+    let _ = app.emit_to("popup", "popup-shown", ());
+    // Close it after a moment, unless something else took the popup meanwhile.
+    let a = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(3200));
+        let still = a.state::<Store>().popup.lock().unwrap().as_ref().map(|(id, _)| id == TOAST_ID).unwrap_or(false);
+        if still {
+            let _ = a.emit_to("popup", "popup-request-close", ());
+        }
+    });
 }
