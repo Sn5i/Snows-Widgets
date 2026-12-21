@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../../lib/api";
 import type { ObsStatus } from "../../lib/types";
-import { LookFields, TextField } from "../common/Fields";
+import { Check, LookFields, Section, TextField } from "../common/Fields";
 import { defaultLook, type LookConfig } from "../common/look";
 import Panel from "../common/Panel";
 import PixelIcon from "../common/PixelIcon";
@@ -10,7 +10,11 @@ import Tile from "../common/Tile";
 import ObsMixer from "./ObsMixer";
 import type { CardProps, EditorProps, PopupProps, WidgetDefinition, WidgetProps } from "../types";
 
-type ObsConfig = LookConfig;
+/** Scenes / audio sources listed here stay out of the popup, Companion and Home card (empty = all show). */
+interface ObsConfig extends LookConfig {
+  hiddenScenes?: string[];
+  hiddenSources?: string[];
+}
 
 const POPUP_SIZE = { w: 340, h: 420 };
 
@@ -49,7 +53,7 @@ function stateText(s: ObsStatus | null) {
   if (!s.enabled) return "Off";
   if (!s.connected) return "Not running";
   if (s.streaming) return `LIVE ${clock(s.streamSecs)}`;
-  if (s.recording) return `${s.recordPaused ? "PAUSED" : "REC"} ${clock(s.recordSecs)}`;
+  if (s.recording) return `${s.recordPaused ? "REC paused" : "REC"} ${clock(s.recordSecs)}`;
   return "Ready";
 }
 
@@ -57,7 +61,11 @@ function ObsTile(props: WidgetProps<ObsConfig>) {
   const s = useObsStatus(1000);
   const hot = !!(s?.streaming || s?.recording);
   return (
-    <Tile {...props} popup={POPUP_SIZE} width={hot ? 128 : 96} title={`OBS · ${stateText(s)}`}>
+    <Tile
+      {...props}
+      popup={POPUP_SIZE}
+      width={hot ? (s?.recordPaused && !s.streaming ? 150 : 128) : 96}
+      title={`OBS · ${stateText(s)}`}>
       <span className="snow-obs-readout">
         <span
           className={`snow-obs-dot ${s?.streaming ? "live" : s?.recording ? "rec" : s?.connected ? "on" : ""}`}
@@ -70,7 +78,7 @@ function ObsTile(props: WidgetProps<ObsConfig>) {
 }
 
 /** Stream / Record / Replay buttons + scenes. Shared by the popup, Companion and the Home card. */
-export function ObsControls({ compact = false }: { compact?: boolean }) {
+export function ObsControls({ config, compact = false }: { config?: ObsConfig; compact?: boolean }) {
   const s = useObsStatus(1000);
   const [busy, setBusy] = useState("");
   const [note, setNote] = useState("");
@@ -102,25 +110,49 @@ export function ObsControls({ compact = false }: { compact?: boolean }) {
       {busy === action ? "…" : active ? activeLabel : label}
     </button>
   );
+  const hiddenScenes = config?.hiddenScenes ?? [];
+  const hiddenSources = config?.hiddenSources ?? [];
+  const scenes = s.scenes.filter((scene) => !hiddenScenes.includes(scene));
+  const audio = (s.audio ?? []).filter((a) => !hiddenSources.includes(a.name));
   return (
     <div className="space-y-2 text-xs">
       <div className="flex gap-1.5">
         {btn("obs.stream", "Go live", s.streaming, `Stop · ${clock(s.streamSecs)}`)}
         {btn("obs.record", "Record", s.recording, `Stop · ${clock(s.recordSecs)}`)}
+        <button
+          className="snow-button flex-1"
+          aria-pressed={s.recording && s.recordPaused}
+          disabled={!!busy || !s.recording}
+          title={s.recording ? undefined : "Start recording first"}
+          onClick={() => void run("obs.pause")}
+        >
+          {busy === "obs.pause" ? "…" : s.recording && s.recordPaused ? "Resume" : "Pause"}
+        </button>
       </div>
-      <button
-        className="snow-action w-full"
-        disabled={!!busy || !s.replayActive}
-        title={s.replayActive ? "Save OBS's replay buffer" : "Start the Replay Buffer in OBS first"}
-        onClick={() => void run("obs.replay")}
-      >
-        {s.replayActive ? "Save OBS replay" : "OBS replay buffer is off"}
-      </button>
-      {s.scenes.length > 0 && (
+      <div className="flex gap-1.5">
+        <button
+          className="snow-action flex-1"
+          disabled={!!busy || !s.replayActive}
+          title={s.replayActive ? "Save OBS's replay buffer" : "Turn the replay buffer on first"}
+          onClick={() => void run("obs.replay")}
+        >
+          {busy === "obs.replay" ? "…" : "Save OBS replay"}
+        </button>
+        <button
+          className="snow-button shrink-0"
+          aria-pressed={s.replayActive}
+          disabled={!!busy}
+          title="Turn OBS's replay buffer on or off"
+          onClick={() => void run("obs.replaytoggle")}
+        >
+          {busy === "obs.replaytoggle" ? "…" : s.replayActive ? "Buffer on" : "Buffer off"}
+        </button>
+      </div>
+      {scenes.length > 0 && (
         <div className="space-y-1">
           {!compact && <div className="opacity-70">Scenes</div>}
           <div className="flex flex-wrap gap-1">
-            {s.scenes.map((scene) => (
+            {scenes.map((scene) => (
               <button
                 key={scene}
                 className="snow-button snow-button-sm"
@@ -133,10 +165,10 @@ export function ObsControls({ compact = false }: { compact?: boolean }) {
           </div>
         </div>
       )}
-      {s.audio?.length > 0 && (
+      {audio.length > 0 && (
         <div className="space-y-1">
           {!compact && <div className="opacity-70">OBS audio</div>}
-          <ObsMixer audio={s.audio} compact={compact} />
+          <ObsMixer audio={audio} compact={compact} />
         </div>
       )}
       {note && (
@@ -161,17 +193,42 @@ function ObsPopup({ instance, kind, close }: PopupProps<ObsConfig>) {
         </span>
       </div>
       <div className="hub-scroll min-h-0 flex-1 overflow-y-auto">
-        <ObsControls compact={kind === "companion"} />
+        <ObsControls config={instance.config} compact={kind === "companion"} />
       </div>
     </Panel>
   );
 }
 
-function ObsCard(_: CardProps<ObsConfig>) {
-  return <ObsControls />;
+function ObsCard({ instance }: CardProps<ObsConfig>) {
+  return <ObsControls config={instance.config} />;
+}
+
+/** Tick list: everything ticked shows; unticked names go into the hidden list. */
+function ShowList({
+  names,
+  hidden,
+  onChange,
+}: {
+  names: string[];
+  hidden: string[];
+  onChange: (hidden: string[]) => void;
+}) {
+  return (
+    <div className="space-y-1">
+      {names.map((n) => (
+        <Check
+          key={n}
+          label={n}
+          checked={!hidden.includes(n)}
+          onChange={(on) => onChange(on ? hidden.filter((x) => x !== n) : [...hidden.filter((x) => x !== n), n])}
+        />
+      ))}
+    </div>
+  );
 }
 
 function ObsEditor({ name, config, onChange, openSettings }: EditorProps<ObsConfig>) {
+  const s = useObsStatus(3000);
   const set = (patch: Partial<ObsConfig>) => onChange({ config: { ...config, ...patch } });
   return (
     <section className="space-y-4">
@@ -184,6 +241,34 @@ function ObsEditor({ name, config, onChange, openSettings }: EditorProps<ObsConf
           </button>
         )}
       </p>
+      {!s?.enabled || !s.connected ? (
+        <p className="text-xs text-zinc-500">Connect OBS to choose which scenes and audio sources show.</p>
+      ) : (
+        <>
+          <Section title="Scenes to show">
+            {s.scenes.length > 0 ? (
+              <ShowList
+                names={s.scenes}
+                hidden={config.hiddenScenes ?? []}
+                onChange={(hiddenScenes) => set({ hiddenScenes })}
+              />
+            ) : (
+              <p className="text-xs text-zinc-500">No scenes in OBS.</p>
+            )}
+          </Section>
+          <Section title="Audio sources to show">
+            {(s.audio ?? []).length > 0 ? (
+              <ShowList
+                names={s.audio.map((a) => a.name)}
+                hidden={config.hiddenSources ?? []}
+                onChange={(hiddenSources) => set({ hiddenSources })}
+              />
+            ) : (
+              <p className="text-xs text-zinc-500">No OBS audio sources.</p>
+            )}
+          </Section>
+        </>
+      )}
       <LookFields config={config} set={set} />
     </section>
   );

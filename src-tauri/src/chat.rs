@@ -123,7 +123,7 @@ pub fn open(app: &AppHandle, channel: Option<&str>) -> Result<(), String> {
     Ok(())
 }
 
-/// Shortcut / Streamer.bot "chat.toggle": open it, or close it when it is in front.
+/// Shortcut / Remote control "chat.toggle": open it, or close it when it is in front.
 pub fn toggle_window(app: &AppHandle) -> Result<(), String> {
     match app.get_webview_window(LABEL) {
         Some(w) if w.is_visible().unwrap_or(false) && w.is_focused().unwrap_or(false) => {

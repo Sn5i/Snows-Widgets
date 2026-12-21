@@ -37,7 +37,7 @@ const TITLES = {
 const SUBTITLES = {
   widgets: "Add, arrange and open your widgets.",
   clips: "Every clip you saved, ready to watch and share.",
-  settings: "Look, behavior, startup, Twitch and backups.",
+  settings: "Look, bar style and startup. Everything else is under More settings.",
   about: "Version and credits.",
 } as const;
 
@@ -186,6 +186,8 @@ export default function Hub() {
                   </h1>
                   <p className="snow-page-subtitle">{subtitle}</p>
                 </div>
+                {/* Adding widgets belongs to Home and Widgets only. */}
+                {(current.kind === "home" || current.kind === "widgets") && (
                 <div className="snow-add-widget">
                   <button onClick={() => setAddOpen((v) => !v)} className="snow-action">
                     + Add New Widget
@@ -208,6 +210,7 @@ export default function Hub() {
                     </div>
                   )}
                 </div>
+                )}
               </header>
 
               {update && !updateLater && current.kind !== "about" && (
@@ -256,6 +259,8 @@ export default function Hub() {
               )}
               {current.kind === "settings" && (
                 <SettingsPage
+                  key={current.nonce ?? 0}
+                  section={current.section}
                   settings={settings}
                   widgets={widgets}
                   version={APP_VERSION}

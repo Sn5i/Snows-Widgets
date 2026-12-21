@@ -159,7 +159,7 @@ Settings,الإعدادات,Home page · hub/Hub.tsx:32
 About Snow's Widgets,عن Snow's Widgets,Home page · hub/Hub.tsx:33
 "Add, arrange and open your widgets.",أضف أدواتك ورتّبها وافتحها.,Home page · hub/Hub.tsx:38
 "Every clip you saved, ready to watch and share.",كل مقطع حفظته، جاهز للمشاهدة والمشاركة.,Home page · hub/Hub.tsx:39
-"Look, behavior, startup, Twitch and backups.",الشكل والسلوك والتشغيل وTwitch والنسخ الاحتياطي.,Home page · hub/Hub.tsx:40
+"Look, bar style and startup. Everything else is under More settings.",الشكل وشكل الشريط والتشغيل. كل شيء آخر في الإعدادات الإضافية.,Home page · hub/Hub.tsx:40
 Version and credits.,الإصدار والشكر.,Home page · hub/Hub.tsx:41
 "Delete ""{0}""?","حذف ""{0}""؟",Home page · hub/Hub.tsx:110
 Delete widget,حذف الأداة,Home page · hub/Hub.tsx:110
@@ -287,46 +287,35 @@ Password,كلمة المرور,Settings · hub/settings/ConnectionsSection.tsx:8
 OBS WebSocket password,كلمة مرور OBS WebSocket,Settings · hub/settings/ConnectionsSection.tsx:82
 Test connection,اختبار الاتصال,Settings · hub/settings/ConnectionsSection.tsx:96
 "Add the OBS widget from Widgets, and give OBS actions keys in Shortcuts.",أضف أداة OBS من الأدوات، وأعطِ أوامر OBS اختصارات من صفحة الاختصارات.,Settings · hub/settings/ConnectionsSection.tsx:105
-Streamer.bot can control Snow's Widgets,Streamer.bot يتحكم في Snow's Widgets,Settings · hub/settings/ConnectionsSection.tsx:157
 "Listening on this PC, port {0}",يستمع على هذا الجهاز، المنفذ {0},Settings · hub/settings/ConnectionsSection.tsx:161
 Starting…,جارٍ البدء…,Settings · hub/settings/ConnectionsSection.tsx:162
-"Save clips, mute sources and more from Streamer.bot actions.",احفظ المقاطع واكتم المصادر والمزيد من أوامر Streamer.bot.,Settings · hub/settings/ConnectionsSection.tsx:163
-In Streamer.bot add a,في Streamer.bot أضف,Settings · hub/settings/ConnectionsSection.tsx:175
-Fetch URL,Fetch URL,Settings · hub/settings/ConnectionsSection.tsx:175
-sub-action with this address. Change,بهذا العنوان. غيّر,Settings · hub/settings/ConnectionsSection.tsx:175
-to any action id from the list below (or from Shortcuts › Try).,إلى أي معرّف أمر من القائمة بالأسفل (أو من الاختصارات › تجربة).,Settings · hub/settings/ConnectionsSection.tsx:176
 Creating a key…,جارٍ إنشاء مفتاح…,Settings · hub/settings/ConnectionsSection.tsx:180
 Copied,تم النسخ,Settings · hub/settings/ConnectionsSection.tsx:192
 Copy,نسخ,Settings · hub/settings/ConnectionsSection.tsx:192
-Make a new key (old Fetch URLs stop working),إنشاء مفتاح جديد (روابط Fetch URL القديمة تتوقف),Settings · hub/settings/ConnectionsSection.tsx:196
 New key,مفتاح جديد,Settings · hub/settings/ConnectionsSection.tsx:199
-Snow's Widgets listener port,منفذ استماع Snow's Widgets,Settings · hub/settings/ConnectionsSection.tsx:205
 Action ids,معرّفات الأوامر,Settings · hub/settings/ConnectionsSection.tsx:213
+Remote control,التحكم عن بُعد,Settings · hub/settings/ConnectionsSection.tsx
+Let Stream Deck buttons and scripts on this PC trigger Snow's Widgets actions.,اسمح لأزرار Stream Deck والسكربتات على هذا الجهاز بتشغيل أوامر Snow's Widgets.,Settings · hub/settings/ConnectionsSection.tsx
+Put this address in a Stream Deck Website button or a script. Change clip.save to any action id below.,ضع هذا العنوان في زر Website في Stream Deck أو في سكربت. غيّر clip.save إلى أي معرّف أمر من القائمة بالأسفل.,Settings · hub/settings/ConnectionsSection.tsx
+Make a new key (old addresses stop working),إنشاء مفتاح جديد (العناوين القديمة تتوقف عن العمل),Settings · hub/settings/ConnectionsSection.tsx
+Remote control port,منفذ التحكم عن بُعد,Settings · hub/settings/ConnectionsSection.tsx
 (1st audio source),(أول مصدر صوت),Settings · hub/settings/ConnectionsSection.tsx:216
 obs.scene:Scene name,,Settings · hub/settings/ConnectionsSection.tsx:224
 folder.openall:Folder name,,Settings · hub/settings/ConnectionsSection.tsx:227
 folder.open:Folder name,,Settings · hub/settings/ConnectionsSection.tsx:227
-Snow's Widgets can run Streamer.bot actions,Snow's Widgets يشغّل أوامر Streamer.bot,Settings · hub/settings/ConnectionsSection.tsx:234
-Connected · {0} actions (give them keys in Shortcuts),متصل · {0} أمر (أعطها اختصارات من صفحة الاختصارات),Settings · hub/settings/ConnectionsSection.tsx:238
-Run your Streamer.bot actions from Snow's Widgets shortcuts.,شغّل أوامر Streamer.bot من اختصارات Snow's Widgets.,Settings · hub/settings/ConnectionsSection.tsx:240
-In Streamer.bot: Servers/Clients › WebSocket Server › turn on,في Streamer.bot: Servers/Clients › WebSocket Server › فعّل,Settings · hub/settings/ConnectionsSection.tsx:252
-Auto Start,Auto Start,Settings · hub/settings/ConnectionsSection.tsx:252
-and start it.,وشغّله.,Settings · hub/settings/ConnectionsSection.tsx:252
-Streamer.bot port,منفذ Streamer.bot,Settings · hub/settings/ConnectionsSection.tsx:257
-Streamer.bot WebSocket password,كلمة مرور Streamer.bot WebSocket,Settings · hub/settings/ConnectionsSection.tsx:265
-In the Windows taskbar,,Settings · hub/settings/DisplaySection.tsx:11
+In the Windows taskbar,في شريط مهام Windows,Settings · hub/settings/DisplaySection.tsx:11
 Widgets sit in the taskbar's free space. New in 0.9.,,Settings · hub/settings/DisplaySection.tsx:12
-Snow bar,,Settings · hub/settings/DisplaySection.tsx:14
+Snow bar,شريط Snow,Settings · hub/settings/DisplaySection.tsx:14
 "The 0.8 bar, in its own strip above the taskbar.",,Settings · hub/settings/DisplaySection.tsx:14
 Floating bar,شريط عائم,Settings · hub/settings/DisplaySection.tsx:15
-"A bar on top of everything, on any screen edge.",,Settings · hub/settings/DisplaySection.tsx:15
+"A bar on top of everything, on any screen edge.",شريط فوق كل شيء، على أي حافة من الشاشة.,Settings · hub/settings/DisplaySection.tsx:15
 Hidden,مخفي,Settings · hub/settings/DisplaySection.tsx:16
-No bar. Open widgets from the tray or Home.,,Settings · hub/settings/DisplaySection.tsx:16
-Widget sides,,Settings · hub/settings/DisplaySection.tsx:26
-Left: the free space left of your apps. Right: the space before the clock.,,Settings · hub/settings/DisplaySection.tsx:27
+No bar. Open widgets from the tray or Home.,بدون شريط. افتح الأدوات من علبة النظام أو الرئيسية.,Settings · hub/settings/DisplaySection.tsx:16
+Widget sides,جهتا الأدوات,Settings · hub/settings/DisplaySection.tsx:26
+Left: the free space left of your apps. Right: the space before the clock.,اليسار: المساحة الفارغة يسار تطبيقاتك. اليمين: المساحة قبل الساعة.,Settings · hub/settings/DisplaySection.tsx:27
 Left,يسار,Settings · hub/settings/DisplaySection.tsx:46
 Right,يمين,Settings · hub/settings/DisplaySection.tsx:46
-Bar,,Settings · hub/settings/DisplaySection.tsx:96
+Bar,الشريط,Settings · hub/settings/DisplaySection.tsx:96
 Where widgets show,مكان ظهور الأدوات,Settings · hub/settings/DisplaySection.tsx:97
 Display,الشاشة,Settings · hub/settings/DisplaySection.tsx:130
 "If disconnected, the primary display is used.",إذا فُصلت، تُستخدم الشاشة الرئيسية.,Settings · hub/settings/DisplaySection.tsx:130
@@ -457,10 +446,10 @@ Update and restart,تحديث وإعادة تشغيل,Home page · hub/Updates.t
 Check for updates,البحث عن تحديثات,Home page · hub/Updates.tsx:68
 Could not save. Try again.,تعذّر الحفظ. حاول مرة أخرى.,Home page · hub/Welcome.tsx:42
 Welcome to Snow's Widgets,مرحبًا بك في Snow's Widgets,Home page · hub/Welcome.tsx:50
-"Widgets live right inside your Windows taskbar: folders, clipping, Twitch, RAM and more.",,Home page · hub/Welcome.tsx:52
-"The Snow look is dark or light, the same as Windows.",,Home page · hub/Welcome.tsx:53
+"Widgets live right inside your Windows taskbar: folders, clipping, Twitch, RAM and more.",الأدوات داخل شريط مهام Windows مباشرة: المجلدات والتقاط المقاطع وTwitch والذاكرة والمزيد.,Home page · hub/Welcome.tsx:52
+"The Snow look is dark or light, the same as Windows.",مظهر Snow داكن أو فاتح، مثل Windows.,Home page · hub/Welcome.tsx:53
 How should it behave?,كيف تريده أن يتصرف؟,Home page · hub/Welcome.tsx:57
-Put widgets in the Windows taskbar,,Home page · hub/Welcome.tsx:63
+Put widgets in the Windows taskbar,ضع الأدوات في شريط مهام Windows,Home page · hub/Welcome.tsx:63
 Off: they float in a bar at the edge of the screen.,عند الإيقاف: تطفو في شريط عند حافة الشاشة.,Home page · hub/Welcome.tsx:64
 Start with Windows,التشغيل مع Windows,Home page · hub/Welcome.tsx:69
 Animations,الحركات,Home page · hub/Welcome.tsx:74
@@ -496,31 +485,31 @@ Move left,تحريك لليسار,Home page · hub/WidgetsPage.tsx:59
 Move {0} right,تحريك {0} لليمين,Home page · hub/WidgetsPage.tsx:66
 Move right,تحريك لليمين,Home page · hub/WidgetsPage.tsx:67
 Snow,,Themes · lib/theme.ts:9
-Clean and modern; dark or light like Windows,,Themes · lib/theme.ts:9
+Clean and modern; dark or light like Windows,نظيف وعصري؛ داكن أو فاتح مثل Windows,Themes · lib/theme.ts:9
 Match background,مطابقة الخلفية,Themes · lib/theme.ts:10
-Colours taken from your background photo,,Themes · lib/theme.ts:10
+Colours taken from your background photo,ألوان مأخوذة من صورة الخلفية,Themes · lib/theme.ts:10
 {0} center,,Start Companion · popup/PopupHost.tsx:128
-More widgets,,Start Companion · popup/TaskbarPanels.tsx:34
-No room for these in the taskbar,,Start Companion · popup/TaskbarPanels.tsx:35
-Everything fits right now.,,Start Companion · popup/TaskbarPanels.tsx:60
-Your taskbar is full,,Start Companion · popup/TaskbarPanels.tsx:80
-Some widgets are hidden under +N. Move them to the Snow bar above the taskbar?,,Start Companion · popup/TaskbarPanels.tsx:82
-Switch to Snow bar,,Start Companion · popup/TaskbarPanels.tsx:93
-Not now,,Start Companion · popup/TaskbarPanels.tsx:96
-Don't ask again,,Start Companion · popup/TaskbarPanels.tsx:105
+More widgets,أدوات أخرى,Start Companion · popup/TaskbarPanels.tsx:34
+No room for these in the taskbar,لا مكان لهذه في شريط المهام,Start Companion · popup/TaskbarPanels.tsx:35
+Everything fits right now.,كل شيء يتسع الآن.,Start Companion · popup/TaskbarPanels.tsx:60
+Your taskbar is full,شريط المهام ممتلئ,Start Companion · popup/TaskbarPanels.tsx:80
+Some widgets are hidden under +N. Move them to the Snow bar above the taskbar?,بعض الأدوات مخفية تحت +N. هل تريد نقلها إلى شريط Snow فوق شريط المهام؟,Start Companion · popup/TaskbarPanels.tsx:82
+Switch to Snow bar,التبديل إلى شريط Snow,Start Companion · popup/TaskbarPanels.tsx:93
+Not now,ليس الآن,Start Companion · popup/TaskbarPanels.tsx:96
+Don't ask again,لا تسأل مرة أخرى,Start Companion · popup/TaskbarPanels.tsx:105
 Open Snow's Widgets,فتح Snow's Widgets,taskbar/TaskbarZone.tsx:116
-{0} more: {1},,taskbar/TaskbarZone.tsx:132
-{0} more widgets,,taskbar/TaskbarZone.tsx:133
+{0} more: {1},{0} أخرى: {1},taskbar/TaskbarZone.tsx:132
+{0} more widgets,{0} أدوات أخرى,taskbar/TaskbarZone.tsx:133
 CPU {0}{1},,taskbar/tooltips.ts:31
 GPU {0}{1},,taskbar/tooltips.ts:32
 RAM {0} · {1} of {2} GB,,taskbar/tooltips.ts:34
-OBS · not connected,,taskbar/tooltips.ts:45
-OBS · live {0},,taskbar/tooltips.ts:46
-OBS · recording {0},,taskbar/tooltips.ts:47
+OBS · not connected,OBS · غير متصل,taskbar/tooltips.ts:45
+OBS · live {0},OBS · بث مباشر {0},taskbar/tooltips.ts:46
+OBS · recording {0},OBS · تسجيل {0},taskbar/tooltips.ts:47
 OBS · {0},,taskbar/tooltips.ts:48
-{0} · not found,,taskbar/tooltips.ts:57
-{0} · live · {1} viewers,,taskbar/tooltips.ts:59
-{0} · offline,,taskbar/tooltips.ts:60
+{0} · not found,{0} · غير موجود,taskbar/tooltips.ts:57
+{0} · live · {1} viewers,{0} · مباشر · {1} مشاهد,taskbar/tooltips.ts:59
+{0} · offline,{0} · غير متصل,taskbar/tooltips.ts:60
 Widget settings,إعدادات الأدوات,widgets/AppBar.tsx:199
 Chat · #{0},الشات· #{0},Snow's Chat · widgets/chat/index.tsx:28
 Chat,الشات·,Snow's Chat · widgets/chat/index.tsx:32
@@ -543,7 +532,7 @@ FrankerFaceZ,,Snow's Chat · widgets/chat/index.tsx:192
 "Reading chat needs no login. To type, reply and use mod tools, sign in with Twitch in Settings › Twitch. Ctrl + / Ctrl − in the chat window change the text size. Give ""Open / close Snow's Chat"" a key in Settings › Shortcuts.","قراءة المحادثة لا تحتاج تسجيل دخول. للكتابة والرد وأدوات الإشراف، سجّل الدخول بـ Twitch من الإعدادات › Twitch. Ctrl + / Ctrl − في نافذة المحادثة تغيّر حجم النص. أعطِ ""فتح / إغلاق محادثة Snow"" اختصارًا من الإعدادات › الاختصارات.",Snow's Chat · widgets/chat/index.tsx:195
 "A light Twitch chat window for any streamer, with BetterTTV, 7TV and FFZ emotes.",نافذة محادثة Twitch خفيفة لأي ستريمر، مع إيموتات BetterTTV و7TV وFFZ.,Snow's Chat · widgets/chat/index.tsx:207
 CHAT,,Snow's Chat · widgets/chat/index.tsx:208
-Move to {0} side,,All widgets · widgets/common/bar.ts:25
+Move to {0} side,نقل إلى جهة {0},All widgets · widgets/common/bar.ts:25
 Re-align on Taskbar,إعادة المحاذاة على شريط المهام,All widgets · widgets/common/bar.ts:28
 Pin to Taskbar,تثبيت على شريط المهام,All widgets · widgets/common/bar.ts:28
 No apps yet.,لا توجد تطبيقات بعد.,All widgets · widgets/common/Cards.tsx:37
@@ -891,23 +880,10 @@ Close {0},إغلاق {0},Running apps · widgets/running/RunningPopup.tsx:190
 Close preview,إغلاق المعاينة,Running apps · widgets/running/RunningPopup.tsx:210
 Windows live preview (unavailable if protected),معاينة Windows المباشرة (غير متاحة للنوافذ المحمية),Running apps · widgets/running/RunningPopup.tsx:222
 Running apps — click to switch,التطبيقات المفتوحة — اضغط للانتقال,Running apps · widgets/running/RunningWidget.tsx:11
-Streamer.bot · {0},,widgets/streamerbot/index.tsx:46
-not connected,غير متصل,widgets/streamerbot/index.tsx:46
-SB,,widgets/streamerbot/index.tsx:51
-"Turn on ""Snow's Widgets can run Streamer.bot actions"" in Settings › Connections, with Streamer.bot's WebSocket Server started.","فعّل ""Snow's Widgets يشغّل إجراءات Streamer.bot"" في الإعدادات › الاتصالات، مع تشغيل خادم WebSocket في Streamer.bot.",widgets/streamerbot/index.tsx:66
-No actions picked yet. Right-click › Edit to choose them.,لم تختر أي إجراءات بعد. اضغط بالزر الأيمن › تعديل لاختيارها.,widgets/streamerbot/index.tsx:73
-Ran {0},تم تشغيل {0},widgets/streamerbot/index.tsx:79
-Choose actions…,اختر الإجراءات…,widgets/streamerbot/index.tsx:113
-Streamer.bot,,widgets/streamerbot/index.tsx:117
-Connected,متصل,widgets/streamerbot/index.tsx:118
-Not connected,غير متصل,widgets/streamerbot/index.tsx:118
-No group,بدون مجموعة,widgets/streamerbot/index.tsx:137
-Buttons,الأزرار,widgets/streamerbot/index.tsx:142
-"Tick the Streamer.bot actions you want as buttons. They show in the popup, the Start Companion and on Home, in the order you tick them.",حدّد إجراءات Streamer.bot التي تريدها كأزرار. ستظهر في النافذة المنبثقة ورفيق قائمة ابدأ والصفحة الرئيسية، بترتيب تحديدك لها.,widgets/streamerbot/index.tsx:144
-Connect Streamer.bot first (Settings › Connections).,اربط Streamer.bot أولًا (الإعدادات › الاتصالات).,widgets/streamerbot/index.tsx:149
-picked action(s) no longer exist in Streamer.bot.,من الإجراءات المختارة لم تعد موجودة في Streamer.bot.,widgets/streamerbot/index.tsx:176
-Remove them,احذفها,widgets/streamerbot/index.tsx:178
-Buttons for your Streamer.bot actions: pick the ones you want and run them with one click.,أزرار لإجراءات Streamer.bot: اختر ما تريد وشغّله بضغطة واحدة.,widgets/streamerbot/index.tsx:191
+not connected,غير متصل,taskbar/tooltips.ts
+Connected,متصل,widgets/twitch/TwitchAccountField.tsx
+Not connected,غير متصل,widgets/glass/GlassBar.tsx
+Buttons,الأزرار,hub/HomePage.tsx
 Twitch Stats,إحصائيات Twitch,Twitch · widgets/twitch/index.ts:10
 "Live status, viewer count, uptime and followers for your channel.",حالة البث المباشر وعدد المشاهدين ومدة البث والمتابعين لقناتك.,Twitch · widgets/twitch/index.ts:11
 Connected. Twitch widgets now use the official Twitch API.,تم الاتصال. أدوات Twitch تستخدم الآن الواجهة الرسمية.,Twitch · widgets/twitch/TwitchAccountField.tsx:30
@@ -969,16 +945,54 @@ Colors taken from your background photo,ألوان مأخوذة من صورة ا
 No emotes yet.,لا توجد إيموتات بعد.,(not used)
 Drag a panel anywhere on your screen.,اسحب أي لوحة إلى أي مكان في شاشتك.,(not used)
 About Snow,عن Snow,(not used)
-"OBS and Streamer.bot links (Settings › Connections), plus a Shortcuts page for every Snow action (great with Stream Deck).",ربط OBS وStreamer.bot (الإعدادات › الاتصالات)، وصفحة اختصارات لكل أوامر Snow (ممتازة مع Stream Deck).,(not used)
 "Link Snow to your streaming tools. Only on this PC, nothing goes online.",اربط Snow بأدوات البث لديك. على هذا الجهاز فقط، لا شيء يُرسل إلى الإنترنت.,(not used)
 Show OBS status and control it from Snow (OBS 28 or newer).,اعرض حالة OBS وتحكّم به من Snow (OBS 28 أو أحدث).,(not used)
-Streamer.bot can control Snow,Streamer.bot يتحكم في Snow,(not used)
-Snow listener port,منفذ استماع Snow,(not used)
-Snow can run Streamer.bot actions,Snow يشغّل أوامر Streamer.bot,(not used)
-Run your Streamer.bot actions from Snow shortcuts.,شغّل أوامر Streamer.bot من اختصارات Snow.,(not used)
 Badge pictures need the Twitch login; without it Snow shows small colored squares.,صور الشارات تحتاج تسجيل الدخول بـ Twitch؛ بدونه يعرض Snow مربعات ملوّنة صغيرة.,(not used)
 "Restart clipping to apply changes. Snow never records bigger than your monitor. HEVC and AV1 make smaller files, but some phones and editors can't play AV1 yet. Trimming in the Clips library works on MP4 + H.264 clips.",أعد تشغيل الالتقاط لتطبيق التغييرات. Snow لا يسجّل بدقة أكبر من شاشتك. HEVC وAV1 يعطيان ملفات أصغر، لكن بعض الجوالات والمحررات لا تشغّل AV1 بعد. قص المقاطع في المكتبة يعمل على مقاطع MP4 + H.264.,(not used)
 {0} · click for options,{0} · اضغط للخيارات,(not used)
 Del,حذف,(not used)
 Timeout 10 minutes,إيقاف مؤقت 10 دقائق,(not used)
 10 min,10 دقائق,(not used)
+REC paused {0},تسجيل متوقف مؤقتًا {0},OBS · widgets/obs/index.tsx:60
+Pause,إيقاف مؤقت,OBS · widgets/obs/index.tsx:128
+Resume,استئناف,OBS · widgets/obs/index.tsx:128
+Start recording first,ابدأ التسجيل أولًا,OBS · widgets/obs/index.tsx:126
+Turn the replay buffer on first,شغّل ذاكرة الإعادة أولًا,OBS · widgets/obs/index.tsx:135
+Turn OBS's replay buffer on or off,شغّل ذاكرة الإعادة في OBS أو أوقفها,OBS · widgets/obs/index.tsx:144
+Buffer on,الذاكرة تعمل,OBS · widgets/obs/index.tsx:147
+Buffer off,الذاكرة متوقفة,OBS · widgets/obs/index.tsx:147
+Connect OBS to choose which scenes and audio sources show.,اربط OBS لتختار المشاهد ومصادر الصوت التي تظهر.,OBS · widgets/obs/index.tsx:245
+Scenes to show,المشاهد الظاهرة,OBS · widgets/obs/index.tsx:248
+No scenes in OBS.,لا توجد مشاهد في OBS.,OBS · widgets/obs/index.tsx:256
+Audio sources to show,مصادر الصوت الظاهرة,OBS · widgets/obs/index.tsx:259
+Recording paused,تم إيقاف التسجيل مؤقتًا,OBS · src-tauri/src/obs.rs
+Recording resumed,تم استئناف التسجيل,OBS · src-tauri/src/obs.rs
+Not recording,لا يوجد تسجيل,OBS · src-tauri/src/obs.rs
+Replay buffer on,ذاكرة الإعادة تعمل,OBS · src-tauri/src/obs.rs
+Replay buffer off,ذاكرة الإعادة متوقفة,OBS · src-tauri/src/obs.rs
+Start / stop replay buffer,تشغيل / إيقاف ذاكرة الإعادة,Shortcuts · src-tauri/src/obs.rs
+Bar style,شكل الشريط,Settings · hub/settings/DisplaySection.tsx:121
+Bar options,خيارات الشريط,Settings · hub/settings/DisplaySection.tsx:127
+More settings,إعدادات إضافية,Settings · hub/settings/SettingsPage.tsx:71
+"Sounds, bar details, Companion, shortcuts, Twitch, OBS and backup",الأصوات وتفاصيل الشريط والرفيق والاختصارات وTwitch وOBS والنسخ الاحتياطي,Settings · hub/settings/SettingsPage.tsx:73
+Options for your bar style: {0}.,خيارات شكل الشريط الحالي: {0}.,Settings · hub/settings/DisplaySection.tsx:176
+Widgets sit in the free space of the Windows taskbar.,تظهر الأدوات في المساحة الفارغة من شريط مهام Windows.,Settings · hub/settings/DisplaySection.tsx:12
+Widgets in their own strip above the taskbar.,الأدوات في شريط خاص بها فوق شريط المهام.,Settings · hub/settings/DisplaySection.tsx:14
+"A glass bar replaces the taskbar: Start, your apps, widgets and the clock.",شريط زجاجي يحل محل شريط المهام: ابدأ وتطبيقاتك والأدوات والساعة.,Settings · hub/settings/DisplaySection.tsx:18
+Match background needs a background photo (More settings › Appearance). Until then it looks like Snow.,مطابقة الخلفية تحتاج صورة خلفية (إعدادات إضافية › المظهر). حتى ذلك الحين يبدو مثل Snow.,Settings · hub/settings/AppearanceSection.tsx:31
+More options,خيارات إضافية,Widget page · hub/WidgetDashboard.tsx:146
+Show around Start,إظهار حول قائمة ابدأ,Widget page · hub/WidgetDashboard.tsx:151
+Start Companion shows this widget when Start opens.,يعرض رفيق ابدأ هذه الأداة عند فتح قائمة ابدأ.,Widget page · hub/WidgetDashboard.tsx:152
+Delete this widget,حذف هذه الأداة,Widget page · hub/WidgetDashboard.tsx:166
+Removes it and its settings. You can add it again later.,يحذفها مع إعداداتها. يمكنك إضافتها مرة أخرى لاحقاً.,Widget page · hub/WidgetDashboard.tsx:167
+Video output,إخراج الفيديو,Clipping Studio · widgets/recorder/VideoOutput.tsx:120
+Restart clipping to apply changes.,أعد تشغيل التسجيل لتطبيق التغييرات.,Clipping Studio · widgets/recorder/VideoOutput.tsx:166
+Advanced,متقدم,Clipping Studio · widgets/recorder/VideoOutput.tsx:168
+"Auto uses your graphics card when it can. HEVC and AV1 make smaller files, but some phones and editors can't play AV1 yet. Trimming in My Clips works on MP4 + H.264 clips.",الوضع التلقائي يستخدم كرت الشاشة متى أمكن. HEVC وAV1 ينتجان ملفات أصغر، لكن بعض الهواتف وبرامج التحرير لا تشغّل AV1 بعد. القص في مقاطعي يعمل على مقاطع MP4 + H.264.,Clipping Studio · widgets/recorder/VideoOutput.tsx:189
+{0} of {1} clips,{0} من {1} مقطع,Clips library · hub/Clips.tsx:286
+More for {0},المزيد لـ {0},Widgets page · hub/WidgetsPage.tsx:91
+Glass bar,الشريط الزجاجي,Settings · hub/settings/DisplaySection.tsx:17
+"A simpler app: the basics come first, and everything else is under More settings.",تطبيق أبسط: الأساسيات أولاً، وكل شيء آخر في الإعدادات الإضافية.,Home page · hub/releaseNotes.ts:7
+"Glass bar: a frosted glass bar that replaces the Windows taskbar.",الشريط الزجاجي: شريط زجاجي يحل محل شريط مهام Windows.,Home page · hub/releaseNotes.ts:8
+"OBS popup: pause and resume, replay buffer on or off, and choose which scenes and audio sources show.",نافذة OBS: إيقاف مؤقت واستئناف، وتشغيل أو إيقاف مخزن الإعادة، واختيار المشاهد ومصادر الصوت الظاهرة.,Home page · hub/releaseNotes.ts:9
+Streamer.bot is gone. Stream Deck buttons and scripts now use Remote control in More settings › Connections.,أُزيل Streamer.bot. أزرار Stream Deck والسكربتات تستخدم الآن التحكم عن بُعد في الإعدادات الإضافية › الاتصالات.,Home page · hub/releaseNotes.ts:10

@@ -1,7 +1,7 @@
 # Snow's Widgets
 
 Free, lightweight widgets that live **right inside your Windows 11 taskbar**: app folders, live PC
-metrics, a RAM optimizer, running apps, instant-replay clipping, OBS, Streamer.bot, Twitch and a
+metrics, a RAM optimizer, running apps, instant-replay clipping, OBS, Twitch and a
 full Twitch chat. They sit in the taskbar's free space beside your apps, step aside as you open
 more, and fold into a "+N" button when there's no room left. Hover a widget to peek at its
 numbers; click it for the full popup.
@@ -26,7 +26,6 @@ small native helper built on **libobs** (OBS Studio 33).
 | **Running Apps** | Every open window: switch, minimize, close, live previews. |
 | **Clipping** | Instant replay (30 s to 9 min) on the Snow Engine: 720p to Native, 15 to 120 FPS, H.264 / HEVC / AV1, MP4 or MKV, multi-track audio with per-source mute, clips named after your game. |
 | **OBS** | Go live, record, switch scenes, save the OBS replay, and an OBS audio mixer (mute + volume). |
-| **Streamer.bot** | Your chosen Streamer.bot actions as one-click buttons. |
 | **Twitch** | Live status, viewers, uptime and a Windows notification when a channel goes live. |
 | **Snow's Chat** | A full Twitch chat window for any streamer: badges, mod tools, replies, mentions, BetterTTV / 7TV / FFZ emotes. |
 
@@ -156,8 +155,8 @@ requested by the user or the person installing or operating it. In detail:
   "Connect Twitch" signs in on twitch.tv; the token stays on your PC, encrypted with Windows DPAPI.
 - **Snow's Chat** (only if you open it): connects to Twitch chat for the channel you pick, loads
   emotes from BetterTTV, 7TV and FrankerFaceZ, and recent messages from recent-messages.robotty.de.
-- **OBS and Streamer.bot** (only if you turn them on in Settings › Connections): talk to OBS and
-  Streamer.bot on your own PC (localhost).
+- **OBS and Remote control** (only if you turn them on in Settings › Connections): talk to OBS on
+  your own PC, and let Stream Deck buttons or scripts on this PC run actions (127.0.0.1 only, with a key).
 - **Temperatures** (optional): read from LibreHardwareMonitor on your own PC (localhost).
 - Clips, settings and logs stay on your PC. There is no telemetry, analytics or account.
 

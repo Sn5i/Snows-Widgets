@@ -31,3 +31,6 @@ native/*/build*
 src-tauri/runtime
 release/
 .claude/
+
+docs/microsoft-submission.md
+docs/signpath-application.md

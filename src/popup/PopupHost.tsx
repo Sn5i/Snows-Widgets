@@ -1,6 +1,7 @@
 import { widgetLook } from "../lib/glass";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
+import { convertFileSrc } from "@tauri-apps/api/core";
 import { api } from "../lib/api";
 import { useAppState } from "../lib/store";
 import { registry } from "../widgets/registry";
@@ -14,6 +15,8 @@ interface Req {
   nonce: number;
   /** "Clip saved" card only: the clip's name. */
   title?: string;
+  /** Glass bar: a blurred picture of what's behind the popup, for its frosted background. */
+  glass?: string | null;
 }
 
 /** Matches popup::TOAST_ID in Rust. */
@@ -51,6 +54,18 @@ function ClipSavedCard({ name, phase, up }: { name: string; phase: string; up: b
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/** Glass bar: frost the popup with the picture of what's behind it (or go back to normal). */
+function applyGlass(path: string | null | undefined) {
+  const root = document.documentElement;
+  if (path) {
+    root.style.setProperty("--snow-glass-photo", `url("${convertFileSrc(path)}")`);
+    root.dataset.glassPopup = "yes";
+  } else {
+    root.style.removeProperty("--snow-glass-photo");
+    delete root.dataset.glassPopup;
+  }
+}
+
 /**
  * Content of the single shared popup window. Rust positions and shows the window; this
  * component renders whichever widget asked for it and handles the in/out animation.
@@ -61,6 +76,11 @@ export default function PopupHost() {
   const [req, setReq] = useState<Req | null>(null);
   const [phase, setPhase] = useState<"hidden" | "in" | "out">("hidden");
   const closing = useRef(false);
+  // Glass bar darkness setting: the popups use the same tint as the dock.
+  const tint = state?.settings.glassDarkness ?? "normal";
+  useEffect(() => {
+    document.documentElement.dataset.glassTint = tint;
+  }, [tint]);
 
   const close = useCallback(async () => {
     if (closing.current) return;
@@ -80,6 +100,7 @@ export default function PopupHost() {
       listen<Omit<Req, "nonce">>("popup-content", (e) => {
         closing.current = false;
         setPhase("hidden");
+        applyGlass(e.payload.glass);
         setReq({ ...e.payload, nonce: Date.now() });
       }),
       listen("popup-shown", () => setPhase("in")),
@@ -156,7 +177,7 @@ export default function PopupHost() {
   return (
     <div
       data-custom-look={instance.config.customLook ? "on" : undefined}
-      className={phase === "in" ? "pop-in" : phase === "out" ? "pop-out" : ""}
+      className={`snow-glass-root ${phase === "in" ? "pop-in" : phase === "out" ? "pop-out" : ""}`}
       style={{
         ...widgetLook(instance.config),
         width: "100%",

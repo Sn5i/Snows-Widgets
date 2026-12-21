@@ -4,7 +4,7 @@ import type {
   CompanionPreview,
   AppState,
   ObsStatus,
-  SbStatus,
+  RemoteStatus,
   AppWindow,
   Inspected,
   LaunchItem,
@@ -111,6 +111,33 @@ export const api = {
   inspectPath: (path: string) => invoke<Inspected>("inspect_path", { path }),
   scanApps: () => invoke<ScannedApp[]>("scan_apps"),
   runningWindows: () => invoke<AppWindow[]>("running_windows_list"),
+  /** Glass bar Start button: opens the real Windows Start menu. */
+  openStartMenu: () => invoke<void>("open_start_menu"),
+  /** Glass bar: open a Windows panel by its shortcut (quick settings, notifications, tray) or change volume. */
+  shellKey: (kind: "start" | "quick" | "notify" | "tray" | "overflow" | "volup" | "voldown") => invoke<void>("shell_key", { kind }),
+  /** Glass bar: the apps pinned to the Windows taskbar, in its order. */
+  glassTaskbarPins: () =>
+    invoke<{ lnk: string; target: string; name: string; iconPath: string | null; aumid: string }[]>("glass_taskbar_pins"),
+  /** Glass bar: a picture of the desktop behind the bar (a JPEG in app data), or null. */
+  /** Glass bar auto-hide: read (no argument) or set Windows' "Automatically hide the taskbar". */
+  /** Glass bar: where the dock's pills are (window pixels), for auto-hide's dock-only look. */
+  glassRegion: (rects: [number, number, number, number][]) => invoke<void>("glass_region", { rects }),
+  /** Glass bar: live previews of these windows above the app button (window pixels); none hides them. */
+  glassPreview: (hwnds: string[], button: [number, number, number, number] | null) =>
+    invoke<void>("glass_preview", { hwnds, button }),
+  /** Close an app at once (its whole process tree), like "End task" on the Windows taskbar. */
+  endTask: (pids: number[]) => invoke<void>("end_task", { pids }),
+  /** Glass bar ^: open Windows' hidden icons right above this button (window pixels). */
+  glassOverflow: (button: [number, number, number, number]) => invoke<void>("glass_overflow", { button }),
+  glassQuick: (button: [number, number, number, number]) => invoke<void>("glass_quick", { button }),
+  glassJumpList: (names: string[], paths: string[], button: [number, number, number, number]) =>
+    invoke<boolean>("glass_jump_list", { names, paths, button }),
+  /** Glass bar: close an app's right-click menu if it is still open. */
+  glassCloseJump: () => invoke<void>("glass_close_jump"),
+  glassNetwork: () => invoke<{ kind: "wifi" | "ethernet" | "none"; signal: number }>("glass_network"),
+  glassAutohide: (on?: boolean) => invoke<boolean>("glass_autohide", { on: on ?? null }),
+  glassBackdrop: () =>
+    invoke<{ path: string; pad: number; bar: [number, number, number, number] } | null>("glass_backdrop"),
   windowAction: (hwnd: string, pid: number, action: "activate" | "minimize" | "close") =>
     invoke<void>("running_window_action", { hwnd, pid, action }),
   httpGet: (url: string) => invoke<string>("http_get", { url }),
@@ -151,7 +178,7 @@ export const api = {
     invoke<[string, number]>("trim_clip", { path, start, end }),
   saveClip: () => invoke<string>("save_clip"),
   openClipsPage: () => invoke<void>("open_clips_page"),
-  /** Actions for the Shortcuts page and Streamer.bot. */
+  /** Actions for the Shortcuts page and Remote control. */
   listActions: () => invoke<ActionInfo[]>("list_actions"),
   runAction: (action: string) => invoke<string>("run_action", { action }),
   obsStatus: () => invoke<ObsStatus>("obs_status"),
@@ -159,9 +186,8 @@ export const api = {
   obsSetVolume: (name: string, db: number) => invoke<void>("obs_set_volume", { name, db }),
   /** Settings › Connections › OBS › Test connection */
   obsTest: (port: number, password: string) => invoke<string>("obs_test", { port, password }),
-  sbStatus: () => invoke<SbStatus>("sb_status"),
-  sbTest: (port: number, password: string) => invoke<string>("sb_test", { port, password }),
-  sbNewKey: () => invoke<string>("sb_new_key"),
+  remoteStatus: () => invoke<RemoteStatus>("remote_status"),
+  remoteNewKey: () => invoke<string>("remote_new_key"),
   /** Open Snow's Chat (on `channel`, or the last one). */
   chatOpen: (channel?: string) => invoke<void>("chat_open", { channel: channel ?? null }),
   chatSetOnTop: (on: boolean) => invoke<void>("chat_set_on_top", { on }),

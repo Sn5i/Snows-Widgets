@@ -1,5 +1,5 @@
 export type Layer = "top" | "normal" | "bottom";
-export type BarMode = "taskbar" | "snowbar" | "floating" | "hidden";
+export type BarMode = "taskbar" | "snowbar" | "glass" | "floating" | "hidden";
 
 export interface Settings {
   /** v0.9: always "snow" (older values are migrated on load). */
@@ -38,6 +38,12 @@ export interface Settings {
   appbarTheme: "snow" | "windows";
   twitchSide?: "left" | "right";
   appbarAlignment: "left" | "center" | "right";
+  /** Glass bar: one centred bar (default) or split into three pills. */
+  glassLayout?: "one" | "split";
+  /** Glass bar tint for the dock and its popups. */
+  glassDarkness?: "clear" | "normal" | "dark";
+  /** Glass bar app icon size. */
+  glassIconSize?: "small" | "medium" | "large";
   startCompanion: boolean;
   companionSlots: Record<string, string>;
   /** gap (px) between your last taskbar app and the first docked folder */
@@ -51,14 +57,8 @@ export interface Settings {
   /** v0.8 Shortcuts page: app-wide action id -> keys (widget shortcuts live in widget configs) */
   shortcuts?: Record<string, string>;
   obs?: { enabled: boolean; port: number; password: string };
-  streamerbot?: {
-    listen: boolean;
-    listenPort: number;
-    key: string;
-    connect: boolean;
-    port: number;
-    password: string;
-  };
+  /** Remote control: local HTTP listener for Stream Deck buttons and scripts. */
+  remote?: { enabled: boolean; port: number; key: string };
   /** Home page zoom in percent (80..150) */
   appZoom?: number;
   /** Companion panel (widget id) -> [x, y] in thousandths of the screen */
@@ -97,13 +97,11 @@ export interface ObsAudio {
   db: number;
 }
 
-/** Streamer.bot link status (src-tauri/src/streamerbot.rs). */
-export interface SbStatus {
+/** Remote control listener status (src-tauri/src/remote.rs). */
+export interface RemoteStatus {
   listening: boolean;
-  listenError: string | null;
-  connected: boolean;
+  port: number | null;
   error: string | null;
-  actions: { id: string; name: string; group: string }[];
 }
 
 /** Settings › Companion sketch geometry, in physical pixels of the main display. */
@@ -131,7 +129,7 @@ export type CompanionShape =
   | "short-right-bottom"
   | "above";
 
-/** One Snow action (Shortcuts page, Streamer.bot). */
+/** One Snow action (Shortcuts page, Remote control). */
 export interface ActionInfo {
   id: string;
   label: string;
@@ -215,6 +213,8 @@ export interface AppWindow {
   path: string;
   name: string;
   iconPath: string | null;
+  /** The app id Windows groups the window under ("" if none). */
+  aumid?: string;
   active: boolean;
   minimized: boolean;
 }

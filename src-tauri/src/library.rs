@@ -202,8 +202,7 @@ pub fn export_config(app: AppHandle, path: String) -> Result<(), String> {
     let mut state = app.state::<Store>().state.lock().unwrap().clone();
     // Backups get shared: never put passwords or keys in them (re-enter them after importing).
     state.settings.obs.password.clear();
-    state.settings.streamerbot.password.clear();
-    state.settings.streamerbot.key.clear();
+    state.settings.remote.key.clear();
     let data = serde_json::to_vec_pretty(&state).map_err(|e| e.to_string())?;
     fs::write(target, data).map_err(|e| e.to_string())
 }

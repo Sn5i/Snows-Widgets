@@ -96,7 +96,9 @@ pub fn start(app: AppHandle) {
                     has_ram,
                     match s.settings.bar() {
                         crate::state::BarMode::Taskbar => "taskbar",
-                        crate::state::BarMode::Snowbar => "appbar",
+                        crate::state::BarMode::Snowbar | crate::state::BarMode::Glass => {
+                            "appbar"
+                        }
                         crate::state::BarMode::Floating => "floating",
                         crate::state::BarMode::Hidden => "hidden",
                     },

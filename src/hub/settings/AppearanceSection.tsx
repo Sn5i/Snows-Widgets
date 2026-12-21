@@ -18,15 +18,17 @@ const SOUND_EVENTS = [
   ["live", "Twitch live"],
 ] as const;
 
-export default function AppearanceSection({ settings }: { settings: Settings }) {
+/** Settings › Look (theme, language) on the main page; the rest of Appearance in More settings. */
+export default function AppearanceSection({ settings, part }: { settings: Settings; part: "basic" | "more" }) {
   const set = (patch: Partial<Settings>) => api.setSettings({ ...settings, ...patch });
+  if (part === "more") return <MoreAppearance settings={settings} set={set} />;
   return (
-    <PageCard id="settings-appearance" title="Appearance">
+    <PageCard id="settings-look" title="Look">
       <Row
         title="Theme"
         hint={
           settings.theme === "background" && !settings.backgroundImage
-            ? "Match background needs a background photo (below). Until then it looks like Snow."
+            ? "Match background needs a background photo (More settings › Appearance). Until then it looks like Snow."
             : (THEME_OPTIONS.find((t) => t.value === settings.theme)?.hint ?? "")
         }
       >
@@ -57,6 +59,19 @@ export default function AppearanceSection({ settings }: { settings: Settings }) 
           <option value="ar">العربية</option>
         </select>
       </Row>
+    </PageCard>
+  );
+}
+
+function MoreAppearance({
+  settings,
+  set,
+}: {
+  settings: Settings;
+  set: (patch: Partial<Settings>) => Promise<void>;
+}) {
+  return (
+    <PageCard id="settings-appearance" title="Appearance">
       <Row title="App size" hint="Bigger or smaller text in this window. Shortcut: Ctrl + / Ctrl − / Ctrl 0.">
         <select
           aria-label="App size"

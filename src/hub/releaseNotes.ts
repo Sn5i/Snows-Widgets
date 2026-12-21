@@ -1,6 +1,15 @@
 /** "What's new" for each release, newest first. Edit the items when a release's features change. */
 export const WHATS_NEW: { version: string; items: string[] }[] = [
   {
+    version: "1.0.0",
+    items: [
+      "A simpler app: the basics come first, and everything else is under More settings.",
+      "Glass bar: a frosted glass bar that replaces the Windows taskbar.",
+      "OBS popup: pause and resume, replay buffer on or off, and choose which scenes and audio sources show.",
+      "Streamer.bot is gone. Stream Deck buttons and scripts now use Remote control in More settings › Connections.",
+    ],
+  },
+  {
     version: "0.9.0",
     items: [
       "Widgets now live inside your Windows taskbar, in its free space.",

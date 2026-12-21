@@ -468,6 +468,7 @@ pub fn actions() -> Vec<ActionInfo> {
         a("obs.record".into(), "Start / stop recording".into()),
         a("obs.pause".into(), "Pause / resume recording".into()),
         a("obs.replay".into(), "Save OBS replay".into()),
+        a("obs.replaytoggle".into(), "Start / stop replay buffer".into()),
     ];
     for input in &s.audio {
         v.push(a(
@@ -504,7 +505,18 @@ pub fn run(name: &str, arg: Option<&str>) -> Result<String, String> {
             .into()
         }),
         "obs.pause" => {
-            request("ToggleRecordPause", json!({})).map(|_| "Recording paused / resumed".into())
+            if !status().recording {
+                return Err("Not recording".into());
+            }
+            let was_paused = status().record_paused;
+            request("ToggleRecordPause", json!({})).map(|_| {
+                if was_paused {
+                    "Recording resumed"
+                } else {
+                    "Recording paused"
+                }
+                .into()
+            })
         }
         "obs.replay" => {
             if !status().replay_active {
@@ -522,9 +534,14 @@ pub fn run(name: &str, arg: Option<&str>) -> Result<String, String> {
                 }
             })
         }
-        "obs.replaytoggle" => {
-            request("ToggleReplayBuffer", json!({})).map(|_| "Replay Buffer".into())
-        }
+        "obs.replaytoggle" => request("ToggleReplayBuffer", json!({})).map(|v| {
+            if v["outputActive"] == true {
+                "Replay buffer on"
+            } else {
+                "Replay buffer off"
+            }
+            .into()
+        }),
         "obs.scene" => {
             let scene = arg.ok_or("Which scene?")?;
             request("SetCurrentProgramScene", json!({"sceneName": scene}))

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../../lib/api";
-import type { SbStatus, Settings } from "../../lib/types";
+import type { RemoteStatus, Settings } from "../../lib/types";
 import { useObsStatus } from "../../widgets/obs";
 import { PageCard, Row, Toggle } from "../ui";
 
@@ -36,7 +36,7 @@ function Field({
   );
 }
 
-/** Settings › Connections: OBS and Streamer.bot. Everything is off until turned on. */
+/** Settings › Connections: OBS and Remote control. Everything is off until turned on. */
 export default function ConnectionsSection({ settings }: { settings: Settings }) {
   const obs = settings.obs ?? { enabled: false, port: 4455, password: "" };
   const setObs = (patch: Partial<typeof obs>) =>
@@ -106,19 +106,19 @@ export default function ConnectionsSection({ settings }: { settings: Settings })
           </p>
         </div>
       )}
-      <StreamerbotRows settings={settings} />
+      <RemoteRows settings={settings} />
     </PageCard>
   );
 }
 
-/** Poll the Streamer.bot link status while Settings is open. */
-function useSbStatus() {
-  const [s, setS] = useState<SbStatus | null>(null);
+/** Poll the Remote control listener status while Settings is open. */
+function useRemoteStatus() {
+  const [s, setS] = useState<RemoteStatus | null>(null);
   useEffect(() => {
     let alive = true;
     const tick = () =>
       void api
-        .sbStatus()
+        .remoteStatus()
         .then((v) => alive && setS(v))
         .catch(() => undefined);
     tick();
@@ -135,53 +135,41 @@ function useSbStatus() {
   return s;
 }
 
-function StreamerbotRows({ settings }: { settings: Settings }) {
-  const sb = settings.streamerbot ?? {
-    listen: false,
-    listenPort: 8787,
-    key: "",
-    connect: false,
-    port: 8080,
-    password: "",
-  };
-  const set = (patch: Partial<typeof sb>) =>
-    void api.setSettings({ ...settings, streamerbot: { ...sb, ...patch } });
-  const status = useSbStatus();
-  const [note, setNote] = useState("");
+/** Remote control: Stream Deck "Website" buttons and scripts on this PC call a local address. */
+function RemoteRows({ settings }: { settings: Settings }) {
+  const remote = settings.remote ?? { enabled: false, port: 8787, key: "" };
+  const set = (patch: Partial<typeof remote>) =>
+    void api.setSettings({ ...settings, remote: { ...remote, ...patch } });
+  const status = useRemoteStatus();
   const [copied, setCopied] = useState(false);
-  const example = `http://127.0.0.1:${sb.listenPort}/action?id=clip.save&key=${sb.key}`;
+  const example = `http://127.0.0.1:${remote.port}/action?id=clip.save&key=${remote.key}`;
 
   return (
     <>
       <Row
-        title="Streamer.bot can control Snow's Widgets"
+        title="Remote control"
         hint={
-          sb.listen
+          remote.enabled
             ? status?.listening
-              ? `Listening on this PC, port ${sb.listenPort}`
-              : (status?.listenError ?? "Starting…")
-            : "Save clips, mute sources and more from Streamer.bot actions."
+              ? `Listening on this PC, port ${status.port ?? remote.port}`
+              : (status?.error ?? "Starting…")
+            : "Let Stream Deck buttons and scripts on this PC trigger Snow's Widgets actions."
         }
       >
-        <Toggle
-          label="Streamer.bot can control Snow's Widgets"
-          checked={sb.listen}
-          onChange={(v) => set({ listen: v })}
-        />
+        <Toggle label="Remote control" checked={remote.enabled} onChange={(v) => set({ enabled: v })} />
       </Row>
-      {sb.listen && (
+      {remote.enabled && (
         <div className="space-y-2 py-3 text-sm">
           <p className="text-xs text-zinc-400">
-            In Streamer.bot add a <b>Fetch URL</b> sub-action with this address. Change <code>clip.save</code>{" "}
-            to any action id from the list below (or from Shortcuts › Try).
+            Put this address in a Stream Deck Website button or a script. Change clip.save to any action id below.
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <code className="min-w-0 flex-1 truncate rounded bg-zinc-900 px-2 py-1.5 text-xs" title={example}>
-              {sb.key ? example : "Creating a key…"}
+              {remote.key ? example : "Creating a key…"}
             </code>
             <button
               className="snow-button"
-              disabled={!sb.key}
+              disabled={!remote.key}
               onClick={() =>
                 void navigator.clipboard.writeText(example).then(() => {
                   setCopied(true);
@@ -193,8 +181,8 @@ function StreamerbotRows({ settings }: { settings: Settings }) {
             </button>
             <button
               className="snow-button"
-              title="Make a new key (old Fetch URLs stop working)"
-              onClick={() => void api.sbNewKey().then((key) => set({ key }))}
+              title="Make a new key (old addresses stop working)"
+              onClick={() => void api.remoteNewKey().then((key) => set({ key }))}
             >
               New key
             </button>
@@ -202,11 +190,11 @@ function StreamerbotRows({ settings }: { settings: Settings }) {
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs text-zinc-400">Port</span>
             <Field
-              label="Snow's Widgets listener port"
+              label="Remote control port"
               type="number"
               width="w-24"
-              value={String(sb.listenPort)}
-              onSave={(v) => set({ listenPort: Math.max(1024, Math.min(65535, Number(v) || 8787)) })}
+              value={String(remote.port)}
+              onSave={(v) => set({ port: Math.max(1024, Math.min(65535, Number(v) || 8787)) })}
             />
           </div>
           <details className="text-xs text-zinc-400">
@@ -228,62 +216,6 @@ function StreamerbotRows({ settings }: { settings: Settings }) {
               </li>
             </ul>
           </details>
-        </div>
-      )}
-      <Row
-        title="Snow's Widgets can run Streamer.bot actions"
-        hint={
-          sb.connect
-            ? status?.connected
-              ? `Connected · ${status.actions.length} actions (give them keys in Shortcuts)`
-              : (status?.error ?? "Connecting…")
-            : "Run your Streamer.bot actions from Snow's Widgets shortcuts."
-        }
-      >
-        <Toggle
-          label="Snow's Widgets can run Streamer.bot actions"
-          checked={sb.connect}
-          onChange={(v) => set({ connect: v })}
-        />
-      </Row>
-      {sb.connect && (
-        <div className="space-y-2 py-3 text-sm">
-          <p className="text-xs text-zinc-400">
-            In Streamer.bot: Servers/Clients › WebSocket Server › turn on <b>Auto Start</b> and start it.
-          </p>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs text-zinc-400">Port</span>
-            <Field
-              label="Streamer.bot port"
-              type="number"
-              width="w-24"
-              value={String(sb.port)}
-              onSave={(v) => set({ port: Math.max(1, Math.min(65535, Number(v) || 8080)) })}
-            />
-            <span className="text-xs text-zinc-400">Password</span>
-            <Field
-              label="Streamer.bot WebSocket password"
-              type="password"
-              value={sb.password}
-              onSave={(v) => set({ password: v })}
-            />
-            <button
-              className="snow-button"
-              onClick={() =>
-                void api
-                  .sbTest(sb.port, sb.password)
-                  .then(setNote)
-                  .catch((e) => setNote(String(e)))
-              }
-            >
-              Test connection
-            </button>
-          </div>
-          {note && (
-            <p className="text-xs text-zinc-400" role="status">
-              {note}
-            </p>
-          )}
         </div>
       )}
     </>

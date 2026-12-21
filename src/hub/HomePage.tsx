@@ -82,16 +82,6 @@ export default function HomePage({
           </div>
         )}
       </section>
-      <div className="grid grid-cols-2 gap-3 sm:max-w-md">
-        <div className="snow-card snow-mini-stat">
-          <p className="text-xs text-zinc-500">Configured widgets</p>
-          <p className="text-lg font-semibold">{widgets.length}</p>
-        </div>
-        <div className="snow-card snow-mini-stat">
-          <p className="text-xs text-zinc-500">Capture backend</p>
-          <p className="text-sm font-semibold">Native libobs</p>
-        </div>
-      </div>
     </>
   );
 }

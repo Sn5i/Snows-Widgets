@@ -47,9 +47,13 @@ fn set_low(window: &WebviewWindow, low: bool) {
     });
 }
 
-/// Every 5 s, mark every hidden window as low-memory and visible ones as normal.
+/// Every 5 s, mark every hidden window as low-memory and visible ones as normal, and make sure
+/// every window recovers from a WebView2 crash.
 pub fn start(app: AppHandle) {
     std::thread::spawn(move || loop {
+        for (label, window) in app.webview_windows() {
+            watch_crashes(&app, &label, &window);
+        }
         std::thread::sleep(Duration::from_secs(5));
         for (label, window) in app.webview_windows() {
             if label == ALWAYS_SHOWN {
@@ -63,5 +67,59 @@ pub fn start(app: AppHandle) {
                 map.insert(label, low);
             }
         }
+    });
+}
+
+/// Windows whose WebView2 crash listener is set up.
+static HOOKED: Mutex<Option<std::collections::HashSet<String>>> = Mutex::new(None);
+
+/// Recover from WebView2 crashes. A page whose renderer dies or hangs (the bar would go blank
+/// and stay blank: no taskbar at all in Glass mode) is reloaded; if WebView2 itself dies, the
+/// whole app restarts.
+fn watch_crashes(app: &AppHandle, label: &str, window: &WebviewWindow) {
+    {
+        let mut set = HOOKED.lock().unwrap_or_else(|e| e.into_inner());
+        if !set.get_or_insert_with(Default::default).insert(label.to_string()) {
+            return;
+        }
+    }
+    use webview2_com::Microsoft::Web::WebView2::Win32::{
+        COREWEBVIEW2_PROCESS_FAILED_KIND, COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED,
+        COREWEBVIEW2_PROCESS_FAILED_KIND_FRAME_RENDER_PROCESS_EXITED,
+        COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED,
+        COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_UNRESPONSIVE,
+    };
+    use webview2_com::ProcessFailedEventHandler;
+    let app = app.clone();
+    let name = label.to_string();
+    let _ = window.with_webview(move |webview| unsafe {
+        let Ok(core) = webview.controller().CoreWebView2() else {
+            return;
+        };
+        let handler = ProcessFailedEventHandler::create(Box::new(move |sender, args| {
+            let mut kind = COREWEBVIEW2_PROCESS_FAILED_KIND::default();
+            if let Some(a) = args {
+                let _ = a.ProcessFailedKind(&mut kind);
+            }
+            crate::appbar::log(&format!("WEBVIEW {name}: process failed (kind {})", kind.0));
+            if kind == COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED {
+                // Every window is dead: start over.
+                let app = app.clone();
+                std::thread::spawn(move || {
+                    std::thread::sleep(Duration::from_millis(500));
+                    app.restart();
+                });
+            } else if kind == COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED
+                || kind == COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_UNRESPONSIVE
+                || kind == COREWEBVIEW2_PROCESS_FAILED_KIND_FRAME_RENDER_PROCESS_EXITED
+            {
+                if let Some(s) = sender {
+                    let _ = s.Reload();
+                }
+            }
+            Ok(())
+        }));
+        let mut token = 0i64;
+        let _ = core.add_ProcessFailed(&handler, &mut token);
     });
 }

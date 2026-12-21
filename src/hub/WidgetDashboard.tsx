@@ -108,27 +108,11 @@ export default function WidgetDashboard({
             void api.setWidgetEnabled(instance.id, v).catch((e) => message(String(e), { kind: "error" }))
           }
         />
-        <span className="text-xs text-zinc-500">In Companion</span>
-        <Toggle
-          label={`Show ${instance.name} around Start`}
-          checked={companionList(settings).includes(instance.id)}
-          onChange={(v) =>
-            void setInCompanion(settings, instance.id, v).catch((e) => message(String(e), { kind: "error" }))
-          }
-        />
-        <button className="snow-button snow-button-danger" onClick={() => onDelete(instance)}>
-          Delete
-        </button>
       </div>
       {Card && (
         <div className="snow-dashboard-card">
           <Card instance={instance} settings={settings} />
         </div>
-      )}
-      {!settings.customWidgetStyles && (
-        <p className="snow-hint">
-          Widget colors, glass and glow appear here when Custom widget appearance is on in Settings.
-        </p>
       )}
       <div className="snow-card snow-editor">
         <Editor
@@ -139,8 +123,39 @@ export default function WidgetDashboard({
           intent={intent}
           id={instance.id}
           settings={settings}
-          openSettings={() => go({ kind: "settings" })}
+          openSettings={() =>
+            go({ kind: "settings", section: instance.type === "twitch" ? "channels" : "connections", nonce: Date.now() })
+          }
         />
+        <details className="snow-more mt-4">
+          <summary>More options</summary>
+          <div className="snow-more-body divide-y divide-zinc-800">
+            <div className="snow-setting-row py-3">
+              <div>
+                <div className="text-sm text-zinc-100">Show around Start</div>
+                <div className="text-xs text-zinc-500">Start Companion shows this widget when Start opens.</div>
+              </div>
+              <Toggle
+                label={`Show ${instance.name} around Start`}
+                checked={companionList(settings).includes(instance.id)}
+                onChange={(v) =>
+                  void setInCompanion(settings, instance.id, v).catch((e) =>
+                    message(String(e), { kind: "error" }),
+                  )
+                }
+              />
+            </div>
+            <div className="snow-setting-row py-3">
+              <div>
+                <div className="text-sm text-zinc-100">Delete this widget</div>
+                <div className="text-xs text-zinc-500">Removes it and its settings. You can add it again later.</div>
+              </div>
+              <button className="snow-button snow-button-danger" onClick={() => onDelete(instance)}>
+                Delete
+              </button>
+            </div>
+          </div>
+        </details>
       </div>
     </div>
   );

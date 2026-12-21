@@ -37,7 +37,7 @@ export default function ShortcutsSection({
       .listActions()
       .then(setActions)
       .catch(() => setActions([]));
-  }, [widgetKey, settings.obs?.enabled, settings.streamerbot?.connect]);
+  }, [widgetKey, settings.obs?.enabled]);
 
   const shortcuts = settings.shortcuts ?? {};
   const setGlobal = (id: string, keys: string) =>

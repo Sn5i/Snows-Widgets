@@ -103,8 +103,11 @@ export function LookFields({
   config: LookConfig;
   set: (patch: Partial<LookConfig>) => void;
 }) {
+  // Folded away: most people keep the theme's look.
   return (
-    <Section title="Look">
+    <details className="snow-more" open={config.customLook === true}>
+      <summary>Look</summary>
+      <div className="snow-more-body space-y-3">
       <Check
         label="Customize this widget"
         checked={config.customLook === true}
@@ -176,6 +179,7 @@ export function LookFields({
           ❄ 12%
         </span>
       </div>
-    </Section>
+      </div>
+    </details>
   );
 }

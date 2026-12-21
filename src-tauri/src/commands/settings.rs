@@ -146,7 +146,7 @@ pub(crate) fn set_window_material(
     window.set_effects(effects).map_err(|e| e.to_string())
 }
 
-/// Actions the Shortcuts page (and Streamer.bot) can use right now.
+/// Actions the Shortcuts page (and Remote control) can use right now.
 #[tauri::command]
 pub(crate) fn list_actions(app: AppHandle) -> Vec<crate::actions::ActionInfo> {
     crate::actions::list(&app)
@@ -174,24 +174,16 @@ pub(crate) async fn obs_test(port: u16, password: String) -> Result<String, Stri
         .map_err(|e| e.to_string())?
 }
 
-/// Streamer.bot link status (listener + connection + its actions).
+/// Remote control listener status (running, port, error).
 #[tauri::command]
-pub(crate) fn sb_status() -> crate::streamerbot::SbStatus {
-    crate::streamerbot::status()
+pub(crate) fn remote_status() -> crate::remote::RemoteStatus {
+    crate::remote::status()
 }
 
-/// Settings › Connections › Streamer.bot › Test connection.
+/// A fresh random key for the Remote control listener ("New key" button).
 #[tauri::command]
-pub(crate) async fn sb_test(port: u16, password: String) -> Result<String, String> {
-    tauri::async_runtime::spawn_blocking(move || crate::streamerbot::test(port, &password))
-        .await
-        .map_err(|e| e.to_string())?
-}
-
-/// A fresh random key for the Streamer.bot -> Snow listener ("New key" button).
-#[tauri::command]
-pub(crate) fn sb_new_key() -> String {
-    crate::streamerbot::new_key()
+pub(crate) fn remote_new_key() -> String {
+    crate::remote::new_key()
 }
 
 /// Open Snow's Chat (optionally on a channel).

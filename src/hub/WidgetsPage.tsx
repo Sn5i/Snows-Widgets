@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { message } from "@tauri-apps/plugin-dialog";
 import { api } from "../lib/api";
 import type { Settings, WidgetInstance } from "../lib/types";
@@ -18,6 +19,7 @@ export default function WidgetsPage({
   go: Go;
   onDelete: (w: WidgetInstance) => void;
 }) {
+  const [menu, setMenu] = useState<string | null>(null);
   return (
     <section>
       <div className="mb-3 flex items-center justify-between">
@@ -80,9 +82,40 @@ export default function WidgetsPage({
               <button onClick={() => go(widgetPage(w.id))} className="snow-button">
                 Open
               </button>
-              <button onClick={() => onDelete(w)} className="snow-button snow-button-danger">
-                Delete
-              </button>
+              <div
+                className="snow-row-menu"
+                onBlur={(e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setMenu(null);
+                }}
+              >
+                <button
+                  className="snow-button snow-icon-button"
+                  aria-label={`More for ${w.name}`}
+                  aria-haspopup="menu"
+                  aria-expanded={menu === w.id}
+                  onClick={() => setMenu((m) => (m === w.id ? null : w.id))}
+                >
+                  <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+                    <circle cx="3.5" cy="8" r="1.4" fill="currentColor" />
+                    <circle cx="8" cy="8" r="1.4" fill="currentColor" />
+                    <circle cx="12.5" cy="8" r="1.4" fill="currentColor" />
+                  </svg>
+                </button>
+                {menu === w.id && (
+                  <div role="menu" className="snow-row-menu-list">
+                    <button
+                      role="menuitem"
+                      className="snow-quiet-danger"
+                      onClick={() => {
+                        setMenu(null);
+                        onDelete(w);
+                      }}
+                    >
+                      Delete widget
+                    </button>
+                  </div>
+                )}
+              </div>
             </li>
           ))}
         </ul>

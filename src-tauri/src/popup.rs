@@ -80,7 +80,7 @@ pub(crate) fn bar_label(settings: &crate::state::Settings, zone: Option<&str>) -
             }
             .into(),
         ),
-        BarMode::Snowbar => Some("appbar".into()),
+        BarMode::Snowbar | BarMode::Glass => Some("appbar".into()),
         BarMode::Floating => Some("floating".into()),
         BarMode::Hidden => None,
     }
@@ -184,6 +184,20 @@ pub(crate) async fn open_popup(
     x = x.clamp(mp.x, mp.x + ms.width as i32 - pw);
     y = y.clamp(mp.y, mp.y + ms.height as i32 - ph);
 
+    // v1.0 Glass bar: the popup is frosted glass too. Copy what's behind its spot first (with
+    // the popup out of the way), blurred, for its background.
+    #[cfg(windows)]
+    let glass = if settings.bar() == crate::state::BarMode::Glass {
+        if popup.is_visible().unwrap_or(false) {
+            let _ = popup.hide();
+            std::thread::sleep(Duration::from_millis(35));
+        }
+        crate::glass::popup_backdrop(&app, [x, y, x + pw, y + ph])
+    } else {
+        None
+    };
+    #[cfg(not(windows))]
+    let glass: Option<String> = None;
     let _ = popup.set_size(PhysicalSize::new(pw as u32, ph as u32));
     let _ = popup.set_position(PhysicalPosition::new(x, y));
 
@@ -197,7 +211,7 @@ pub(crate) async fn open_popup(
     let _ = app.emit_to(
         "popup",
         "popup-content",
-        json!({ "id": id, "kind": kind, "up": up, "rename": rename.unwrap_or(false) }),
+        json!({ "id": id, "kind": kind, "up": up, "rename": rename.unwrap_or(false), "glass": glass }),
     );
     // Back to normal memory first (hidden popups are set to low), then give the webview a
     // moment to render the new content before showing it.

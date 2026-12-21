@@ -56,10 +56,11 @@ pub(crate) fn apply_settings(app: &AppHandle, mut new: Settings) {
             list.truncate(crate::state::COMPANION_MAX_WIDGETS);
         }
     }
-    if new.streamerbot.listen && new.streamerbot.key.is_empty() {
-        new.streamerbot.key = crate::streamerbot::new_key();
+    if new.remote.enabled && new.remote.key.is_empty() {
+        new.remote.key = crate::remote::new_key();
     }
-    new.shortcuts.retain(|_, keys| !keys.trim().is_empty());
+    new.shortcuts
+        .retain(|id, keys| !keys.trim().is_empty() && !id.starts_with("sb.action"));
     new.companion_shapes
         .retain(|_, shape| crate::companion::SHAPES.contains(&shape.as_str()));
     let defaults = Settings::default().companion_slots;
@@ -116,7 +117,7 @@ pub(crate) fn apply_settings(app: &AppHandle, mut new: Settings) {
 pub(crate) fn request_dock(app: &AppHandle) {
     let mut s = app.state::<Store>().state.lock().unwrap().settings.clone();
     // "Pin to Taskbar": back to the widgets' home in the taskbar, unless the Snow bar is in use.
-    if s.bar() != BarMode::Snowbar {
+    if !s.bar().uses_appbar() {
         s.bar_mode = "taskbar".into();
     }
     apply_settings(app, s);
@@ -160,12 +161,16 @@ pub(crate) fn sync_layout(app: &AppHandle) {
     }
     sounds::configure(&state.settings);
     state.widgets.retain(|w| w.enabled);
-    let snowbar = state.settings.bar() == BarMode::Snowbar && !state.widgets.is_empty();
+    let glass = state.settings.bar() == BarMode::Glass;
+    // The Glass bar replaces the taskbar, so it shows even with no widgets (Start, apps, clock).
+    let snowbar =
+        glass || (state.settings.bar() == BarMode::Snowbar && !state.widgets.is_empty());
     #[cfg(windows)]
     appbar::configure(
         snowbar,
         state.settings.appbar_height as i32,
         state.settings.hide_in_fullscreen,
+        glass,
     );
     #[cfg(windows)]
     crate::taskbar_host::configure(app, zones_wanted(&state.settings, state.widgets.len()));

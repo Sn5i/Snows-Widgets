@@ -1,4 +1,4 @@
-//! Snow actions: everything a shortcut, a Streamer.bot request or a Stream Deck hotkey can do,
+//! Snow actions: everything a shortcut, a Remote control request or a Stream Deck hotkey can do,
 //! in one place. An action is an id with an optional argument after ':', e.g. "ram.optimize",
 //! "clip.mute:2" (2nd audio source) or "obs.scene:Gameplay".
 
@@ -10,7 +10,7 @@ use crate::state::{Store, WidgetInstance};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
 
-/// One action the Shortcuts page and Streamer.bot can use.
+/// One action the Shortcuts page and Remote control can use.
 #[derive(Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct ActionInfo {
@@ -28,7 +28,7 @@ fn info(id: impl Into<String>, label: impl Into<String>, group: &str) -> ActionI
     }
 }
 
-/// App-wide actions available right now (OBS scenes and Streamer.bot actions when connected).
+/// App-wide actions available right now (OBS scenes when connected).
 pub fn list(app: &AppHandle) -> Vec<ActionInfo> {
     let widgets = widgets(app);
     let mut v = vec![
@@ -60,11 +60,10 @@ pub fn list(app: &AppHandle) -> Vec<ActionInfo> {
         ));
     }
     v.extend(crate::obs::actions());
-    v.extend(crate::streamerbot::actions());
     v
 }
 
-/// Run one action. Returns a short message for Streamer.bot / the UI.
+/// Run one action. Returns a short message for Remote control / the UI.
 pub fn run(app: &AppHandle, action: &str) -> Result<String, String> {
     let (name, arg) = match action.split_once(':') {
         Some((n, a)) => (n, Some(a)),
@@ -119,7 +118,6 @@ pub fn run(app: &AppHandle, action: &str) -> Result<String, String> {
         }
         "chat.toggle" => crate::chat::toggle_window(app).map(|_| "Chat".into()),
         n if n.starts_with("obs.") => crate::obs::run(n, arg),
-        "sb.action" => crate::streamerbot::run_action(arg.ok_or("Which Streamer.bot action?")?),
         _ => Err(format!("Unknown action: {action}")),
     }
 }
@@ -193,7 +191,7 @@ pub(crate) fn toggle_drawer(app: &AppHandle, id: &str) {
     let targets: &[&str] = match mode {
         // The zone that shows this widget handles it; the other ignores unknown ids.
         crate::state::BarMode::Taskbar => &["tb-left", "tb-right"],
-        crate::state::BarMode::Snowbar => &["appbar"],
+        crate::state::BarMode::Snowbar | crate::state::BarMode::Glass => &["appbar"],
         _ => &["floating"],
     };
     for target in targets {

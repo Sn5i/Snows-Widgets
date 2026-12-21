@@ -117,7 +117,7 @@ export default function VideoOutput({
     <div className={card}>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="text-sm font-semibold">Video output · Snow Engine</h3>
+          <h3 className="text-sm font-semibold">Video output</h3>
           <p className="mt-0.5 text-xs text-zinc-400">
             {w} × {h} · {cfg.fps} FPS · about {(kbps / 1000).toFixed(kbps % 1000 ? 1 : 0)} Mbps · ~
             {mbPerMinute} MB per minute of clip
@@ -153,6 +153,24 @@ export default function VideoOutput({
           (q) => QUALITY_LABEL[q],
           (quality) => set({ quality }),
         )}
+        {cfg.quality === "custom" && (
+          <label className="space-y-1.5 text-xs text-zinc-400">
+            Custom bitrate (Mbps, 2 – 80)
+            <input
+              type="number"
+              min={2}
+              max={80}
+              className={`${inputClass} block w-full`}
+              value={cfg.customMbps ?? 20}
+              onChange={(e) => set({ customMbps: Math.max(2, Math.min(80, Number(e.target.value) || 20)) })}
+            />
+          </label>
+        )}
+      </div>
+      <p className="mt-3 text-xs text-zinc-400">Restart clipping to apply changes.</p>
+      <details className="snow-more mt-3">
+        <summary>Advanced</summary>
+        <div className="snow-more-body grid gap-4 sm:grid-cols-2">
         {select(
           "Format",
           cfg.container ?? "mp4",
@@ -176,30 +194,13 @@ export default function VideoOutput({
           (codec) => set({ codec }),
           codecOk,
         )}
-        {cfg.quality === "custom" && (
-          <label className="space-y-1.5 text-xs text-zinc-400">
-            Custom bitrate (Mbps, 2 – 80)
-            <input
-              type="number"
-              min={2}
-              max={80}
-              className={`${inputClass} block w-full`}
-              value={cfg.customMbps ?? 20}
-              onChange={(e) => set({ customMbps: Math.max(2, Math.min(80, Number(e.target.value) || 20)) })}
-            />
-          </label>
-        )}
-      </div>
-      <p className="mt-3 text-xs text-zinc-400">
-        Restart clipping to apply changes. Snow's Widgets never records bigger than your monitor. HEVC and AV1 make
-        smaller files, but some phones and editors can&apos;t play AV1 yet. Trimming in the Clips library
-        works on MP4 + H.264 clips.
-      </p>
-      {capsNote && <p className="mt-1 text-xs text-zinc-500">{capsNote}</p>}
-      <p className="mt-1 text-xs text-zinc-500">
-        Recorded by the Snow Engine (built on libobs). On Auto it uses your GPU&apos;s encoder (AMD, NVIDIA or
-        Intel); without one it records on the CPU. The encoder in use shows in the Clipping popup.
-      </p>
+        </div>
+        <p className="mt-1 text-xs text-zinc-500">
+          Auto uses your graphics card when it can. HEVC and AV1 make smaller files, but some phones and
+          editors can&apos;t play AV1 yet. Trimming in My Clips works on MP4 + H.264 clips.
+        </p>
+        {capsNote && <p className="mt-1 text-xs text-zinc-500">{capsNote}</p>}
+      </details>
     </div>
   );
 }

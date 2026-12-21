@@ -1,5 +1,4 @@
 const paths = {
-  streamerbot: "M8 0h2v2h-2zM10 0h2v2h-2zM6 2h2v2h-2zM8 2h2v2h-2zM4 4h2v2h-2zM6 4h2v2h-2zM2 6h2v2h-2zM4 6h2v2h-2zM6 6h2v2h-2zM8 6h2v2h-2zM10 6h2v2h-2zM12 6h2v2h-2zM8 8h2v2h-2zM10 8h2v2h-2zM6 10h2v2h-2zM8 10h2v2h-2zM4 12h2v2h-2zM6 12h2v2h-2zM2 14h2v2h-2zM4 14h2v2h-2z",
   settings:
     "M6 0h2v2h-2zM8 0h2v2h-2zM4 2h2v2h-2zM6 2h2v2h-2zM8 2h2v2h-2zM10 2h2v2h-2zM0 4h2v2h-2zM2 4h2v2h-2zM6 4h2v2h-2zM8 4h2v2h-2zM12 4h2v2h-2zM14 4h2v2h-2zM0 6h2v2h-2zM2 6h2v2h-2zM4 6h2v2h-2zM10 6h2v2h-2zM12 6h2v2h-2zM14 6h2v2h-2zM0 8h2v2h-2zM2 8h2v2h-2zM4 8h2v2h-2zM10 8h2v2h-2zM12 8h2v2h-2zM14 8h2v2h-2zM0 10h2v2h-2zM2 10h2v2h-2zM6 10h2v2h-2zM8 10h2v2h-2zM12 10h2v2h-2zM14 10h2v2h-2zM4 12h2v2h-2zM6 12h2v2h-2zM8 12h2v2h-2zM10 12h2v2h-2zM6 14h2v2h-2zM8 14h2v2h-2z",
   left: "M8 0h2v2h-2zM6 2h2v2h-2zM8 2h2v2h-2zM4 4h2v2h-2zM6 4h2v2h-2zM2 6h2v2h-2zM4 6h2v2h-2zM6 6h2v2h-2zM8 6h2v2h-2zM10 6h2v2h-2zM12 6h2v2h-2zM2 8h2v2h-2zM4 8h2v2h-2zM6 8h2v2h-2zM8 8h2v2h-2zM10 8h2v2h-2zM12 8h2v2h-2zM4 10h2v2h-2zM6 10h2v2h-2zM6 12h2v2h-2zM8 12h2v2h-2zM8 14h2v2h-2z",

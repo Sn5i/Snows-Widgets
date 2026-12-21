@@ -3,7 +3,7 @@ export type Page =
   | { kind: "home" }
   | { kind: "widgets" }
   | { kind: "clips" }
-  | { kind: "settings" }
+  | { kind: "settings"; section?: string; nonce?: number }
   | { kind: "about" }
   | { kind: "widget"; id: string; intent?: string; nonce: number };
 

@@ -283,8 +283,7 @@ export default function Clips({ dirs }: { dirs: string[] }) {
           </button>
         </div>
         <p className="snow-hint">
-          {visible.length} of {clips.length} clips · newest 200 MP4 / MKV files · playback uses the Windows
-          video codecs
+          {`${visible.length} of ${clips.length} clips`}
         </p>
       </section>
 
@@ -390,7 +389,7 @@ export default function Clips({ dirs }: { dirs: string[] }) {
                   Rename
                 </button>
                 <button
-                  className="snow-button snow-button-danger"
+                  className="snow-button snow-quiet-danger"
                   disabled={busy}
                   onClick={() => void manage(clip, "delete")}
                 >

@@ -1,11 +1,7 @@
 //! Enumerate individual top-level app windows, without touching the recording backend.
 use serde::Serialize;
-use std::{
-    collections::HashMap,
-    path::Path,
-    sync::{Mutex, OnceLock},
-};
-use tauri::AppHandle;
+use std::{collections::HashMap, path::Path};
+use tauri::{AppHandle, Manager};
 use windows_sys::Win32::{
     Foundation::{CloseHandle, BOOL, HWND, LPARAM},
     Graphics::Dwm::DwmGetWindowAttribute,
@@ -24,12 +20,10 @@ pub struct AppWindow {
     pub path: String,
     pub name: String,
     pub icon_path: Option<String>,
+    /// The app id Windows groups the window under ("" if none).
+    pub aumid: String,
     pub active: bool,
     pub minimized: bool,
-}
-fn icon_cache() -> &'static Mutex<HashMap<String, Option<String>>> {
-    static CACHE: OnceLock<Mutex<HashMap<String, Option<String>>>> = OnceLock::new();
-    CACHE.get_or_init(|| Mutex::new(HashMap::new()))
 }
 unsafe fn title(h: HWND) -> String {
     let mut buf = [0u16; 1024];
@@ -97,44 +91,72 @@ unsafe extern "system" fn collect(h: HWND, l: LPARAM) -> BOOL {
         path: String::new(),
         name: String::new(),
         icon_path: None,
+        aumid: String::new(),
         active: GetForegroundWindow() == h,
         minimized: IsIconic(h) != 0,
     });
     1
 }
+/// The exe behind a Store app's frame window, or None (e.g. while it's minimized).
+unsafe fn store_app_path(hwnd: &str) -> Option<String> {
+    let frame = hwnd.parse::<usize>().ok()? as HWND;
+    let class: Vec<u16> = "Windows.UI.Core.CoreWindow\0".encode_utf16().collect();
+    let core = FindWindowExW(frame, std::ptr::null_mut(), class.as_ptr(), std::ptr::null());
+    if core.is_null() {
+        return None;
+    }
+    let mut pid = 0;
+    GetWindowThreadProcessId(core, &mut pid);
+    let p = path(pid);
+    (!p.is_empty()).then_some(p)
+}
+
 pub fn list(app: &AppHandle) -> Vec<AppWindow> {
     let mut rows: Vec<AppWindow> = Vec::new();
     unsafe {
         EnumWindows(Some(collect), (&mut rows as *mut Vec<AppWindow>) as LPARAM);
     }
+    let data_dir = app.path().app_data_dir().ok();
     let mut paths = HashMap::new();
     for row in &mut rows {
         row.path = paths
             .entry(row.pid)
             .or_insert_with(|| unsafe { path(row.pid) })
             .clone();
+        // Store apps (Settings, Calculator...) run inside ApplicationFrameHost; the real app is
+        // the process behind its CoreWindow child. Use that for the name and icon.
+        if row.path.to_lowercase().ends_with("\\applicationframehost.exe") {
+            if let Some(real) = unsafe { store_app_path(&row.hwnd) } {
+                row.path = real;
+            }
+        }
         row.name = Path::new(&row.path)
             .file_stem()
             .and_then(|x| x.to_str())
             .filter(|x| !x.is_empty())
             .unwrap_or("Application")
             .to_string();
-        if !row.path.is_empty() {
-            let cached = icon_cache().lock().unwrap().get(&row.path).cloned();
-            row.icon_path = match cached {
-                Some(v) => v,
-                None => {
-                    let v = crate::icons::inspect(app, &row.path).icon_path;
-                    let mut c = icon_cache().lock().unwrap();
-                    if c.len() >= 256 {
-                        c.clear();
-                    }
-                    c.insert(row.path.clone(), v.clone());
-                    v
-                }
-            };
+        // The icon the taskbar would show: a Store app's logo, the window's own icon for apps
+        // run by a host program (Java...), else the program's icon.
+        let h = row.hwnd.parse::<usize>().unwrap_or(0) as isize;
+        row.aumid = crate::glass_apps::window_aumid(h);
+        if row.aumid.is_empty() {
+            row.aumid = crate::glass_apps::process_aumid(row.pid);
+        }
+        let src = if row.aumid.contains('!') {
+            Some(crate::glass_apps::IconSrc::Shell(format!("shell:AppsFolder\\{}", row.aumid)))
+        } else if crate::glass_apps::is_host(&row.path) {
+            Some(crate::glass_apps::IconSrc::Window(h, row.path.clone()))
+        } else if !row.path.is_empty() {
+            Some(crate::glass_apps::IconSrc::Shell(row.path.clone()))
+        } else {
+            None
+        };
+        if let (Some(src), Some(dir)) = (src, data_dir.as_ref()) {
+            row.icon_path = crate::glass_apps::icon_for(dir, src);
         }
     }
+    crate::glass_apps::set_known(rows.iter().map(|r| r.hwnd.parse::<usize>().unwrap_or(0) as isize));
     rows.sort_by(|a, b| {
         a.name
             .to_lowercase()

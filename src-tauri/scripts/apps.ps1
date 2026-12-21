@@ -86,7 +86,26 @@ public static class IconX {
 
     using (Icon ic = Icon.FromHandle(h))
     using (Bitmap bmp = ic.ToBitmap()) {
-      bmp.Save(outPath, ImageFormat.Png);
+      // Programs without a big icon come back as a small one in the corner of an empty 256 px
+      // image, which shows as a dot. Crop to the visible part in that case.
+      int x0 = bmp.Width, y0 = bmp.Height, x1 = -1, y1 = -1;
+      for (int y = 0; y < bmp.Height; y++)
+        for (int x = 0; x < bmp.Width; x++)
+          if (bmp.GetPixel(x, y).A > 0) {
+            if (x < x0) x0 = x; if (y < y0) y0 = y;
+            if (x > x1) x1 = x; if (y > y1) y1 = y;
+          }
+      int w = x1 - x0 + 1, hh = y1 - y0 + 1;
+      if (x1 >= 0 && Math.Max(w, hh) * 2 < bmp.Width) {
+        int side = Math.Max(w, hh);
+        using (Bitmap crop = new Bitmap(side, side))
+        using (Graphics g = Graphics.FromImage(crop)) {
+          g.DrawImage(bmp, new Rectangle((side - w) / 2, (side - hh) / 2, w, hh), new Rectangle(x0, y0, w, hh), GraphicsUnit.Pixel);
+          crop.Save(outPath, ImageFormat.Png);
+        }
+      } else {
+        bmp.Save(outPath, ImageFormat.Png);
+      }
     }
     DestroyIcon(h);
   }

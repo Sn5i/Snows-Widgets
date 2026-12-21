@@ -58,6 +58,12 @@ pub struct Settings {
     pub appbar_height: u32,
     pub appbar_theme: String,
     pub appbar_alignment: String,
+    /// Glass bar: "one" (everything in one centred bar, default) or "split" (three pills).
+    pub glass_layout: String,
+    /// Glass bar tint: "clear", "normal" (default) or "dark" (the dock and its popups).
+    pub glass_darkness: String,
+    /// Glass bar app icons: "small", "medium" (default) or "large".
+    pub glass_icon_size: String,
     pub twitch_side: String,
     pub start_companion: bool,
     pub companion_slots: std::collections::BTreeMap<String, String>,
@@ -74,8 +80,12 @@ pub struct Settings {
     pub shortcuts: std::collections::BTreeMap<String, String>,
     /// v0.8: OBS link (OBS's built-in WebSocket server).
     pub obs: ObsSettings,
-    /// v0.8: Streamer.bot link, both ways.
-    pub streamerbot: StreamerbotSettings,
+    /// v1.0: Remote control: local HTTP listener for Stream Deck buttons and scripts.
+    pub remote: RemoteSettings,
+    /// Up to v1.0 the listener lived in the Streamer.bot settings. Read once on load
+    /// (`migrate`), never written back.
+    #[serde(rename = "streamerbot", skip_serializing)]
+    pub legacy_streamerbot: Option<serde_json::Value>,
     /// v0.8: Home page zoom in percent (Ctrl + / Ctrl - / Ctrl 0), 80..=150.
     pub app_zoom: u32,
     /// v0.8: Companion panels moved by the user: widget id -> [x, y] of the panel's top-left
@@ -111,27 +121,44 @@ impl Default for ObsSettings {
     }
 }
 
+/// Remote control: listen on 127.0.0.1:`port` for actions that carry `key`.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase", default)]
-pub struct StreamerbotSettings {
-    /// Streamer.bot -> Snow: listen on 127.0.0.1:listen_port for actions with `key`.
-    pub listen: bool,
-    pub listen_port: u16,
-    pub key: String,
-    /// Snow -> Streamer.bot: connect to its WebSocket server.
-    pub connect: bool,
+pub struct RemoteSettings {
+    pub enabled: bool,
     pub port: u16,
-    pub password: String,
+    pub key: String,
 }
-impl Default for StreamerbotSettings {
+impl Default for RemoteSettings {
     fn default() -> Self {
         Self {
-            listen: false,
-            listen_port: 8787,
+            enabled: false,
+            port: 8787,
             key: String::new(),
-            connect: false,
-            port: 8080,
-            password: String::new(),
+        }
+    }
+}
+
+impl RemoteSettings {
+    /// The listener part of the old Streamer.bot settings
+    /// (`{"listen", "listenPort", "key", "connect", "port", "password"}`). The old `port` was
+    /// Streamer.bot's own WebSocket port, so it is ignored.
+    fn from_streamerbot(old: &serde_json::Value) -> Self {
+        let d = Self::default();
+        let port = ["listenPort", "listen_port"]
+            .iter()
+            .find_map(|k| old.get(*k).and_then(|v| v.as_u64()))
+            .and_then(|p| u16::try_from(p).ok())
+            .filter(|p| *p != 0)
+            .unwrap_or(d.port);
+        Self {
+            enabled: old.get("listen").and_then(|v| v.as_bool()).unwrap_or(false),
+            port,
+            key: old
+                .get("key")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string(),
         }
     }
 }
@@ -168,6 +195,9 @@ impl Default for Settings {
             appbar_height: 32,
             appbar_theme: "snow".into(),
             appbar_alignment: "center".into(),
+            glass_layout: "one".into(),
+            glass_darkness: "normal".into(),
+            glass_icon_size: "medium".into(),
             twitch_side: "right".into(),
             start_companion: true,
             companion_slots: [
@@ -188,7 +218,8 @@ impl Default for Settings {
             last_seen_version: String::new(),
             shortcuts: Default::default(),
             obs: ObsSettings::default(),
-            streamerbot: StreamerbotSettings::default(),
+            remote: RemoteSettings::default(),
+            legacy_streamerbot: None,
             app_zoom: 100,
             companion_positions: Default::default(),
             companion_widgets: None,
@@ -204,14 +235,24 @@ impl Default for Settings {
 pub enum BarMode {
     Taskbar,
     Snowbar,
+    /// v1.0 test: a frosted-glass bar that takes the Windows taskbar's place.
+    Glass,
     Floating,
     Hidden,
+}
+
+impl BarMode {
+    /// The Snow bar and the Glass bar both draw the widgets in the shared "appbar" window.
+    pub fn uses_appbar(self) -> bool {
+        matches!(self, BarMode::Snowbar | BarMode::Glass)
+    }
 }
 
 impl Settings {
     pub fn bar(&self) -> BarMode {
         match self.bar_mode.as_str() {
             "snowbar" => BarMode::Snowbar,
+            "glass" => BarMode::Glass,
             "floating" => BarMode::Floating,
             "hidden" => BarMode::Hidden,
             _ => BarMode::Taskbar,
@@ -225,11 +266,12 @@ pub(crate) fn normalise_bar_mode(s: &mut Settings) {
     s.bar_mode = match mode {
         BarMode::Taskbar => "taskbar",
         BarMode::Snowbar => "snowbar",
+        BarMode::Glass => "glass",
         BarMode::Floating => "floating",
         BarMode::Hidden => "hidden",
     }
     .into();
-    s.dock = matches!(mode, BarMode::Taskbar | BarMode::Snowbar);
+    s.dock = matches!(mode, BarMode::Taskbar | BarMode::Snowbar | BarMode::Glass);
     s.undocked_mode = if mode == BarMode::Hidden {
         "hidden"
     } else {
@@ -372,6 +414,29 @@ pub fn save_soon(app: &AppHandle) {
 
 /// Small upgrades applied to configs saved by older versions.
 fn migrate(state: &mut AppState) {
+    // v1.0: Streamer.bot was removed. Its listener lives on as Remote control (port and key carry
+    // over); its widgets and "sb.action" shortcuts go.
+    if let Some(old) = state.settings.legacy_streamerbot.take() {
+        if state.settings.remote == RemoteSettings::default() {
+            state.settings.remote = RemoteSettings::from_streamerbot(&old);
+        }
+    }
+    let gone: Vec<String> = state
+        .widgets
+        .iter()
+        .filter(|w| w.kind == "streamerbot")
+        .map(|w| w.id.clone())
+        .collect();
+    state.widgets.retain(|w| w.kind != "streamerbot");
+    let s = &mut state.settings;
+    if let Some(list) = s.companion_widgets.as_mut() {
+        list.retain(|id| !gone.contains(id));
+    }
+    s.companion_positions.retain(|id, _| !gone.contains(id));
+    s.companion_shapes
+        .retain(|key, _| key != "streamerbot" && !gone.contains(key));
+    s.companion_slots.remove("streamerbot");
+    s.shortcuts.retain(|id, _| !id.starts_with("sb.action"));
     for widget in &mut state.widgets {
         // v0.7: "RAM Tune Up" became the RAM Optimizer. Keep custom names untouched.
         if widget.kind == "ram" && widget.name == "RAM Tune Up" {
@@ -644,6 +709,55 @@ mod bar_mode_tests {
         ));
         let zones: Vec<_> = s.widgets.iter().map(|w| w.dock_zone.as_deref()).collect();
         assert_eq!(zones, [Some("left"), Some("right"), Some("left")]);
+    }
+
+    #[test]
+    fn streamerbot_listener_becomes_remote_control() {
+        // Old config: listener on 9001, plus the Snow -> Streamer.bot WebSocket port 8080.
+        let s = load(
+            r#"{"settings":{"streamerbot":{"listen":true,"listenPort":9001,"key":"abc",
+                "connect":true,"port":8080,"password":"pw"},
+                "shortcuts":{"sb.action:123":"Ctrl+1","ram.optimize":"Ctrl+2"},
+                "companionWidgets":["sb-1","ram-1"],
+                "companionPositions":{"sb-1":[1,2]},
+                "companionShapes":{"streamerbot":"above"}},
+              "widgets":[{"id":"sb-1","type":"streamerbot","name":"SB","w":1,"h":1},
+                         {"id":"ram-1","type":"ram","name":"RAM","w":1,"h":1}]}"#,
+        );
+        let r = &s.settings.remote;
+        assert!(r.enabled);
+        assert_eq!(r.port, 9001);
+        assert_eq!(r.key, "abc");
+        assert!(s.settings.legacy_streamerbot.is_none());
+        assert_eq!(s.widgets.len(), 1);
+        assert_eq!(s.settings.companion_widgets, Some(vec!["ram-1".to_string()]));
+        assert!(s.settings.companion_positions.is_empty());
+        assert!(s.settings.companion_shapes.is_empty());
+        assert_eq!(s.settings.shortcuts.len(), 1);
+        // Never written back under the old name.
+        let out = serde_json::to_value(&s.settings).unwrap();
+        assert!(out.get("streamerbot").is_none());
+        assert_eq!(out["remote"]["port"], 9001);
+
+        // Old config without a listener port: the WebSocket port must not be used.
+        let s = load(r#"{"settings":{"streamerbot":{"listen":false,"port":8080,"key":"k"}}}"#);
+        assert_eq!(s.settings.remote, RemoteSettings { enabled: false, port: 8787, key: "k".into() });
+    }
+
+    #[test]
+    fn remote_settings_round_trip() {
+        let mut s = AppState::default();
+        s.settings.remote = RemoteSettings { enabled: true, port: 9100, key: "xyz".into() };
+        let text = serde_json::to_string(&s).unwrap();
+        let back = load(&text);
+        assert_eq!(back.settings.remote, s.settings.remote);
+        // Both names present (hand-edited file): still loads, the new one wins.
+        let both = load(
+            r#"{"settings":{"remote":{"enabled":true,"port":9200,"key":"new"},
+                "streamerbot":{"listen":true,"listenPort":9001,"key":"old"}}}"#,
+        );
+        assert_eq!(both.settings.remote.key, "new");
+        assert_eq!(both.settings.remote.port, 9200);
     }
 
     #[test]

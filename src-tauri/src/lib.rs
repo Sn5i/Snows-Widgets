@@ -11,6 +11,14 @@ mod commands;
 mod companion;
 #[cfg(windows)]
 mod floating;
+#[cfg(windows)]
+mod glass;
+#[cfg(windows)]
+mod glass_preview;
+#[cfg(windows)]
+mod glass_net;
+#[cfg(windows)]
+mod glass_apps;
 mod hotkeys;
 mod http;
 mod icons;
@@ -25,8 +33,8 @@ mod popup;
 mod running_windows;
 mod shell;
 mod sounds;
+mod remote;
 mod state;
-mod streamerbot;
 mod taskbar_fit;
 #[cfg(windows)]
 mod taskbar_host;
@@ -71,7 +79,46 @@ use crate::hotkeys::register_hotkeys;
 use crate::layout::{apply_settings, request_dock, sync_floating, sync_layout};
 use crate::popup::{create_popup, hide_popup};
 
+/// Start another copy of this exe with `args`, with no window, not tied to this process.
+pub fn spawn_detached(args: &[&str]) -> bool {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        const DETACHED_PROCESS: u32 = 0x0000_0008;
+        const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
+        let Ok(exe) = std::env::current_exe() else { return false };
+        std::process::Command::new(exe)
+            .args(args)
+            .creation_flags(CREATE_NO_WINDOW | DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP)
+            .spawn()
+            .is_ok()
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = args;
+        false
+    }
+}
+
+/// `snows-widgets --taskbar-guard <pid>`: see appbar::taskbar_guard.
+pub fn taskbar_guard(pid: u32) {
+    #[cfg(windows)]
+    appbar::taskbar_guard(pid);
+    #[cfg(not(windows))]
+    let _ = pid;
+}
+
 pub fn run() {
+    // Glass bar safety net: if the app ever crashes, give the user their Windows taskbar back.
+    #[cfg(windows)]
+    {
+        let previous = std::panic::take_hook();
+        std::panic::set_hook(Box::new(move |info| {
+            appbar::restore_taskbar();
+            previous(info);
+        }));
+    }
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             show_hub(app);
@@ -192,6 +239,29 @@ pub fn run() {
             crate::commands::settings::import_image,
             crate::commands::launch::running_windows_list,
             crate::commands::launch::running_window_action,
+            crate::commands::system::open_start_menu,
+            #[cfg(windows)]
+            crate::commands::system::glass_backdrop,
+            #[cfg(windows)]
+            crate::commands::system::glass_taskbar_pins,
+            #[cfg(windows)]
+            crate::commands::system::glass_autohide,
+            #[cfg(windows)]
+            crate::commands::system::glass_region,
+            #[cfg(windows)]
+            crate::commands::system::glass_overflow,
+            #[cfg(windows)]
+            crate::commands::system::glass_quick,
+            #[cfg(windows)]
+            crate::commands::system::glass_jump_list,
+            #[cfg(windows)]
+            crate::commands::system::glass_close_jump,
+            #[cfg(windows)]
+            crate::commands::system::glass_network,
+            #[cfg(windows)]
+            crate::commands::system::glass_preview,
+            crate::commands::system::end_task,
+            crate::commands::system::shell_key,
             crate::commands::system::http_get,
             crate::commands::system::twitch_account,
             crate::commands::system::twitch_sign_in,
@@ -218,9 +288,8 @@ pub fn run() {
             crate::commands::settings::obs_status,
             crate::commands::settings::obs_test,
             crate::commands::settings::obs_set_volume,
-            crate::commands::settings::sb_status,
-            crate::commands::settings::sb_test,
-            crate::commands::settings::sb_new_key,
+            crate::commands::settings::remote_status,
+            crate::commands::settings::remote_new_key,
             #[cfg(windows)]
             crate::commands::settings::companion_preview,
             crate::commands::settings::chat_open,
@@ -379,7 +448,9 @@ pub fn run() {
             )
             .title("Snow AppBar")
             .decorations(false)
-            .transparent(false)
+            // Transparent so the Glass bar can show frosted glass; the Snow bar paints its own
+            // solid background, so it looks the same as before.
+            .transparent(true)
             .shadow(false)
             .resizable(false)
             .skip_taskbar(true)
@@ -430,7 +501,7 @@ pub fn run() {
             register_hotkeys(&handle);
             metrics::start(handle.clone());
             obs::start(&handle);
-            streamerbot::start(&handle);
+            remote::start(&handle);
             #[cfg(windows)]
             memory::start_auto(handle.clone());
             webview_memory::start(handle.clone());

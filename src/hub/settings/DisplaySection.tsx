@@ -9,12 +9,47 @@ const BAR_MODES: { value: Settings["barMode"]; title: string; hint: string }[] =
   {
     value: "taskbar",
     title: "In the Windows taskbar",
-    hint: "Widgets sit in the taskbar's free space. New in 0.9.",
+    hint: "Widgets sit in the free space of the Windows taskbar.",
   },
-  { value: "snowbar", title: "Snow bar", hint: "The 0.8 bar, in its own strip above the taskbar." },
+  { value: "snowbar", title: "Snow bar", hint: "Widgets in their own strip above the taskbar." },
+  {
+    value: "glass",
+    title: "Glass bar",
+    hint: "A glass bar replaces the taskbar: Start, your apps, widgets and the clock.",
+  },
   { value: "floating", title: "Floating bar", hint: "A bar on top of everything, on any screen edge." },
   { value: "hidden", title: "Hidden", hint: "No bar. Open widgets from the tray or Home." },
 ];
+
+/** Glass bar: auto-hide, which is Windows' own "Automatically hide the taskbar" setting. */
+function GlassAutohide() {
+  const [on, setOn] = useState<boolean | null>(null);
+  useEffect(() => {
+    void api
+      .glassAutohide()
+      .then(setOn)
+      .catch(() => {});
+  }, []);
+  if (on === null) return null;
+  return (
+    <Row
+      title="Auto-hide"
+      hint="The bar slides away and comes back when the mouse touches the bottom of the screen. This turns on Windows' own taskbar auto-hide, so maximized windows use the whole screen."
+    >
+      <Toggle
+        label="Auto-hide"
+        checked={on}
+        onChange={(v) => {
+          setOn(v);
+          void api
+            .glassAutohide(v)
+            .then(setOn)
+            .catch(() => {});
+        }}
+      />
+    </Row>
+  );
+}
 
 /** Taskbar mode: pick which side of the taskbar each widget sits on. */
 function WidgetSides() {
@@ -81,24 +116,25 @@ function useFloatingMonitors() {
   return monitors;
 }
 
-export default function DisplaySection({ settings }: { settings: Settings }) {
-  const monitors = useFloatingMonitors();
+/** Settings › Bar style (main page): where the widgets live. The details are in More settings. */
+export function BarStyleSection({ settings, onMore }: { settings: Settings; onMore: () => void }) {
   const [switching, setSwitching] = useState(false);
   const set = (patch: Partial<Settings>) => api.setSettings({ ...settings, ...patch });
-  const floating = settings.barMode === "floating";
-  const verticalFloating =
-    floating && (settings.floatingEdge === "left" || settings.floatingEdge === "right");
-  const barShown = settings.barMode === "snowbar" || floating;
-  const spacingMax = verticalFloating ? 12 : 40;
-  const paddingMax = verticalFloating ? 16 : 400;
-
   return (
-    <PageCard id="settings-display" title="Bar">
-      <div role="radiogroup" aria-label="Where widgets show" className="flex flex-col gap-2 py-2">
+    <PageCard
+      id="settings-bar-style"
+      title="Bar style"
+      action={
+        <button type="button" className="snow-button" onClick={onMore}>
+          Bar options
+        </button>
+      }
+    >
+      <div role="radiogroup" aria-label="Where widgets show" className="grid gap-2 py-2 sm:grid-cols-2">
         {BAR_MODES.map((m) => (
           <label
             key={m.value}
-            className={`snow-card flex cursor-pointer items-start gap-3 p-3 ${switching ? "opacity-60" : ""}`}
+            className={`snow-choice flex cursor-pointer items-start gap-3 ${switching ? "opacity-60" : ""}`}
           >
             <input
               type="radio"
@@ -124,6 +160,24 @@ export default function DisplaySection({ settings }: { settings: Settings }) {
           </label>
         ))}
       </div>
+    </PageCard>
+  );
+}
+
+/** More settings › Bar: everything about the chosen bar style. */
+export default function DisplaySection({ settings }: { settings: Settings }) {
+  const monitors = useFloatingMonitors();
+  const set = (patch: Partial<Settings>) => api.setSettings({ ...settings, ...patch });
+  const floating = settings.barMode === "floating";
+  const verticalFloating =
+    floating && (settings.floatingEdge === "left" || settings.floatingEdge === "right");
+  const barShown = settings.barMode === "snowbar" || floating;
+  const spacingMax = verticalFloating ? 12 : 40;
+  const paddingMax = verticalFloating ? 16 : 400;
+  const style = BAR_MODES.find((m) => m.value === settings.barMode)?.title ?? "";
+
+  return (
+    <PageCard id="settings-display" title="Bar" hint={`Options for your bar style: ${style}.`}>
       {settings.barMode === "taskbar" && <WidgetSides />}
       {floating && (
         <>
@@ -214,6 +268,46 @@ export default function DisplaySection({ settings }: { settings: Settings }) {
         <p className="py-3 text-xs opacity-70">
           Desktop widgets are hidden. The tray, clipping hotkey and Twitch notifications remain independent.
         </p>
+      )}
+      {settings.barMode === "glass" && (
+        <>
+          <Row title="Glass bar layout" hint="Everything together in one bar, or widgets in their own pills on the sides.">
+            <select
+              aria-label="Glass bar layout"
+              value={settings.glassLayout ?? "one"}
+              onChange={(e) => set({ glassLayout: e.target.value as "one" | "split" })}
+              className="snow-select"
+            >
+              <option value="one">One bar in the middle (default)</option>
+              <option value="split">Split: widgets left and right</option>
+            </select>
+          </Row>
+          <Row title="Glass darkness" hint="How dark the glass is, for the bar and its popups.">
+            <select
+              aria-label="Glass darkness"
+              value={settings.glassDarkness ?? "normal"}
+              onChange={(e) => set({ glassDarkness: e.target.value as "clear" | "normal" | "dark" })}
+              className="snow-select"
+            >
+              <option value="clear">Clear</option>
+              <option value="normal">Normal (default)</option>
+              <option value="dark">Dark</option>
+            </select>
+          </Row>
+          <Row title="Icon size" hint="The size of the app icons on the bar.">
+            <select
+              aria-label="Icon size"
+              value={settings.glassIconSize ?? "medium"}
+              onChange={(e) => set({ glassIconSize: e.target.value as "small" | "medium" | "large" })}
+              className="snow-select"
+            >
+              <option value="small">Small</option>
+              <option value="medium">Medium (default)</option>
+              <option value="large">Large</option>
+            </select>
+          </Row>
+          <GlassAutohide />
+        </>
       )}
       {settings.barMode === "snowbar" && (
         <>
