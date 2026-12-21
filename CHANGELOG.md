@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.0.0
+
+### New
+- **Glass bar**: a frosted glass bar that takes the Windows taskbar's place, with Start, your pinned and open apps, widgets, hidden icons, sound, network and the clock. Pins and open apps stay in sync with Windows, right-click shows each app's real jump list, and hovering an app shows live previews. Auto-hide, glass darkness and icon size are in Settings › More settings › Bar.
+- **OBS popup**: pause and resume a recording, turn the replay buffer on or off, and choose which scenes and audio sources show (OBS widget › settings). "Start / stop replay buffer" can also get a shortcut.
+- **Remote control** (Settings › More settings › Connections): Stream Deck buttons and scripts on this PC can trigger Snow's Widgets actions.
+
+### Changed
+- **A simpler app.** Settings shows the basics first (Look, Bar style, Startup), and everything else is one click away under **More settings**. Widget pages put the live widget and its main options on top, with the rest under **More options**. Clipping Studio keeps format, encoder and codec under **Advanced**.
+- Home is calmer: the "Configured widgets" and "Capture backend" boxes are gone, and "+ Add New Widget" shows only on Home and Widgets.
+- On the Widgets page, Delete moved into each widget's **⋯** menu. In My Clips, Delete stays quiet until you point at it.
+- If Snow's Widgets closes unexpectedly, the Windows taskbar comes back by itself, and a crashed window reloads on its own.
+- More of the app is in Arabic, including the bar styles and the taskbar tooltips.
+
+### Removed
+- **Streamer.bot** support. Its local listener lives on as Remote control; your on/off setting, port and key carry over.
+
 ## 0.9.0
 
 ### New

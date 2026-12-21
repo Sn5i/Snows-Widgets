@@ -121,27 +121,27 @@ Name,الاسم,Clips library · hub/Clips.tsx:274
 Largest,الأكبر حجمًا,Clips library · hub/Clips.tsx:275
 ★ Favorites,★ الجامدة,Clips library · hub/Clips.tsx:282
 ☆ All clips,☆ كل المقاطع,Clips library · hub/Clips.tsx:282
-clips · newest 200 MP4 / MKV files · playback uses the Windows video codecs,مقاطع · أحدث 200 ملف MP4 / MKV · التشغيل يستخدم ترميزات فيديو Windows,Clips library · hub/Clips.tsx:286
-Open externally ↗,فتح خارجيًا ↗,Clips library · hub/Clips.tsx:303
-Close player,إغلاق المشغل,Clips library · hub/Clips.tsx:306
-"To pick between separate audio tracks, open the clip in an external player.",لاختيار مسار صوتي معيّن، افتح المقطع في مشغل خارجي.,Clips library · hub/Clips.tsx:315
-Loading clips…,جارٍ تحميل المقاطع…,Clips library · hub/Clips.tsx:321
-No matching clips.,لا توجد مقاطع مطابقة.,Clips library · hub/Clips.tsx:324
-No clips in this folder yet.,لا توجد مقاطع في هذا المجلد بعد.,Clips library · hub/Clips.tsx:324
-Play {0},تشغيل {0},Clips library · hub/Clips.tsx:330
-Updating library…,جارٍ تحديث المكتبة…,Clips library · hub/Clips.tsx:332
-Playing above,يُعرض في الأعلى,Clips library · hub/Clips.tsx:334
-New name for {0},اسم جديد لـ {0},Clips library · hub/Clips.tsx:350
-Save,حفظ,Clips library · hub/Clips.tsx:357
-Cancel,إلغاء,Clips library · hub/Clips.tsx:360
-Remove favorite,إزالة من المفضلة,Clips library · hub/Clips.tsx:370
-Add favorite,إضافة إلى المفضلة,Clips library · hub/Clips.tsx:370
-Play,تشغيل,Clips library · hub/Clips.tsx:384
-External ↗,خارجي ↗,Clips library · hub/Clips.tsx:387
-Rename,إعادة تسمية,Clips library · hub/Clips.tsx:390
-Delete,حذف,Clips library · hub/Clips.tsx:397
-Previous,السابق,Clips library · hub/Clips.tsx:408
-Next,التالي,Clips library · hub/Clips.tsx:418
+{0} of {1} clips,{0} من {1} مقطع,Clips library · hub/Clips.tsx:286
+Open externally ↗,فتح خارجيًا ↗,Clips library · hub/Clips.tsx:302
+Close player,إغلاق المشغل,Clips library · hub/Clips.tsx:305
+"To pick between separate audio tracks, open the clip in an external player.",لاختيار مسار صوتي معيّن، افتح المقطع في مشغل خارجي.,Clips library · hub/Clips.tsx:314
+Loading clips…,جارٍ تحميل المقاطع…,Clips library · hub/Clips.tsx:320
+No matching clips.,لا توجد مقاطع مطابقة.,Clips library · hub/Clips.tsx:323
+No clips in this folder yet.,لا توجد مقاطع في هذا المجلد بعد.,Clips library · hub/Clips.tsx:323
+Play {0},تشغيل {0},Clips library · hub/Clips.tsx:329
+Updating library…,جارٍ تحديث المكتبة…,Clips library · hub/Clips.tsx:331
+Playing above,يُعرض في الأعلى,Clips library · hub/Clips.tsx:333
+New name for {0},اسم جديد لـ {0},Clips library · hub/Clips.tsx:349
+Save,حفظ,Clips library · hub/Clips.tsx:356
+Cancel,إلغاء,Clips library · hub/Clips.tsx:359
+Remove favorite,إزالة من المفضلة,Clips library · hub/Clips.tsx:369
+Add favorite,إضافة إلى المفضلة,Clips library · hub/Clips.tsx:369
+Play,تشغيل,Clips library · hub/Clips.tsx:383
+External ↗,خارجي ↗,Clips library · hub/Clips.tsx:386
+Rename,إعادة تسمية,Clips library · hub/Clips.tsx:389
+Delete,حذف,Clips library · hub/Clips.tsx:396
+Previous,السابق,Clips library · hub/Clips.tsx:407
+Next,التالي,Clips library · hub/Clips.tsx:417
 {0}: open dashboard,{0}: فتح لوحة التحكم,Home page · hub/HomePage.tsx:25
 Off,متوقف,Home page · hub/HomePage.tsx:30
 Your desktop. Your game. Your space.,سطح مكتبك. لعبتك. مساحتك.,Home page · hub/HomePage.tsx:61
@@ -149,9 +149,6 @@ Native clipping · Desktop widgets,التقاط مقاطع أصلي · أدوا�
 Easy access,وصول سريع,Home page · hub/HomePage.tsx:68
 Add a widget to see it here.,أضف أداة لتظهر هنا.,Home page · hub/HomePage.tsx:72
 + Add New Widget,+ إضافة أداة جديدة,Home page · hub/HomePage.tsx:74
-Configured widgets,الأدوات المُعدّة,Home page · hub/HomePage.tsx:87
-Capture backend,محرك الالتقاط,Home page · hub/HomePage.tsx:91
-Native libobs,libobs أصلي,Home page · hub/HomePage.tsx:92
 Welcome back,أهلًا بعودتك,Home page · hub/Hub.tsx:29
 Widgets,الأدوات,Home page · hub/Hub.tsx:30
 My clips,مقاطعي,Home page · hub/Hub.tsx:31
@@ -169,32 +166,36 @@ Closing this window keeps your widgets running in the system tray.,إغلاق ه
 Widget,أداة,Home page · hub/Hub.tsx:123
 SNOW’S WIDGETS,أدوات Snow,Home page · hub/Hub.tsx:136
 Maximize or restore,تكبير أو استعادة,Home page · hub/Hub.tsx:142
-is available.,متوفر.,Home page · hub/Hub.tsx:215
-Later,لاحقًا,Home page · hub/Hub.tsx:224
-See update,عرض التحديث,Home page · hub/Hub.tsx:227
-"Widgets now live inside your Windows taskbar, in its free space.",,Home page · hub/releaseNotes.ts:6
-Want the old bar? Settings → Bar → Snow bar.,,Home page · hub/releaseNotes.ts:7
-"One new Snow look, dark or light with Windows.",,Home page · hub/releaseNotes.ts:8
-"New buttons, switches and a snowflake loader.",,Home page · hub/releaseNotes.ts:9
-Hover a widget to peek at its numbers.,,Home page · hub/releaseNotes.ts:10
-Live widgets pause while you game in fullscreen.,,Home page · hub/releaseNotes.ts:11
-A dashboard for every widget: open it from the sidebar or the new Easy access cards on the Home page.,لوحة تحكم لكل أداة: افتحها من الشريط الجانبي أو من بطاقات الوصول السريع الجديدة في الصفحة الرئيسية.,Home page · hub/releaseNotes.ts:17
-"Settings has a cleaner look, and your Twitch account lives there now.",الإعدادات صار شكلها أنظف، وحساب Twitch صار فيها الآن.,Home page · hub/releaseNotes.ts:18
-"Floating Bar: choose its length, plus smoother rounded edges.",الشريط العائم: اختر طوله، مع حواف دائرية أنعم.,Home page · hub/releaseNotes.ts:19
-"Get notified when an update is ready, with a Later button.",تنبيه عند جاهزية التحديث، مع زر لاحقًا.,Home page · hub/releaseNotes.ts:20
-Report a bug in one click from About or the tray menu.,أبلغ عن مشكلة بضغطة واحدة من صفحة حول أو من قائمة شريط النظام.,Home page · hub/releaseNotes.ts:21
-"Clipping, now on the Snow Engine: 720p to Native, 15 to 120 FPS, quality, encoder, H.264 / HEVC / AV1, MP4 or MKV, and a one-click Performance mode.",التقاط المقاطع صار على Snow Engine: من 720p إلى الدقة الأصلية، من 15 إلى 120 إطار/ث، الجودة، المُرمِّز، H.264 / HEVC / AV1، MP4 أو MKV، ووضع أداء بضغطة واحدة.,Home page · hub/releaseNotes.ts:22
-"Mute any audio source in your clips right away, from the popup, the Home page or its own shortcut. Wave Link users can add Stream Mix in one click.",اكتم أي مصدر صوت في مقاطعك فورًا، من النافذة المنبثقة أو الصفحة الرئيسية أو باختصاره الخاص. مستخدمو Wave Link يقدرون يضيفون Stream Mix بضغطة واحدة.,Home page · hub/releaseNotes.ts:23
-"Clips are named after your game, and you can trim a clip in the Clips library before sharing it.",المقاطع تُسمّى باسم لعبتك، وتقدر تقص المقطع من مكتبة المقاطع قبل مشاركته.,Home page · hub/releaseNotes.ts:24
-"Snow's Chat: a light Twitch chat window for any streamer, with BetterTTV, 7TV and FFZ emotes and themes.",محادثة Snow: نافذة محادثة Twitch خفيفة لأي ستريمر، مع إيموتات BetterTTV و7TV وFFZ وسمات متعددة.,Home page · hub/releaseNotes.ts:25
-"OBS and Streamer.bot links (Settings › Connections), plus a Shortcuts page for every Snow's Widgets action (great with Stream Deck).",ربط OBS وStreamer.bot (الإعدادات › الاتصالات)، وصفحة اختصارات لكل أوامر Snow's Widgets (ممتازة مع Stream Deck).,Home page · hub/releaseNotes.ts:26
-"Drag Start Companion panels anywhere, smoother widget dragging on the bar, and Ctrl + / Ctrl − to resize the app.",اسحب لوحات مرافق قائمة ابدأ لأي مكان، وسحب أنعم للأدوات على الشريط، وCtrl + / Ctrl − لتغيير حجم التطبيق.,Home page · hub/releaseNotes.ts:27
-"Snow's Chat is now a full Twitch chat: badges, mod tools, replies, mentions, sub and raid cards, recent messages, viewers and an emote picker.",محادثة Snow صارت محادثة Twitch كاملة: الشارات وأدوات الإشراف والردود والإشارات وبطاقات الاشتراكات والغارات والرسائل السابقة والمشاهدون واختيار الإيموتات.,Home page · hub/releaseNotes.ts:28
-"OBS audio mixer in the OBS popup and Start Companion, and widgets of the same type share one tabbed Companion panel.",خلاط صوت OBS في نافذة OBS ومرافق قائمة ابدأ، والأدوات من النوع نفسه تتشارك لوحة واحدة بتبويبات.,Home page · hub/releaseNotes.ts:29
-Snow's Widgets in Arabic: Settings › Appearance › Language.,Snow's Widgets بالعربية: الإعدادات › المظهر › اللغة.,Home page · hub/releaseNotes.ts:30
-Clip saved: a small card above the bar (or a Windows notification) with the clip's name; click it to open My Clips. Settings › Appearance.,حفظ المقطع: بطاقة صغيرة فوق الشريط (أو إشعار ويندوز) باسم المقطع، اضغط عليها لفتح مقاطعي. الإعدادات › المظهر.,Home page · hub/releaseNotes.ts:31
-"Lighter in the background: less CPU and memory while you play, with nothing removed.",أخف في الخلفية: استهلاك أقل للمعالج والذاكرة أثناء اللعب، دون حذف أي ميزة.,Home page · hub/releaseNotes.ts:32
-"GPU and CPU temperatures turn green, yellow or red, with a tip that explains what is normal.",تتلوّن حرارة كرت الشاشة والمعالج بالأخضر أو الأصفر أو الأحمر، مع تلميح يوضح المعدل الطبيعي.,Home page · hub/releaseNotes.ts:33
+is available.,متوفر.,Home page · hub/Hub.tsx:218
+Later,لاحقًا,Home page · hub/Hub.tsx:227
+See update,عرض التحديث,Home page · hub/Hub.tsx:230
+"A simpler app: the basics come first, and everything else is under More settings.",تطبيق أبسط: الأساسيات أولاً، وكل شيء آخر في الإعدادات الإضافية.,Home page · hub/releaseNotes.ts:6
+Glass bar: a frosted glass bar that replaces the Windows taskbar.,الشريط الزجاجي: شريط زجاجي يحل محل شريط مهام Windows.,Home page · hub/releaseNotes.ts:7
+"OBS popup: pause and resume, replay buffer on or off, and choose which scenes and audio sources show.",نافذة OBS: إيقاف مؤقت واستئناف، وتشغيل أو إيقاف مخزن الإعادة، واختيار المشاهد ومصادر الصوت الظاهرة.,Home page · hub/releaseNotes.ts:8
+Streamer.bot is gone. Stream Deck buttons and scripts now use Remote control in More settings › Connections.,أُزيل Streamer.bot. أزرار Stream Deck والسكربتات تستخدم الآن التحكم عن بُعد في الإعدادات الإضافية › الاتصالات.,Home page · hub/releaseNotes.ts:9
+"Widgets now live inside your Windows taskbar, in its free space.",,Home page · hub/releaseNotes.ts:15
+Want the old bar? Settings → Bar → Snow bar.,,Home page · hub/releaseNotes.ts:16
+"One new Snow look, dark or light with Windows.",,Home page · hub/releaseNotes.ts:17
+"New buttons, switches and a snowflake loader.",,Home page · hub/releaseNotes.ts:18
+Hover a widget to peek at its numbers.,,Home page · hub/releaseNotes.ts:19
+Live widgets pause while you game in fullscreen.,,Home page · hub/releaseNotes.ts:20
+A dashboard for every widget: open it from the sidebar or the new Easy access cards on the Home page.,لوحة تحكم لكل أداة: افتحها من الشريط الجانبي أو من بطاقات الوصول السريع الجديدة في الصفحة الرئيسية.,Home page · hub/releaseNotes.ts:26
+"Settings has a cleaner look, and your Twitch account lives there now.",الإعدادات صار شكلها أنظف، وحساب Twitch صار فيها الآن.,Home page · hub/releaseNotes.ts:27
+"Floating Bar: choose its length, plus smoother rounded edges.",الشريط العائم: اختر طوله، مع حواف دائرية أنعم.,Home page · hub/releaseNotes.ts:28
+"Get notified when an update is ready, with a Later button.",تنبيه عند جاهزية التحديث، مع زر لاحقًا.,Home page · hub/releaseNotes.ts:29
+Report a bug in one click from About or the tray menu.,أبلغ عن مشكلة بضغطة واحدة من صفحة حول أو من قائمة شريط النظام.,Home page · hub/releaseNotes.ts:30
+"Clipping, now on the Snow Engine: 720p to Native, 15 to 120 FPS, quality, encoder, H.264 / HEVC / AV1, MP4 or MKV, and a one-click Performance mode.",التقاط المقاطع صار على Snow Engine: من 720p إلى الدقة الأصلية، من 15 إلى 120 إطار/ث، الجودة، المُرمِّز، H.264 / HEVC / AV1، MP4 أو MKV، ووضع أداء بضغطة واحدة.,Home page · hub/releaseNotes.ts:31
+"Mute any audio source in your clips right away, from the popup, the Home page or its own shortcut. Wave Link users can add Stream Mix in one click.",اكتم أي مصدر صوت في مقاطعك فورًا، من النافذة المنبثقة أو الصفحة الرئيسية أو باختصاره الخاص. مستخدمو Wave Link يقدرون يضيفون Stream Mix بضغطة واحدة.,Home page · hub/releaseNotes.ts:32
+"Clips are named after your game, and you can trim a clip in the Clips library before sharing it.",المقاطع تُسمّى باسم لعبتك، وتقدر تقص المقطع من مكتبة المقاطع قبل مشاركته.,Home page · hub/releaseNotes.ts:33
+"Snow's Chat: a light Twitch chat window for any streamer, with BetterTTV, 7TV and FFZ emotes and themes.",محادثة Snow: نافذة محادثة Twitch خفيفة لأي ستريمر، مع إيموتات BetterTTV و7TV وFFZ وسمات متعددة.,Home page · hub/releaseNotes.ts:34
+"OBS and Streamer.bot links (Settings › Connections), plus a Shortcuts page for every Snow's Widgets action (great with Stream Deck).",ربط OBS وStreamer.bot (الإعدادات › الاتصالات)، وصفحة اختصارات لكل أوامر Snow's Widgets (ممتازة مع Stream Deck).,Home page · hub/releaseNotes.ts:35
+"Drag Start Companion panels anywhere, smoother widget dragging on the bar, and Ctrl + / Ctrl − to resize the app.",اسحب لوحات مرافق قائمة ابدأ لأي مكان، وسحب أنعم للأدوات على الشريط، وCtrl + / Ctrl − لتغيير حجم التطبيق.,Home page · hub/releaseNotes.ts:36
+"Snow's Chat is now a full Twitch chat: badges, mod tools, replies, mentions, sub and raid cards, recent messages, viewers and an emote picker.",محادثة Snow صارت محادثة Twitch كاملة: الشارات وأدوات الإشراف والردود والإشارات وبطاقات الاشتراكات والغارات والرسائل السابقة والمشاهدون واختيار الإيموتات.,Home page · hub/releaseNotes.ts:37
+"OBS audio mixer in the OBS popup and Start Companion, and widgets of the same type share one tabbed Companion panel.",خلاط صوت OBS في نافذة OBS ومرافق قائمة ابدأ، والأدوات من النوع نفسه تتشارك لوحة واحدة بتبويبات.,Home page · hub/releaseNotes.ts:38
+Snow's Widgets in Arabic: Settings › Appearance › Language.,Snow's Widgets بالعربية: الإعدادات › المظهر › اللغة.,Home page · hub/releaseNotes.ts:39
+Clip saved: a small card above the bar (or a Windows notification) with the clip's name; click it to open My Clips. Settings › Appearance.,حفظ المقطع: بطاقة صغيرة فوق الشريط (أو إشعار ويندوز) باسم المقطع، اضغط عليها لفتح مقاطعي. الإعدادات › المظهر.,Home page · hub/releaseNotes.ts:40
+"Lighter in the background: less CPU and memory while you play, with nothing removed.",أخف في الخلفية: استهلاك أقل للمعالج والذاكرة أثناء اللعب، دون حذف أي ميزة.,Home page · hub/releaseNotes.ts:41
+"GPU and CPU temperatures turn green, yellow or red, with a tip that explains what is normal.",تتلوّن حرارة كرت الشاشة والمعالج بالأخضر أو الأصفر أو الأحمر، مع تلميح يوضح المعدل الطبيعي.,Home page · hub/releaseNotes.ts:42
 Widget popup,نافذة الأداة المنبثقة,Settings · hub/settings/AppearanceSection.tsx:12
 Button interaction,الضغط على الأزرار,Settings · hub/settings/AppearanceSection.tsx:13
 Clipping enabled,تشغيل الالتقاط,Settings · hub/settings/AppearanceSection.tsx:14
@@ -202,35 +203,36 @@ Clipping disabled,إيقاف الالتقاط,Settings · hub/settings/Appearanc
 Clip saved,تم حفظ المقطع,Settings · hub/settings/AppearanceSection.tsx:16
 Clip error,خطأ في المقطع,Settings · hub/settings/AppearanceSection.tsx:17
 Twitch live,بث مباشر على Twitch,Settings · hub/settings/AppearanceSection.tsx:18
-Appearance,المظهر,Settings · hub/settings/AppearanceSection.tsx:24
-Theme,السمة,Settings · hub/settings/AppearanceSection.tsx:26
-Match background needs a background photo (below). Until then it looks like Snow.,,Settings · hub/settings/AppearanceSection.tsx:29
-Language,اللغة,Settings · hub/settings/AppearanceSection.tsx:47
-Arabic flips the app right to left. The words come from the Translations list.,العربية تقلب التطبيق من اليمين إلى اليسار. الكلمات مأخوذة من قائمة الترجمة. كنت مستعجل شوي.,Settings · hub/settings/AppearanceSection.tsx:48
-English,English/انجليزية,Settings · hub/settings/AppearanceSection.tsx:56
-App size,حجم التطبيق,Settings · hub/settings/AppearanceSection.tsx:60
-Bigger or smaller text in this window. Shortcut: Ctrl + / Ctrl − / Ctrl 0.,تكبير أو تصغير النص في هذه النافذة. الاختصار: Ctrl + / Ctrl − / Ctrl 0.,Settings · hub/settings/AppearanceSection.tsx:60
-(normal),(عادي),Settings · hub/settings/AppearanceSection.tsx:69
-Background photo,صورة الخلفية,Settings · hub/settings/AppearanceSection.tsx:74
-"Choose a local JPG, PNG or WebP. A copy is stored in app data.",اختر صورة JPG أو PNG أو WebP من جهازك. تُحفظ نسخة منها في بيانات التطبيق.,Settings · hub/settings/AppearanceSection.tsx:74
-Images,الصور,Settings · hub/settings/AppearanceSection.tsx:82
-Background import failed,فشل استيراد الخلفية,Settings · hub/settings/AppearanceSection.tsx:89
-Choose photo,اختيار صورة,Settings · hub/settings/AppearanceSection.tsx:93
-Remove,إزالة,Settings · hub/settings/AppearanceSection.tsx:97
-Background dimming,تعتيم الخلفية,Settings · hub/settings/AppearanceSection.tsx:104
-Photo blur,تمويه الصورة,Settings · hub/settings/AppearanceSection.tsx:115
-When a clip is saved,عند حفظ مقطع,Settings · hub/settings/AppearanceSection.tsx:129
-A short message with the clip's name. Click it to open My Clips. Windows notifications can be hidden while you play (Do not disturb).,رسالة قصيرة باسم المقطع. اضغط عليها لفتح مقاطعي. قد تُخفى إشعارات ويندوز أثناء اللعب (عدم الإزعاج).,Settings · hub/settings/AppearanceSection.tsx:130
-Show a Snow card,إظهار بطاقة Snow,Settings · hub/settings/AppearanceSection.tsx:138
-Windows notification,إشعار ويندوز,Settings · hub/settings/AppearanceSection.tsx:139
-Nothing,لا شيء,Settings · hub/settings/AppearanceSection.tsx:140
-Application sounds,أصوات التطبيق,Settings · hub/settings/AppearanceSection.tsx:144
-Optional short local pixel-style tones. Uses the Windows default playback device.,نغمات قصيرة اختيارية بطابع البكسل. تستخدم جهاز التشغيل الافتراضي في Windows.,Settings · hub/settings/AppearanceSection.tsx:145
-Sound volume,مستوى الصوت,Settings · hub/settings/AppearanceSection.tsx:151
-Enable animations,تفعيل الحركات/الانميشن,Settings · hub/settings/AppearanceSection.tsx:184
-"Controls decorative effects across the app. With Windows animation effects off, snow stays still.",يتحكم في التأثيرات الزخرفية في التطبيق. عند إيقاف تأثيرات الحركة في Windows يبقى الثلج ثابتًا.,Settings · hub/settings/AppearanceSection.tsx:185
-Own colors for each widget,ألوان خاصة لكل أداة,Settings · hub/settings/AppearanceSection.tsx:193
-"Use each widget's own colors, glass and glow instead of the app theme.",استخدم ألوان وزجاج وتوهج كل أداة بدلًا من سمة التطبيق.,Settings · hub/settings/AppearanceSection.tsx:194
+Look,الشكل,Settings · hub/settings/AppearanceSection.tsx:26
+Theme,السمة,Settings · hub/settings/AppearanceSection.tsx:28
+Match background needs a background photo (More settings › Appearance). Until then it looks like Snow.,مطابقة الخلفية تحتاج صورة خلفية (إعدادات إضافية › المظهر). حتى ذلك الحين يبدو مثل Snow.,Settings · hub/settings/AppearanceSection.tsx:31
+Language,اللغة,Settings · hub/settings/AppearanceSection.tsx:49
+Arabic flips the app right to left. The words come from the Translations list.,العربية تقلب التطبيق من اليمين إلى اليسار. الكلمات مأخوذة من قائمة الترجمة. كنت مستعجل شوي.,Settings · hub/settings/AppearanceSection.tsx:50
+English,English/انجليزية,Settings · hub/settings/AppearanceSection.tsx:58
+Appearance,المظهر,Settings · hub/settings/AppearanceSection.tsx:74
+App size,حجم التطبيق,Settings · hub/settings/AppearanceSection.tsx:75
+Bigger or smaller text in this window. Shortcut: Ctrl + / Ctrl − / Ctrl 0.,تكبير أو تصغير النص في هذه النافذة. الاختصار: Ctrl + / Ctrl − / Ctrl 0.,Settings · hub/settings/AppearanceSection.tsx:75
+(normal),(عادي),Settings · hub/settings/AppearanceSection.tsx:84
+Background photo,صورة الخلفية,Settings · hub/settings/AppearanceSection.tsx:89
+"Choose a local JPG, PNG or WebP. A copy is stored in app data.",اختر صورة JPG أو PNG أو WebP من جهازك. تُحفظ نسخة منها في بيانات التطبيق.,Settings · hub/settings/AppearanceSection.tsx:89
+Images,الصور,Settings · hub/settings/AppearanceSection.tsx:97
+Background import failed,فشل استيراد الخلفية,Settings · hub/settings/AppearanceSection.tsx:104
+Choose photo,اختيار صورة,Settings · hub/settings/AppearanceSection.tsx:108
+Remove,إزالة,Settings · hub/settings/AppearanceSection.tsx:112
+Background dimming,تعتيم الخلفية,Settings · hub/settings/AppearanceSection.tsx:119
+Photo blur,تمويه الصورة,Settings · hub/settings/AppearanceSection.tsx:130
+When a clip is saved,عند حفظ مقطع,Settings · hub/settings/AppearanceSection.tsx:144
+A short message with the clip's name. Click it to open My Clips. Windows notifications can be hidden while you play (Do not disturb).,رسالة قصيرة باسم المقطع. اضغط عليها لفتح مقاطعي. قد تُخفى إشعارات ويندوز أثناء اللعب (عدم الإزعاج).,Settings · hub/settings/AppearanceSection.tsx:145
+Show a Snow card,إظهار بطاقة Snow,Settings · hub/settings/AppearanceSection.tsx:153
+Windows notification,إشعار ويندوز,Settings · hub/settings/AppearanceSection.tsx:154
+Nothing,لا شيء,Settings · hub/settings/AppearanceSection.tsx:155
+Application sounds,أصوات التطبيق,Settings · hub/settings/AppearanceSection.tsx:159
+Optional short local pixel-style tones. Uses the Windows default playback device.,نغمات قصيرة اختيارية بطابع البكسل. تستخدم جهاز التشغيل الافتراضي في Windows.,Settings · hub/settings/AppearanceSection.tsx:160
+Sound volume,مستوى الصوت,Settings · hub/settings/AppearanceSection.tsx:166
+Enable animations,تفعيل الحركات/الانميشن,Settings · hub/settings/AppearanceSection.tsx:199
+"Controls decorative effects across the app. With Windows animation effects off, snow stays still.",يتحكم في التأثيرات الزخرفية في التطبيق. عند إيقاف تأثيرات الحركة في Windows يبقى الثلج ثابتًا.,Settings · hub/settings/AppearanceSection.tsx:200
+Own colors for each widget,ألوان خاصة لكل أداة,Settings · hub/settings/AppearanceSection.tsx:208
+"Use each widget's own colors, glass and glow instead of the app theme.",استخدم ألوان وزجاج وتوهج كل أداة بدلًا من سمة التطبيق.,Settings · hub/settings/AppearanceSection.tsx:209
 JSON,,Settings · hub/settings/BackupSection.tsx:10
 Configuration exported.,تم تصدير الإعدادات.,Settings · hub/settings/BackupSection.tsx:14
 Replace current widgets and settings with this trusted backup? Clipping must be stopped.,استبدال الأدوات والإعدادات الحالية بهذه النسخة الموثوقة؟ يجب إيقاف الالتقاط.,Settings · hub/settings/BackupSection.tsx:26
@@ -287,85 +289,107 @@ Password,كلمة المرور,Settings · hub/settings/ConnectionsSection.tsx:8
 OBS WebSocket password,كلمة مرور OBS WebSocket,Settings · hub/settings/ConnectionsSection.tsx:82
 Test connection,اختبار الاتصال,Settings · hub/settings/ConnectionsSection.tsx:96
 "Add the OBS widget from Widgets, and give OBS actions keys in Shortcuts.",أضف أداة OBS من الأدوات، وأعطِ أوامر OBS اختصارات من صفحة الاختصارات.,Settings · hub/settings/ConnectionsSection.tsx:105
-"Listening on this PC, port {0}",يستمع على هذا الجهاز، المنفذ {0},Settings · hub/settings/ConnectionsSection.tsx:161
-Starting…,جارٍ البدء…,Settings · hub/settings/ConnectionsSection.tsx:162
-Creating a key…,جارٍ إنشاء مفتاح…,Settings · hub/settings/ConnectionsSection.tsx:180
-Copied,تم النسخ,Settings · hub/settings/ConnectionsSection.tsx:192
-Copy,نسخ,Settings · hub/settings/ConnectionsSection.tsx:192
-New key,مفتاح جديد,Settings · hub/settings/ConnectionsSection.tsx:199
-Action ids,معرّفات الأوامر,Settings · hub/settings/ConnectionsSection.tsx:213
-Remote control,التحكم عن بُعد,Settings · hub/settings/ConnectionsSection.tsx
-Let Stream Deck buttons and scripts on this PC trigger Snow's Widgets actions.,اسمح لأزرار Stream Deck والسكربتات على هذا الجهاز بتشغيل أوامر Snow's Widgets.,Settings · hub/settings/ConnectionsSection.tsx
-Put this address in a Stream Deck Website button or a script. Change clip.save to any action id below.,ضع هذا العنوان في زر Website في Stream Deck أو في سكربت. غيّر clip.save إلى أي معرّف أمر من القائمة بالأسفل.,Settings · hub/settings/ConnectionsSection.tsx
-Make a new key (old addresses stop working),إنشاء مفتاح جديد (العناوين القديمة تتوقف عن العمل),Settings · hub/settings/ConnectionsSection.tsx
-Remote control port,منفذ التحكم عن بُعد,Settings · hub/settings/ConnectionsSection.tsx
-(1st audio source),(أول مصدر صوت),Settings · hub/settings/ConnectionsSection.tsx:216
-obs.scene:Scene name,,Settings · hub/settings/ConnectionsSection.tsx:224
-folder.openall:Folder name,,Settings · hub/settings/ConnectionsSection.tsx:227
-folder.open:Folder name,,Settings · hub/settings/ConnectionsSection.tsx:227
+Remote control,التحكم عن بُعد,Settings · hub/settings/ConnectionsSection.tsx:150
+"Listening on this PC, port {0}",يستمع على هذا الجهاز، المنفذ {0},Settings · hub/settings/ConnectionsSection.tsx:154
+Starting…,جارٍ البدء…,Settings · hub/settings/ConnectionsSection.tsx:155
+Let Stream Deck buttons and scripts on this PC trigger Snow's Widgets actions.,اسمح لأزرار Stream Deck والسكربتات على هذا الجهاز بتشغيل أوامر Snow's Widgets.,Settings · hub/settings/ConnectionsSection.tsx:156
+Put this address in a Stream Deck Website button or a script. Change clip.save to any action id below.,ضع هذا العنوان في زر Website في Stream Deck أو في سكربت. غيّر clip.save إلى أي معرّف أمر من القائمة بالأسفل.,Settings · hub/settings/ConnectionsSection.tsx:164
+Creating a key…,جارٍ إنشاء مفتاح…,Settings · hub/settings/ConnectionsSection.tsx:168
+Copied,تم النسخ,Settings · hub/settings/ConnectionsSection.tsx:180
+Copy,نسخ,Settings · hub/settings/ConnectionsSection.tsx:180
+Make a new key (old addresses stop working),إنشاء مفتاح جديد (العناوين القديمة تتوقف عن العمل),Settings · hub/settings/ConnectionsSection.tsx:184
+New key,مفتاح جديد,Settings · hub/settings/ConnectionsSection.tsx:187
+Remote control port,منفذ التحكم عن بُعد,Settings · hub/settings/ConnectionsSection.tsx:193
+Action ids,معرّفات الأوامر,Settings · hub/settings/ConnectionsSection.tsx:201
+(1st audio source),(أول مصدر صوت),Settings · hub/settings/ConnectionsSection.tsx:204
+obs.scene:Scene name,,Settings · hub/settings/ConnectionsSection.tsx:212
+folder.openall:Folder name,,Settings · hub/settings/ConnectionsSection.tsx:215
+folder.open:Folder name,,Settings · hub/settings/ConnectionsSection.tsx:215
 In the Windows taskbar,في شريط مهام Windows,Settings · hub/settings/DisplaySection.tsx:11
-Widgets sit in the taskbar's free space. New in 0.9.,,Settings · hub/settings/DisplaySection.tsx:12
+Widgets sit in the free space of the Windows taskbar.,تظهر الأدوات في المساحة الفارغة من شريط مهام Windows.,Settings · hub/settings/DisplaySection.tsx:12
 Snow bar,شريط Snow,Settings · hub/settings/DisplaySection.tsx:14
-"The 0.8 bar, in its own strip above the taskbar.",,Settings · hub/settings/DisplaySection.tsx:14
-Floating bar,شريط عائم,Settings · hub/settings/DisplaySection.tsx:15
-"A bar on top of everything, on any screen edge.",شريط فوق كل شيء، على أي حافة من الشاشة.,Settings · hub/settings/DisplaySection.tsx:15
-Hidden,مخفي,Settings · hub/settings/DisplaySection.tsx:16
-No bar. Open widgets from the tray or Home.,بدون شريط. افتح الأدوات من علبة النظام أو الرئيسية.,Settings · hub/settings/DisplaySection.tsx:16
-Widget sides,جهتا الأدوات,Settings · hub/settings/DisplaySection.tsx:26
-Left: the free space left of your apps. Right: the space before the clock.,اليسار: المساحة الفارغة يسار تطبيقاتك. اليمين: المساحة قبل الساعة.,Settings · hub/settings/DisplaySection.tsx:27
-Left,يسار,Settings · hub/settings/DisplaySection.tsx:46
-Right,يمين,Settings · hub/settings/DisplaySection.tsx:46
-Bar,الشريط,Settings · hub/settings/DisplaySection.tsx:96
-Where widgets show,مكان ظهور الأدوات,Settings · hub/settings/DisplaySection.tsx:97
-Display,الشاشة,Settings · hub/settings/DisplaySection.tsx:130
-"If disconnected, the primary display is used.",إذا فُصلت، تُستخدم الشاشة الرئيسية.,Settings · hub/settings/DisplaySection.tsx:130
-Primary display,الشاشة الرئيسية,Settings · hub/settings/DisplaySection.tsx:136
-Disconnected display,شاشة مفصولة,Settings · hub/settings/DisplaySection.tsx:138
-Screen edge,حافة الشاشة,Settings · hub/settings/DisplaySection.tsx:149
-Top,أعلى,Settings · hub/settings/DisplaySection.tsx:155
-Bottom,أسفل,Settings · hub/settings/DisplaySection.tsx:156
-Alignment,المحاذاة,Settings · hub/settings/DisplaySection.tsx:161
-Center,وسط,Settings · hub/settings/DisplaySection.tsx:170
-Bar length,طول الشريط,Settings · hub/settings/DisplaySection.tsx:175
-"Make the bar longer than its widgets, up to the whole screen edge. The widgets follow Alignment.",اجعل الشريط أطول من أدواته، حتى طول حافة الشاشة كاملة. الأدوات تتبع المحاذاة.,Settings · hub/settings/DisplaySection.tsx:176
-Fit,ملائم,Settings · hub/settings/DisplaySection.tsx:190
-Full edge,الحافة كاملة,Settings · hub/settings/DisplaySection.tsx:192
-Distance from screen edge,المسافة من حافة الشاشة,Settings · hub/settings/DisplaySection.tsx:197
-Edge spacing,المسافة من الحافة,Settings · hub/settings/DisplaySection.tsx:200
-"Desktop widgets are hidden. The tray, clipping hotkey and Twitch notifications remain independent.",أدوات سطح المكتب مخفية. أيقونة شريط النظام واختصار الالتقاط وتنبيهات Twitch تبقى تعمل.,Settings · hub/settings/DisplaySection.tsx:215
-Bar colors,ألوان الشريط,Settings · hub/settings/DisplaySection.tsx:221
-"Snow theme, or match the Windows taskbar's light/dark mode and accent color.",سمة Snow، أو مطابقة الوضع الفاتح/الداكن ولون التمييز في شريط مهام Windows.,Settings · hub/settings/DisplaySection.tsx:222
-Snow theme,سمة Snow,Settings · hub/settings/DisplaySection.tsx:230
-Match Windows 11 taskbar,مطابقة شريط مهام Windows 11,Settings · hub/settings/DisplaySection.tsx:231
-Swap Metrics and Twitch sides,تبديل جهتي المقاييس وTwitch,Settings · hub/settings/DisplaySection.tsx:234
-Metrics goes right and Twitch goes left.,المقاييس إلى اليمين وTwitch إلى اليسار.,Settings · hub/settings/DisplaySection.tsx:234
-Middle widgets,الأدوات الوسطى,Settings · hub/settings/DisplaySection.tsx:241
-Where the widgets between Metrics and Twitch sit.,مكان الأدوات بين المقاييس وTwitch.,Settings · hub/settings/DisplaySection.tsx:241
-Center (default),وسط (افتراضي),Settings · hub/settings/DisplaySection.tsx:249
-Bar height,ارتفاع الشريط,Settings · hub/settings/DisplaySection.tsx:257
-Windows scales it with your display scaling.,يكبّره Windows حسب تكبير شاشتك.,Settings · hub/settings/DisplaySection.tsx:257
-Widget spacing,المسافة بين الأدوات,Settings · hub/settings/DisplaySection.tsx:270
-Gap between widgets in the current bar.,الفراغ بين الأدوات في الشريط الحالي.,Settings · hub/settings/DisplaySection.tsx:270
-Space at the bar ends,الفراغ عند طرفي الشريط,Settings · hub/settings/DisplaySection.tsx:286
-Empty space before the first and after the last widget.,مساحة فارغة قبل أول أداة وبعد آخر أداة.,Settings · hub/settings/DisplaySection.tsx:286
-Lock widget positions,قفل مواقع الأدوات,Settings · hub/settings/DisplaySection.tsx:304
-Stops widgets from being dragged by accident.,يمنع سحب الأدوات بالخطأ.,Settings · hub/settings/DisplaySection.tsx:304
-Window layer,طبقة النافذة,Settings · hub/settings/DisplaySection.tsx:308
-"Always on top, normal, or pinned behind other windows.",دائمًا في الأعلى، أو عادي، أو خلف النوافذ الأخرى.,Settings · hub/settings/DisplaySection.tsx:308
-Always on top,دائمًا في الأعلى,Settings · hub/settings/DisplaySection.tsx:314
-Normal,عادي,Settings · hub/settings/DisplaySection.tsx:315
-Behind other windows,خلف النوافذ الأخرى,Settings · hub/settings/DisplaySection.tsx:316
-Hide widgets in fullscreen,إخفاء الأدوات في وضع ملء الشاشة,Settings · hub/settings/DisplaySection.tsx:320
-Hide the bar while a fullscreen game or video covers it.,إخفاء الشريط أثناء تغطيته بلعبة أو فيديو بملء الشاشة.,Settings · hub/settings/DisplaySection.tsx:320
-Reset bar,إعادة ضبط الشريط,Settings · hub/settings/DisplaySection.tsx:328
-"Primary display, top edge, centered, fitted, 8 px from the edge.",الشاشة الرئيسية، الحافة العليا، في الوسط، ملائم، 8 بكسل من الحافة.,Settings · hub/settings/DisplaySection.tsx:328
-Reset,إعادة ضبط,Settings · hub/settings/DisplaySection.tsx:341
-Companion,المرافق,Settings · hub/settings/SettingsPage.tsx:31
-Shortcuts,الاختصارات,Settings · hub/settings/SettingsPage.tsx:32
-Startup,بدء التشغيل,Settings · hub/settings/SettingsPage.tsx:35
-Widget colors,ألوان الأدوات,Settings · hub/settings/SettingsPage.tsx:36
-Settings sections,أقسام الإعدادات,Settings · hub/settings/SettingsPage.tsx:41
-Snow’s Widgets,,Settings · hub/settings/SettingsPage.tsx:69
+Widgets in their own strip above the taskbar.,الأدوات في شريط خاص بها فوق شريط المهام.,Settings · hub/settings/DisplaySection.tsx:14
+Glass bar,الشريط الزجاجي,Settings · hub/settings/DisplaySection.tsx:17
+"A glass bar replaces the taskbar: Start, your apps, widgets and the clock.",شريط زجاجي يحل محل شريط المهام: ابدأ وتطبيقاتك والأدوات والساعة.,Settings · hub/settings/DisplaySection.tsx:18
+Floating bar,شريط عائم,Settings · hub/settings/DisplaySection.tsx:20
+"A bar on top of everything, on any screen edge.",شريط فوق كل شيء، على أي حافة من الشاشة.,Settings · hub/settings/DisplaySection.tsx:20
+Hidden,مخفي,Settings · hub/settings/DisplaySection.tsx:21
+No bar. Open widgets from the tray or Home.,بدون شريط. افتح الأدوات من علبة النظام أو الرئيسية.,Settings · hub/settings/DisplaySection.tsx:21
+Auto-hide,إخفاء تلقائي,Settings · hub/settings/DisplaySection.tsx:36
+"The bar slides away and comes back when the mouse touches the bottom of the screen. This turns on Windows' own taskbar auto-hide, so maximized windows use the whole screen.",يختفي الشريط ويعود عندما يلمس المؤشر أسفل الشاشة. يشغّل هذا الإخفاء التلقائي لشريط مهام Windows نفسه، فتستخدم النوافذ المكبّرة الشاشة كلها.,Settings · hub/settings/DisplaySection.tsx:37
+Widget sides,جهتا الأدوات,Settings · hub/settings/DisplaySection.tsx:61
+Left: the free space left of your apps. Right: the space before the clock.,اليسار: المساحة الفارغة يسار تطبيقاتك. اليمين: المساحة قبل الساعة.,Settings · hub/settings/DisplaySection.tsx:62
+Left,يسار,Settings · hub/settings/DisplaySection.tsx:81
+Right,يمين,Settings · hub/settings/DisplaySection.tsx:81
+Bar style,شكل الشريط,Settings · hub/settings/DisplaySection.tsx:126
+Bar options,خيارات الشريط,Settings · hub/settings/DisplaySection.tsx:129
+Where widgets show,مكان ظهور الأدوات,Settings · hub/settings/DisplaySection.tsx:133
+Bar,الشريط,Settings · hub/settings/DisplaySection.tsx:180
+Options for your bar style: {0}.,خيارات شكل الشريط الحالي: {0}.,Settings · hub/settings/DisplaySection.tsx:180
+Display,الشاشة,Settings · hub/settings/DisplaySection.tsx:184
+"If disconnected, the primary display is used.",إذا فُصلت، تُستخدم الشاشة الرئيسية.,Settings · hub/settings/DisplaySection.tsx:184
+Primary display,الشاشة الرئيسية,Settings · hub/settings/DisplaySection.tsx:190
+Disconnected display,شاشة مفصولة,Settings · hub/settings/DisplaySection.tsx:192
+Screen edge,حافة الشاشة,Settings · hub/settings/DisplaySection.tsx:203
+Top,أعلى,Settings · hub/settings/DisplaySection.tsx:209
+Bottom,أسفل,Settings · hub/settings/DisplaySection.tsx:210
+Alignment,المحاذاة,Settings · hub/settings/DisplaySection.tsx:215
+Center,وسط,Settings · hub/settings/DisplaySection.tsx:224
+Bar length,طول الشريط,Settings · hub/settings/DisplaySection.tsx:229
+"Make the bar longer than its widgets, up to the whole screen edge. The widgets follow Alignment.",اجعل الشريط أطول من أدواته، حتى طول حافة الشاشة كاملة. الأدوات تتبع المحاذاة.,Settings · hub/settings/DisplaySection.tsx:230
+Fit,ملائم,Settings · hub/settings/DisplaySection.tsx:244
+Full edge,الحافة كاملة,Settings · hub/settings/DisplaySection.tsx:246
+Distance from screen edge,المسافة من حافة الشاشة,Settings · hub/settings/DisplaySection.tsx:251
+Edge spacing,المسافة من الحافة,Settings · hub/settings/DisplaySection.tsx:254
+"Desktop widgets are hidden. The tray, clipping hotkey and Twitch notifications remain independent.",أدوات سطح المكتب مخفية. أيقونة شريط النظام واختصار الالتقاط وتنبيهات Twitch تبقى تعمل.,Settings · hub/settings/DisplaySection.tsx:269
+Glass bar layout,تخطيط الشريط الزجاجي,Settings · hub/settings/DisplaySection.tsx:274
+"Everything together in one bar, or widgets in their own pills on the sides.",كل شيء معاً في شريط واحد، أو الأدوات في كبسولات خاصة بها على الجانبين.,Settings · hub/settings/DisplaySection.tsx:274
+One bar in the middle (default),شريط واحد في المنتصف (افتراضي),Settings · hub/settings/DisplaySection.tsx:281
+Split: widgets left and right,مقسّم: الأدوات يساراً ويميناً,Settings · hub/settings/DisplaySection.tsx:282
+Glass darkness,عتامة الزجاج,Settings · hub/settings/DisplaySection.tsx:285
+"How dark the glass is, for the bar and its popups.",مدى عتامة الزجاج في الشريط ونوافذه المنبثقة.,Settings · hub/settings/DisplaySection.tsx:285
+Clear,شفاف,Settings · hub/settings/DisplaySection.tsx:292
+Normal (default),عادي (افتراضي),Settings · hub/settings/DisplaySection.tsx:293
+Dark,داكن,Settings · hub/settings/DisplaySection.tsx:294
+Icon size,حجم الأيقونات,Settings · hub/settings/DisplaySection.tsx:297
+The size of the app icons on the bar.,حجم أيقونات التطبيقات على الشريط.,Settings · hub/settings/DisplaySection.tsx:297
+Small,صغير,Settings · hub/settings/DisplaySection.tsx:304
+Medium (default),متوسط (افتراضي),Settings · hub/settings/DisplaySection.tsx:305
+Large,كبير,Settings · hub/settings/DisplaySection.tsx:306
+Bar colors,ألوان الشريط,Settings · hub/settings/DisplaySection.tsx:315
+"Snow theme, or match the Windows taskbar's light/dark mode and accent color.",سمة Snow، أو مطابقة الوضع الفاتح/الداكن ولون التمييز في شريط مهام Windows.,Settings · hub/settings/DisplaySection.tsx:316
+Snow theme,سمة Snow,Settings · hub/settings/DisplaySection.tsx:324
+Match Windows 11 taskbar,مطابقة شريط مهام Windows 11,Settings · hub/settings/DisplaySection.tsx:325
+Swap Metrics and Twitch sides,تبديل جهتي المقاييس وTwitch,Settings · hub/settings/DisplaySection.tsx:328
+Metrics goes right and Twitch goes left.,المقاييس إلى اليمين وTwitch إلى اليسار.,Settings · hub/settings/DisplaySection.tsx:328
+Middle widgets,الأدوات الوسطى,Settings · hub/settings/DisplaySection.tsx:335
+Where the widgets between Metrics and Twitch sit.,مكان الأدوات بين المقاييس وTwitch.,Settings · hub/settings/DisplaySection.tsx:335
+Center (default),وسط (افتراضي),Settings · hub/settings/DisplaySection.tsx:343
+Bar height,ارتفاع الشريط,Settings · hub/settings/DisplaySection.tsx:351
+Windows scales it with your display scaling.,يكبّره Windows حسب تكبير شاشتك.,Settings · hub/settings/DisplaySection.tsx:351
+Widget spacing,المسافة بين الأدوات,Settings · hub/settings/DisplaySection.tsx:364
+Gap between widgets in the current bar.,الفراغ بين الأدوات في الشريط الحالي.,Settings · hub/settings/DisplaySection.tsx:364
+Space at the bar ends,الفراغ عند طرفي الشريط,Settings · hub/settings/DisplaySection.tsx:380
+Empty space before the first and after the last widget.,مساحة فارغة قبل أول أداة وبعد آخر أداة.,Settings · hub/settings/DisplaySection.tsx:380
+Lock widget positions,قفل مواقع الأدوات,Settings · hub/settings/DisplaySection.tsx:398
+Stops widgets from being dragged by accident.,يمنع سحب الأدوات بالخطأ.,Settings · hub/settings/DisplaySection.tsx:398
+Window layer,طبقة النافذة,Settings · hub/settings/DisplaySection.tsx:402
+"Always on top, normal, or pinned behind other windows.",دائمًا في الأعلى، أو عادي، أو خلف النوافذ الأخرى.,Settings · hub/settings/DisplaySection.tsx:402
+Always on top,دائمًا في الأعلى,Settings · hub/settings/DisplaySection.tsx:408
+Normal,عادي,Settings · hub/settings/DisplaySection.tsx:409
+Behind other windows,خلف النوافذ الأخرى,Settings · hub/settings/DisplaySection.tsx:410
+Hide widgets in fullscreen,إخفاء الأدوات في وضع ملء الشاشة,Settings · hub/settings/DisplaySection.tsx:414
+Hide the bar while a fullscreen game or video covers it.,إخفاء الشريط أثناء تغطيته بلعبة أو فيديو بملء الشاشة.,Settings · hub/settings/DisplaySection.tsx:414
+Reset bar,إعادة ضبط الشريط,Settings · hub/settings/DisplaySection.tsx:422
+"Primary display, top edge, centered, fitted, 8 px from the edge.",الشاشة الرئيسية، الحافة العليا، في الوسط، ملائم، 8 بكسل من الحافة.,Settings · hub/settings/DisplaySection.tsx:422
+Reset,إعادة ضبط,Settings · hub/settings/DisplaySection.tsx:435
+More settings,إعدادات إضافية,Settings · hub/settings/SettingsPage.tsx:73
+"Sounds, bar details, Companion, shortcuts, Twitch, OBS and backup",الأصوات وتفاصيل الشريط والرفيق والاختصارات وTwitch وOBS والنسخ الاحتياطي,Settings · hub/settings/SettingsPage.tsx:75
+Snow’s Widgets,,Settings · hub/settings/SettingsPage.tsx:80
+Companion,المرافق,Settings · hub/settings/SettingsPage.tsx:87
+Shortcuts,الاختصارات,Settings · hub/settings/SettingsPage.tsx:88
+Widget colors,ألوان الأدوات,Settings · hub/settings/SettingsPage.tsx:91
+Settings sections,أقسام الإعدادات,Settings · hub/settings/SettingsPage.tsx:103
 Save a clip,حفظ مقطع,Settings · hub/settings/ShortcutsSection.tsx:55
 Clipping · {0},الالتقاط · {0},Settings · hub/settings/ShortcutsSection.tsx:56
 Clipping on / off,تشغيل / إيقاف الالتقاط,Settings · hub/settings/ShortcutsSection.tsx:62
@@ -469,26 +493,30 @@ This widget type isn't available in this version.,نوع هذه الأداة غ�
 · Disabled,· معطّلة,Home page · hub/WidgetDashboard.tsx:100
 On the bar,على الشريط,Home page · hub/WidgetDashboard.tsx:103
 {0} enabled,{0} مفعّلة,Home page · hub/WidgetDashboard.tsx:105
-In Companion,في المرافق,Home page · hub/WidgetDashboard.tsx:111
-Show {0} around Start,إظهار {0} حول قائمة ابدأ,Home page · hub/WidgetDashboard.tsx:113
-"Widget colors, glass and glow appear here when Custom widget appearance is on in Settings.",ألوان الأداة وزجاجها وتوهجها تظهر هنا عند تفعيل مظهر الأدوات المخصص في الإعدادات.,Home page · hub/WidgetDashboard.tsx:130
-Your widgets (,أدواتك (,Home page · hub/WidgetsPage.tsx:25
-enabled),مفعّلة),Home page · hub/WidgetsPage.tsx:25
-Locked,مقفل,Home page · hub/WidgetsPage.tsx:32
-Unlocked,غير مقفل,Home page · hub/WidgetsPage.tsx:32
-No widgets yet. Click,لا توجد أدوات بعد. اضغط,Home page · hub/WidgetsPage.tsx:37
-Add New Widget,إضافة أداة جديدة,Home page · hub/WidgetsPage.tsx:37
-to create your first widget.,لإنشاء أول أداة.,Home page · hub/WidgetsPage.tsx:37
-· {0} apps,· {0} تطبيقات,Home page · hub/WidgetsPage.tsx:52
-Move {0} left,تحريك {0} لليسار,Home page · hub/WidgetsPage.tsx:58
-Move left,تحريك لليسار,Home page · hub/WidgetsPage.tsx:59
-Move {0} right,تحريك {0} لليمين,Home page · hub/WidgetsPage.tsx:66
-Move right,تحريك لليمين,Home page · hub/WidgetsPage.tsx:67
+More options,خيارات إضافية,Home page · hub/WidgetDashboard.tsx:131
+Show around Start,إظهار حول قائمة ابدأ,Home page · hub/WidgetDashboard.tsx:135
+Start Companion shows this widget when Start opens.,يعرض رفيق ابدأ هذه الأداة عند فتح قائمة ابدأ.,Home page · hub/WidgetDashboard.tsx:136
+Show {0} around Start,إظهار {0} حول قائمة ابدأ,Home page · hub/WidgetDashboard.tsx:139
+Delete this widget,حذف هذه الأداة,Home page · hub/WidgetDashboard.tsx:150
+Removes it and its settings. You can add it again later.,يحذفها مع إعداداتها. يمكنك إضافتها مرة أخرى لاحقاً.,Home page · hub/WidgetDashboard.tsx:151
+Your widgets (,أدواتك (,Home page · hub/WidgetsPage.tsx:27
+enabled),مفعّلة),Home page · hub/WidgetsPage.tsx:27
+Locked,مقفل,Home page · hub/WidgetsPage.tsx:34
+Unlocked,غير مقفل,Home page · hub/WidgetsPage.tsx:34
+No widgets yet. Click,لا توجد أدوات بعد. اضغط,Home page · hub/WidgetsPage.tsx:39
+Add New Widget,إضافة أداة جديدة,Home page · hub/WidgetsPage.tsx:39
+to create your first widget.,لإنشاء أول أداة.,Home page · hub/WidgetsPage.tsx:39
+· {0} apps,· {0} تطبيقات,Home page · hub/WidgetsPage.tsx:54
+Move {0} left,تحريك {0} لليسار,Home page · hub/WidgetsPage.tsx:60
+Move left,تحريك لليسار,Home page · hub/WidgetsPage.tsx:61
+Move {0} right,تحريك {0} لليمين,Home page · hub/WidgetsPage.tsx:68
+Move right,تحريك لليمين,Home page · hub/WidgetsPage.tsx:69
+More for {0},المزيد لـ {0},Home page · hub/WidgetsPage.tsx:93
 Snow,,Themes · lib/theme.ts:9
 Clean and modern; dark or light like Windows,نظيف وعصري؛ داكن أو فاتح مثل Windows,Themes · lib/theme.ts:9
 Match background,مطابقة الخلفية,Themes · lib/theme.ts:10
 Colours taken from your background photo,ألوان مأخوذة من صورة الخلفية,Themes · lib/theme.ts:10
-{0} center,,Start Companion · popup/PopupHost.tsx:128
+{0} center,,Start Companion · popup/PopupHost.tsx:149
 More widgets,أدوات أخرى,Start Companion · popup/TaskbarPanels.tsx:34
 No room for these in the taskbar,لا مكان لهذه في شريط المهام,Start Companion · popup/TaskbarPanels.tsx:35
 Everything fits right now.,كل شيء يتسع الآن.,Start Companion · popup/TaskbarPanels.tsx:60
@@ -510,7 +538,7 @@ OBS · {0},,taskbar/tooltips.ts:48
 {0} · not found,{0} · غير موجود,taskbar/tooltips.ts:57
 {0} · live · {1} viewers,{0} · مباشر · {1} مشاهد,taskbar/tooltips.ts:59
 {0} · offline,{0} · غير متصل,taskbar/tooltips.ts:60
-Widget settings,إعدادات الأدوات,widgets/AppBar.tsx:199
+Widget settings,إعدادات الأدوات,widgets/AppBar.tsx:301
 Chat · #{0},الشات· #{0},Snow's Chat · widgets/chat/index.tsx:28
 Chat,الشات·,Snow's Chat · widgets/chat/index.tsx:32
 Open chat,فتح الشات,Snow's Chat · widgets/chat/index.tsx:78
@@ -547,19 +575,18 @@ Optimizing…,جارٍ التحسين…,All widgets · widgets/common/Cards.tsx
 Optimize now,تحسين الآن,All widgets · widgets/common/Cards.tsx:102
 open windows{0},نوافذ مفتوحة{0},All widgets · widgets/common/Cards.tsx:141
 Unavailable,غير متاح,All widgets · widgets/common/Cards.tsx:151
-Look,الشكل,All widgets · widgets/common/Fields.tsx:107
-Customize this widget,تخصيص هذه الأداة,All widgets · widgets/common/Fields.tsx:109
-Restore to theme,إعادة إلى السمة,All widgets · widgets/common/Fields.tsx:115
-Following the current theme. Enable customization to edit this widget only.,تتبع السمة الحالية. فعّل التخصيص لتعديل هذه الأداة فقط.,All widgets · widgets/common/Fields.tsx:120
-Background,الخلفية,All widgets · widgets/common/Fields.tsx:125
-Border,الإطار,All widgets · widgets/common/Fields.tsx:126
-Text,النص,All widgets · widgets/common/Fields.tsx:127
-Accent,لون التمييز,All widgets · widgets/common/Fields.tsx:129
-Glass opacity,شفافية الزجاج,All widgets · widgets/common/Fields.tsx:134
-No border (flush with the taskbar),بدون إطار (ملاصق لشريط المهام),All widgets · widgets/common/Fields.tsx:151
-Glow,توهج,All widgets · widgets/common/Fields.tsx:155
-Glow strength,قوة التوهج,All widgets · widgets/common/Fields.tsx:158
-Widget appearance preview,معاينة شكل الأداة,All widgets · widgets/common/Fields.tsx:174
+Customize this widget,تخصيص هذه الأداة,All widgets · widgets/common/Fields.tsx:112
+Restore to theme,إعادة إلى السمة,All widgets · widgets/common/Fields.tsx:118
+Following the current theme. Enable customization to edit this widget only.,تتبع السمة الحالية. فعّل التخصيص لتعديل هذه الأداة فقط.,All widgets · widgets/common/Fields.tsx:123
+Background,الخلفية,All widgets · widgets/common/Fields.tsx:128
+Border,الإطار,All widgets · widgets/common/Fields.tsx:129
+Text,النص,All widgets · widgets/common/Fields.tsx:130
+Accent,لون التمييز,All widgets · widgets/common/Fields.tsx:132
+Glass opacity,شفافية الزجاج,All widgets · widgets/common/Fields.tsx:137
+No border (flush with the taskbar),بدون إطار (ملاصق لشريط المهام),All widgets · widgets/common/Fields.tsx:154
+Glow,توهج,All widgets · widgets/common/Fields.tsx:158
+Glow strength,قوة التوهج,All widgets · widgets/common/Fields.tsx:161
+Widget appearance preview,معاينة شكل الأداة,All widgets · widgets/common/Fields.tsx:177
 "Click here, then press e.g. Ctrl+Alt+1",اضغط هنا، ثم اضغط مثلًا Ctrl+Alt+1,All widgets · widgets/common/HotkeyField.tsx:16
 Ctrl,,All widgets · widgets/common/HotkeyField.tsx:35
 Alt,,All widgets · widgets/common/HotkeyField.tsx:36
@@ -617,6 +644,21 @@ App Folder,مجلد التطبيقات,App Folder · widgets/folder/index.ts:10
 New Folder,مجلد جديد,App Folder · widgets/folder/index.ts:16
 Programs & shortcuts,البرامج والاختصارات,App Folder · widgets/folder/utils.ts:52
 All files,كل الملفات,App Folder · widgets/folder/utils.ts:53
+Separator,فاصل,widgets/glass/GlassBar.tsx:450
+Open file location,فتح موقع الملف,widgets/glass/GlassBar.tsx:455
+End task,إنهاء المهمة,widgets/glass/GlassBar.tsx:465
+Close all windows,إغلاق كل النوافذ,widgets/glass/GlassBar.tsx:473
+Close window,إغلاق النافذة,widgets/glass/GlassBar.tsx:473
+Task Manager,إدارة المهام,widgets/glass/GlassBar.tsx:540
+Snow's Widgets settings,إعدادات Snow's Widgets,widgets/glass/GlassBar.tsx:541
+Use the normal Windows taskbar,استخدام شريط مهام Windows العادي,widgets/glass/GlassBar.tsx:543
+Show hidden icons,إظهار الأيقونات المخفية,widgets/glass/GlassBar.tsx:557
+{0} · Sound (scroll to change the volume),{0} · الصوت (مرّر لتغيير مستوى الصوت),widgets/glass/GlassBar.tsx:572
+Network and sound,الشبكة والصوت,widgets/glass/GlassBar.tsx:573
+Network,الشبكة,widgets/glass/GlassBar.tsx:589
+Wi-Fi ({0}%),Wi-Fi ({0}%),widgets/glass/GlassBar.tsx:589
+Ethernet,Ethernet,widgets/glass/GlassBar.tsx:589
+Not connected,غير متصل,widgets/glass/GlassBar.tsx:589
 Metrics,المقاييس,Metrics · widgets/metrics/index.ts:10
 "Live CPU, GPU, RAM and temperatures on the far left of your taskbar. Hover one to see which apps use the most.",المعالج وكرت الشاشة والذاكرة والحرارة مباشرة في أقصى يسار شريط المهام. مرّر الماوس على أحدها لترى أكثر التطبيقات استهلاكًا.,Metrics · widgets/metrics/index.ts:12
 What to show on the taskbar,ما يظهر على شريط المهام,Metrics · widgets/metrics/MetricsEditor.tsx:66
@@ -663,28 +705,37 @@ GPU video codec,ترميز الفيديو في كرت الشاشة,Metrics · wi
 GPU °,حرارة GPU,Metrics · widgets/metrics/types.ts:11
 GPU temperature,حرارة كرت الشاشة,Metrics · widgets/metrics/types.ts:11
 RAM usage,استخدام الذاكرة,Metrics · widgets/metrics/types.ts:12
-Not running,لا يعمل,OBS · widgets/obs/index.tsx:50
-LIVE {0},مباشر {0},OBS · widgets/obs/index.tsx:51
-PAUSED,متوقف مؤقتًا,OBS · widgets/obs/index.tsx:52
-REC,تسجيل,OBS · widgets/obs/index.tsx:52
-Ready,جاهز,OBS · widgets/obs/index.tsx:53
-Turn on OBS in Settings › Connections. OBS needs its WebSocket server on (OBS › Tools › WebSocket Server Settings).,شغّل OBS من الإعدادات › الاتصالات. يحتاج OBS أن يكون خادم WebSocket فيه مفعّلًا (OBS › Tools › WebSocket Server Settings).,OBS · widgets/obs/index.tsx:91
-Waiting for OBS…,بانتظار OBS…,OBS · widgets/obs/index.tsx:95
-Go live,ابدأ البث,OBS · widgets/obs/index.tsx:108
-Stop · {0},إيقاف · {0},OBS · widgets/obs/index.tsx:108
-Record,تسجيل,OBS · widgets/obs/index.tsx:109
-Save OBS's replay buffer,حفظ ذاكرة الإعادة في OBS,OBS · widgets/obs/index.tsx:114
-Start the Replay Buffer in OBS first,شغّل Replay Buffer في OBS أولًا,OBS · widgets/obs/index.tsx:114
-Save OBS replay,حفظ إعادة OBS,OBS · widgets/obs/index.tsx:117
-OBS replay buffer is off,ذاكرة الإعادة في OBS متوقفة,OBS · widgets/obs/index.tsx:117
-Scenes,المشاهد,OBS · widgets/obs/index.tsx:121
-OBS audio,صوت OBS,OBS · widgets/obs/index.tsx:138
-OBS settings…,إعدادات OBS…,OBS · widgets/obs/index.tsx:153
-Connection (port and password) and OBS shortcuts are in Settings.,الاتصال (المنفذ وكلمة المرور) واختصارات OBS موجودة في الإعدادات.,OBS · widgets/obs/index.tsx:180
-Open Settings,فتح الإعدادات,OBS · widgets/obs/index.tsx:183
-"See if you're live or recording, go live, record, save OBS replays and switch scenes.",اعرف إن كنت مباشرًا أو تسجّل، ابدأ البث، سجّل، احفظ إعادات OBS وبدّل المشاهد.,OBS · widgets/obs/index.tsx:195
+Not running,لا يعمل,OBS · widgets/obs/index.tsx:54
+LIVE {0},مباشر {0},OBS · widgets/obs/index.tsx:55
+REC paused,التسجيل متوقف مؤقتاً,OBS · widgets/obs/index.tsx:56
+REC,تسجيل,OBS · widgets/obs/index.tsx:56
+Ready,جاهز,OBS · widgets/obs/index.tsx:57
+Turn on OBS in Settings › Connections. OBS needs its WebSocket server on (OBS › Tools › WebSocket Server Settings).,شغّل OBS من الإعدادات › الاتصالات. يحتاج OBS أن يكون خادم WebSocket فيه مفعّلًا (OBS › Tools › WebSocket Server Settings).,OBS · widgets/obs/index.tsx:99
+Waiting for OBS…,بانتظار OBS…,OBS · widgets/obs/index.tsx:103
+Go live,ابدأ البث,OBS · widgets/obs/index.tsx:120
+Stop · {0},إيقاف · {0},OBS · widgets/obs/index.tsx:120
+Record,تسجيل,OBS · widgets/obs/index.tsx:121
+Start recording first,ابدأ التسجيل أولًا,OBS · widgets/obs/index.tsx:126
+Resume,استئناف,OBS · widgets/obs/index.tsx:129
+Pause,إيقاف مؤقت,OBS · widgets/obs/index.tsx:129
+Save OBS's replay buffer,حفظ ذاكرة الإعادة في OBS,OBS · widgets/obs/index.tsx:136
+Turn the replay buffer on first,شغّل ذاكرة الإعادة أولًا,OBS · widgets/obs/index.tsx:136
+Save OBS replay,حفظ إعادة OBS,OBS · widgets/obs/index.tsx:139
+Turn OBS's replay buffer on or off,شغّل ذاكرة الإعادة في OBS أو أوقفها,OBS · widgets/obs/index.tsx:145
+Buffer on,الذاكرة تعمل,OBS · widgets/obs/index.tsx:148
+Buffer off,الذاكرة متوقفة,OBS · widgets/obs/index.tsx:148
+Scenes,المشاهد,OBS · widgets/obs/index.tsx:153
+OBS audio,صوت OBS,OBS · widgets/obs/index.tsx:170
+OBS settings…,إعدادات OBS…,OBS · widgets/obs/index.tsx:185
+Connection (port and password) and OBS shortcuts are in Settings.,الاتصال (المنفذ وكلمة المرور) واختصارات OBS موجودة في الإعدادات.,OBS · widgets/obs/index.tsx:237
+Open Settings,فتح الإعدادات,OBS · widgets/obs/index.tsx:240
+Connect OBS to choose which scenes and audio sources show.,اربط OBS لتختار المشاهد ومصادر الصوت التي تظهر.,OBS · widgets/obs/index.tsx:245
+Scenes to show,المشاهد الظاهرة,OBS · widgets/obs/index.tsx:248
+No scenes in OBS.,لا توجد مشاهد في OBS.,OBS · widgets/obs/index.tsx:256
+Audio sources to show,مصادر الصوت الظاهرة,OBS · widgets/obs/index.tsx:259
+No OBS audio sources.,لا توجد مصادر صوت في OBS.,OBS · widgets/obs/index.tsx:267
+"See if you're live or recording, go live, record, save OBS replays and switch scenes.",اعرف إن كنت مباشرًا أو تسجّل، ابدأ البث، سجّل، احفظ إعادات OBS وبدّل المشاهد.,OBS · widgets/obs/index.tsx:280
 {0} dB,,OBS · widgets/obs/ObsMixer.tsx:7
-No OBS audio sources.,لا توجد مصادر صوت في OBS.,OBS · widgets/obs/ObsMixer.tsx:20
 {0} is muted in OBS. Click to unmute.,{0} مكتوم في OBS. اضغط لإلغاء الكتم.,OBS · widgets/obs/ObsMixer.tsx:53
 Mute {0} in OBS,كتم {0} في OBS,OBS · widgets/obs/ObsMixer.tsx:53
 Muted,مكتوم,OBS · widgets/obs/ObsMixer.tsx:56
@@ -840,7 +891,7 @@ HEVC / H.265 (smaller),HEVC / H.265 (أصغر),Clipping · widgets/recorder/Vide
 Checking what your PC can record with…,جارٍ فحص ما يقدر جهازك يسجّل به…,Clipping · widgets/recorder/VideoOutput.tsx:60
 Stop clipping once to check your encoders. All choices stay usable.,أوقف الالتقاط مرة واحدة لفحص المُرمِّزات. كل الخيارات تبقى متاحة.,Clipping · widgets/recorder/VideoOutput.tsx:71
 — not on this PC,— غير متوفر في هذا الجهاز,Clipping · widgets/recorder/VideoOutput.tsx:109
-Video output · Snow Engine,إخراج الفيديو · Snow Engine,Clipping · widgets/recorder/VideoOutput.tsx:120
+Video output,إخراج الفيديو,Clipping · widgets/recorder/VideoOutput.tsx:120
 FPS · about,إطار/ث · حوالي,Clipping · widgets/recorder/VideoOutput.tsx:122
 Mbps · ~,ميغابت/ث · ~,Clipping · widgets/recorder/VideoOutput.tsx:122
 MB per minute of clip,ميغابايت لكل دقيقة مقطع,Clipping · widgets/recorder/VideoOutput.tsx:123
@@ -851,14 +902,15 @@ Resolution,الدقة,Clipping · widgets/recorder/VideoOutput.tsx:136
 Frame rate,معدل الإطارات,Clipping · widgets/recorder/VideoOutput.tsx:143
 {0} FPS,{0} إطار/ث,Clipping · widgets/recorder/VideoOutput.tsx:146
 Quality,الجودة,Clipping · widgets/recorder/VideoOutput.tsx:150
-Format,الصيغة,Clipping · widgets/recorder/VideoOutput.tsx:157
-MP4 (plays everywhere),MP4 (يعمل في كل مكان),Clipping · widgets/recorder/VideoOutput.tsx:160
-MKV (safe if the PC crashes),MKV (آمن إذا تعطّل الجهاز),Clipping · widgets/recorder/VideoOutput.tsx:160
-Encoder,المُرمِّز,Clipping · widgets/recorder/VideoOutput.tsx:164
-Codec,الترميز,Clipping · widgets/recorder/VideoOutput.tsx:172
-"Custom bitrate (Mbps, 2 – 80)",معدل بت مخصص (Mbps، من 2 إلى 80),Clipping · widgets/recorder/VideoOutput.tsx:181
-"Restart clipping to apply changes. Snow's Widgets never records bigger than your monitor. HEVC and AV1 make smaller files, but some phones and editors can't play AV1 yet. Trimming in the Clips library works on MP4 + H.264 clips.",أعد تشغيل الالتقاط لتطبيق التغييرات. Snow's Widgets لا يسجّل بدقة أكبر من شاشتك. HEVC وAV1 يعطيان ملفات أصغر، لكن بعض الجوالات والمحررات لا تشغّل AV1 بعد. قص المقاطع في المكتبة يعمل على مقاطع MP4 + H.264.,Clipping · widgets/recorder/VideoOutput.tsx:194
-"Recorded by the Snow Engine (built on libobs). On Auto it uses your GPU's encoder (AMD, NVIDIA or Intel); without one it records on the CPU. The encoder in use shows in the Clipping popup.",يسجّل بواسطة Snow Engine (المبني على libobs). في الوضع التلقائي يستخدم مُرمِّز كرت الشاشة (AMD أو NVIDIA أو Intel)؛ وبدونه يسجّل على المعالج. المُرمِّز المستخدم يظهر في نافذة الالتقاط.,Clipping · widgets/recorder/VideoOutput.tsx:200
+"Custom bitrate (Mbps, 2 – 80)",معدل بت مخصص (Mbps، من 2 إلى 80),Clipping · widgets/recorder/VideoOutput.tsx:158
+Restart clipping to apply changes.,أعد تشغيل التسجيل لتطبيق التغييرات.,Clipping · widgets/recorder/VideoOutput.tsx:170
+Advanced,متقدم,Clipping · widgets/recorder/VideoOutput.tsx:172
+Format,الصيغة,Clipping · widgets/recorder/VideoOutput.tsx:175
+MP4 (plays everywhere),MP4 (يعمل في كل مكان),Clipping · widgets/recorder/VideoOutput.tsx:178
+MKV (safe if the PC crashes),MKV (آمن إذا تعطّل الجهاز),Clipping · widgets/recorder/VideoOutput.tsx:178
+Encoder,المُرمِّز,Clipping · widgets/recorder/VideoOutput.tsx:182
+Codec,الترميز,Clipping · widgets/recorder/VideoOutput.tsx:190
+"Auto uses your graphics card when it can. HEVC and AV1 make smaller files, but some phones and editors can't play AV1 yet. Trimming in My Clips works on MP4 + H.264 clips.",الوضع التلقائي يستخدم كرت الشاشة متى أمكن. HEVC وAV1 ينتجان ملفات أصغر، لكن بعض الهواتف وبرامج التحرير لا تشغّل AV1 بعد. القص في مقاطعي يعمل على مقاطع MP4 + H.264.,Clipping · widgets/recorder/VideoOutput.tsx:199
 Running Apps,التطبيقات المفتوحة,Running apps · widgets/running/index.ts:11
 A taskbar button; hover it to see every app running right now. Click one to switch to it.,زر على شريط المهام؛ مرّر الماوس عليه لترى كل التطبيقات المفتوحة الآن. اضغط أحدها للانتقال إليه.,Running apps · widgets/running/index.ts:12
 Enable live window previews,تفعيل معاينة النوافذ المباشرة,Running apps · widgets/running/RunningEditor.tsx:11
@@ -880,10 +932,6 @@ Close {0},إغلاق {0},Running apps · widgets/running/RunningPopup.tsx:190
 Close preview,إغلاق المعاينة,Running apps · widgets/running/RunningPopup.tsx:210
 Windows live preview (unavailable if protected),معاينة Windows المباشرة (غير متاحة للنوافذ المحمية),Running apps · widgets/running/RunningPopup.tsx:222
 Running apps — click to switch,التطبيقات المفتوحة — اضغط للانتقال,Running apps · widgets/running/RunningWidget.tsx:11
-not connected,غير متصل,taskbar/tooltips.ts
-Connected,متصل,widgets/twitch/TwitchAccountField.tsx
-Not connected,غير متصل,widgets/glass/GlassBar.tsx
-Buttons,الأزرار,hub/HomePage.tsx
 Twitch Stats,إحصائيات Twitch,Twitch · widgets/twitch/index.ts:10
 "Live status, viewer count, uptime and followers for your channel.",حالة البث المباشر وعدد المشاهدين ومدة البث والمتابعين لقناتك.,Twitch · widgets/twitch/index.ts:11
 Connected. Twitch widgets now use the official Twitch API.,تم الاتصال. أدوات Twitch تستخدم الآن الواجهة الرسمية.,Twitch · widgets/twitch/TwitchAccountField.tsx:30
@@ -920,6 +968,55 @@ Twitch: unavailable,Twitch: غير متاح,Twitch · widgets/twitch/TwitchWidge
 Twitch: offline,Twitch: غير متصل,Twitch · widgets/twitch/TwitchWidget.tsx:24
 {0} live,{0} مباشر,Twitch · widgets/twitch/TwitchWidget.tsx:45
 Snow_x5,,Twitch · widgets/twitch/types.ts:13
+clips · newest 200 MP4 / MKV files · playback uses the Windows video codecs,مقاطع · أحدث 200 ملف MP4 / MKV · التشغيل يستخدم ترميزات فيديو Windows,(not used)
+Configured widgets,الأدوات المُعدّة,(not used)
+Capture backend,محرك الالتقاط,(not used)
+Native libobs,libobs أصلي,(not used)
+"Look, behavior, startup, Twitch and backups.",الشكل والسلوك والتشغيل وTwitch والنسخ الاحتياطي.,(not used)
+Match background needs a background photo (below). Until then it looks like Snow.,,(not used)
+Streamer.bot can control Snow's Widgets,Streamer.bot يتحكم في Snow's Widgets,(not used)
+"Save clips, mute sources and more from Streamer.bot actions.",احفظ المقاطع واكتم المصادر والمزيد من أوامر Streamer.bot.,(not used)
+In Streamer.bot add a,في Streamer.bot أضف,(not used)
+Fetch URL,Fetch URL,(not used)
+sub-action with this address. Change,بهذا العنوان. غيّر,(not used)
+to any action id from the list below (or from Shortcuts › Try).,إلى أي معرّف أمر من القائمة بالأسفل (أو من الاختصارات › تجربة).,(not used)
+Make a new key (old Fetch URLs stop working),إنشاء مفتاح جديد (روابط Fetch URL القديمة تتوقف),(not used)
+Snow's Widgets listener port,منفذ استماع Snow's Widgets,(not used)
+Snow's Widgets can run Streamer.bot actions,Snow's Widgets يشغّل أوامر Streamer.bot,(not used)
+Connected · {0} actions (give them keys in Shortcuts),متصل · {0} أمر (أعطها اختصارات من صفحة الاختصارات),(not used)
+Run your Streamer.bot actions from Snow's Widgets shortcuts.,شغّل أوامر Streamer.bot من اختصارات Snow's Widgets.,(not used)
+In Streamer.bot: Servers/Clients › WebSocket Server › turn on,في Streamer.bot: Servers/Clients › WebSocket Server › فعّل,(not used)
+Auto Start,Auto Start,(not used)
+and start it.,وشغّله.,(not used)
+Streamer.bot port,منفذ Streamer.bot,(not used)
+Streamer.bot WebSocket password,كلمة مرور Streamer.bot WebSocket,(not used)
+Widgets sit in the taskbar's free space. New in 0.9.,,(not used)
+"The 0.8 bar, in its own strip above the taskbar.",,(not used)
+Startup,بدء التشغيل,(not used)
+In Companion,في المرافق,(not used)
+"Widget colors, glass and glow appear here when Custom widget appearance is on in Settings.",ألوان الأداة وزجاجها وتوهجها تظهر هنا عند تفعيل مظهر الأدوات المخصص في الإعدادات.,(not used)
+PAUSED,متوقف مؤقتًا,(not used)
+Start the Replay Buffer in OBS first,شغّل Replay Buffer في OBS أولًا,(not used)
+OBS replay buffer is off,ذاكرة الإعادة في OBS متوقفة,(not used)
+Video output · Snow Engine,إخراج الفيديو · Snow Engine,(not used)
+"Restart clipping to apply changes. Snow's Widgets never records bigger than your monitor. HEVC and AV1 make smaller files, but some phones and editors can't play AV1 yet. Trimming in the Clips library works on MP4 + H.264 clips.",أعد تشغيل الالتقاط لتطبيق التغييرات. Snow's Widgets لا يسجّل بدقة أكبر من شاشتك. HEVC وAV1 يعطيان ملفات أصغر، لكن بعض الجوالات والمحررات لا تشغّل AV1 بعد. قص المقاطع في المكتبة يعمل على مقاطع MP4 + H.264.,(not used)
+"Recorded by the Snow Engine (built on libobs). On Auto it uses your GPU's encoder (AMD, NVIDIA or Intel); without one it records on the CPU. The encoder in use shows in the Clipping popup.",يسجّل بواسطة Snow Engine (المبني على libobs). في الوضع التلقائي يستخدم مُرمِّز كرت الشاشة (AMD أو NVIDIA أو Intel)؛ وبدونه يسجّل على المعالج. المُرمِّز المستخدم يظهر في نافذة الالتقاط.,(not used)
+Streamer.bot · {0},,(not used)
+not connected,غير متصل,(not used)
+SB,,(not used)
+"Turn on ""Snow's Widgets can run Streamer.bot actions"" in Settings › Connections, with Streamer.bot's WebSocket Server started.","فعّل ""Snow's Widgets يشغّل إجراءات Streamer.bot"" في الإعدادات › الاتصالات، مع تشغيل خادم WebSocket في Streamer.bot.",(not used)
+No actions picked yet. Right-click › Edit to choose them.,لم تختر أي إجراءات بعد. اضغط بالزر الأيمن › تعديل لاختيارها.,(not used)
+Ran {0},تم تشغيل {0},(not used)
+Choose actions…,اختر الإجراءات…,(not used)
+Streamer.bot,,(not used)
+Connected,متصل,(not used)
+No group,بدون مجموعة,(not used)
+Buttons,الأزرار,(not used)
+"Tick the Streamer.bot actions you want as buttons. They show in the popup, the Start Companion and on Home, in the order you tick them.",حدّد إجراءات Streamer.bot التي تريدها كأزرار. ستظهر في النافذة المنبثقة ورفيق قائمة ابدأ والصفحة الرئيسية، بترتيب تحديدك لها.,(not used)
+Connect Streamer.bot first (Settings › Connections).,اربط Streamer.bot أولًا (الإعدادات › الاتصالات).,(not used)
+picked action(s) no longer exist in Streamer.bot.,من الإجراءات المختارة لم تعد موجودة في Streamer.bot.,(not used)
+Remove them,احذفها,(not used)
+Buttons for your Streamer.bot actions: pick the ones you want and run them with one click.,أزرار لإجراءات Streamer.bot: اختر ما تريد وشغّله بضغطة واحدة.,(not used)
 · Choose a background photo below to use this theme.,· اختر صورة خلفية بالأسفل لاستخدام هذه السمة.,(not used)
 Bar & display,الشريط والعرض,(not used)
 On the taskbar keeps windows from covering the bar. The floating bar sits on top of everything.,على شريط المهام يمنع النوافذ من تغطية الشريط. الشريط العائم يظهر فوق كل شيء.,(not used)
@@ -945,54 +1042,16 @@ Colors taken from your background photo,ألوان مأخوذة من صورة ا
 No emotes yet.,لا توجد إيموتات بعد.,(not used)
 Drag a panel anywhere on your screen.,اسحب أي لوحة إلى أي مكان في شاشتك.,(not used)
 About Snow,عن Snow,(not used)
+"OBS and Streamer.bot links (Settings › Connections), plus a Shortcuts page for every Snow action (great with Stream Deck).",ربط OBS وStreamer.bot (الإعدادات › الاتصالات)، وصفحة اختصارات لكل أوامر Snow (ممتازة مع Stream Deck).,(not used)
 "Link Snow to your streaming tools. Only on this PC, nothing goes online.",اربط Snow بأدوات البث لديك. على هذا الجهاز فقط، لا شيء يُرسل إلى الإنترنت.,(not used)
 Show OBS status and control it from Snow (OBS 28 or newer).,اعرض حالة OBS وتحكّم به من Snow (OBS 28 أو أحدث).,(not used)
+Streamer.bot can control Snow,Streamer.bot يتحكم في Snow,(not used)
+Snow listener port,منفذ استماع Snow,(not used)
+Snow can run Streamer.bot actions,Snow يشغّل أوامر Streamer.bot,(not used)
+Run your Streamer.bot actions from Snow shortcuts.,شغّل أوامر Streamer.bot من اختصارات Snow.,(not used)
 Badge pictures need the Twitch login; without it Snow shows small colored squares.,صور الشارات تحتاج تسجيل الدخول بـ Twitch؛ بدونه يعرض Snow مربعات ملوّنة صغيرة.,(not used)
 "Restart clipping to apply changes. Snow never records bigger than your monitor. HEVC and AV1 make smaller files, but some phones and editors can't play AV1 yet. Trimming in the Clips library works on MP4 + H.264 clips.",أعد تشغيل الالتقاط لتطبيق التغييرات. Snow لا يسجّل بدقة أكبر من شاشتك. HEVC وAV1 يعطيان ملفات أصغر، لكن بعض الجوالات والمحررات لا تشغّل AV1 بعد. قص المقاطع في المكتبة يعمل على مقاطع MP4 + H.264.,(not used)
 {0} · click for options,{0} · اضغط للخيارات,(not used)
 Del,حذف,(not used)
 Timeout 10 minutes,إيقاف مؤقت 10 دقائق,(not used)
 10 min,10 دقائق,(not used)
-REC paused {0},تسجيل متوقف مؤقتًا {0},OBS · widgets/obs/index.tsx:60
-Pause,إيقاف مؤقت,OBS · widgets/obs/index.tsx:128
-Resume,استئناف,OBS · widgets/obs/index.tsx:128
-Start recording first,ابدأ التسجيل أولًا,OBS · widgets/obs/index.tsx:126
-Turn the replay buffer on first,شغّل ذاكرة الإعادة أولًا,OBS · widgets/obs/index.tsx:135
-Turn OBS's replay buffer on or off,شغّل ذاكرة الإعادة في OBS أو أوقفها,OBS · widgets/obs/index.tsx:144
-Buffer on,الذاكرة تعمل,OBS · widgets/obs/index.tsx:147
-Buffer off,الذاكرة متوقفة,OBS · widgets/obs/index.tsx:147
-Connect OBS to choose which scenes and audio sources show.,اربط OBS لتختار المشاهد ومصادر الصوت التي تظهر.,OBS · widgets/obs/index.tsx:245
-Scenes to show,المشاهد الظاهرة,OBS · widgets/obs/index.tsx:248
-No scenes in OBS.,لا توجد مشاهد في OBS.,OBS · widgets/obs/index.tsx:256
-Audio sources to show,مصادر الصوت الظاهرة,OBS · widgets/obs/index.tsx:259
-Recording paused,تم إيقاف التسجيل مؤقتًا,OBS · src-tauri/src/obs.rs
-Recording resumed,تم استئناف التسجيل,OBS · src-tauri/src/obs.rs
-Not recording,لا يوجد تسجيل,OBS · src-tauri/src/obs.rs
-Replay buffer on,ذاكرة الإعادة تعمل,OBS · src-tauri/src/obs.rs
-Replay buffer off,ذاكرة الإعادة متوقفة,OBS · src-tauri/src/obs.rs
-Start / stop replay buffer,تشغيل / إيقاف ذاكرة الإعادة,Shortcuts · src-tauri/src/obs.rs
-Bar style,شكل الشريط,Settings · hub/settings/DisplaySection.tsx:121
-Bar options,خيارات الشريط,Settings · hub/settings/DisplaySection.tsx:127
-More settings,إعدادات إضافية,Settings · hub/settings/SettingsPage.tsx:71
-"Sounds, bar details, Companion, shortcuts, Twitch, OBS and backup",الأصوات وتفاصيل الشريط والرفيق والاختصارات وTwitch وOBS والنسخ الاحتياطي,Settings · hub/settings/SettingsPage.tsx:73
-Options for your bar style: {0}.,خيارات شكل الشريط الحالي: {0}.,Settings · hub/settings/DisplaySection.tsx:176
-Widgets sit in the free space of the Windows taskbar.,تظهر الأدوات في المساحة الفارغة من شريط مهام Windows.,Settings · hub/settings/DisplaySection.tsx:12
-Widgets in their own strip above the taskbar.,الأدوات في شريط خاص بها فوق شريط المهام.,Settings · hub/settings/DisplaySection.tsx:14
-"A glass bar replaces the taskbar: Start, your apps, widgets and the clock.",شريط زجاجي يحل محل شريط المهام: ابدأ وتطبيقاتك والأدوات والساعة.,Settings · hub/settings/DisplaySection.tsx:18
-Match background needs a background photo (More settings › Appearance). Until then it looks like Snow.,مطابقة الخلفية تحتاج صورة خلفية (إعدادات إضافية › المظهر). حتى ذلك الحين يبدو مثل Snow.,Settings · hub/settings/AppearanceSection.tsx:31
-More options,خيارات إضافية,Widget page · hub/WidgetDashboard.tsx:146
-Show around Start,إظهار حول قائمة ابدأ,Widget page · hub/WidgetDashboard.tsx:151
-Start Companion shows this widget when Start opens.,يعرض رفيق ابدأ هذه الأداة عند فتح قائمة ابدأ.,Widget page · hub/WidgetDashboard.tsx:152
-Delete this widget,حذف هذه الأداة,Widget page · hub/WidgetDashboard.tsx:166
-Removes it and its settings. You can add it again later.,يحذفها مع إعداداتها. يمكنك إضافتها مرة أخرى لاحقاً.,Widget page · hub/WidgetDashboard.tsx:167
-Video output,إخراج الفيديو,Clipping Studio · widgets/recorder/VideoOutput.tsx:120
-Restart clipping to apply changes.,أعد تشغيل التسجيل لتطبيق التغييرات.,Clipping Studio · widgets/recorder/VideoOutput.tsx:166
-Advanced,متقدم,Clipping Studio · widgets/recorder/VideoOutput.tsx:168
-"Auto uses your graphics card when it can. HEVC and AV1 make smaller files, but some phones and editors can't play AV1 yet. Trimming in My Clips works on MP4 + H.264 clips.",الوضع التلقائي يستخدم كرت الشاشة متى أمكن. HEVC وAV1 ينتجان ملفات أصغر، لكن بعض الهواتف وبرامج التحرير لا تشغّل AV1 بعد. القص في مقاطعي يعمل على مقاطع MP4 + H.264.,Clipping Studio · widgets/recorder/VideoOutput.tsx:189
-{0} of {1} clips,{0} من {1} مقطع,Clips library · hub/Clips.tsx:286
-More for {0},المزيد لـ {0},Widgets page · hub/WidgetsPage.tsx:91
-Glass bar,الشريط الزجاجي,Settings · hub/settings/DisplaySection.tsx:17
-"A simpler app: the basics come first, and everything else is under More settings.",تطبيق أبسط: الأساسيات أولاً، وكل شيء آخر في الإعدادات الإضافية.,Home page · hub/releaseNotes.ts:7
-"Glass bar: a frosted glass bar that replaces the Windows taskbar.",الشريط الزجاجي: شريط زجاجي يحل محل شريط مهام Windows.,Home page · hub/releaseNotes.ts:8
-"OBS popup: pause and resume, replay buffer on or off, and choose which scenes and audio sources show.",نافذة OBS: إيقاف مؤقت واستئناف، وتشغيل أو إيقاف مخزن الإعادة، واختيار المشاهد ومصادر الصوت الظاهرة.,Home page · hub/releaseNotes.ts:9
-Streamer.bot is gone. Stream Deck buttons and scripts now use Remote control in More settings › Connections.,أُزيل Streamer.bot. أزرار Stream Deck والسكربتات تستخدم الآن التحكم عن بُعد في الإعدادات الإضافية › الاتصالات.,Home page · hub/releaseNotes.ts:10
